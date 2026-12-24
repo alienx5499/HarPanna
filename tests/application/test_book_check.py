@@ -10,7 +10,7 @@ from pagereader.application.book_check import NEARLY_THE_SAME, ask_all, question
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import Reading, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
-from pagereader.domain.handwriting import PAIRS, Hand
+from pagereader.domain.handwriting import NOTHING, PAIRS, Hand
 from pagereader.domain.pages import LOOK_WIDTH, Damage, Pin, likeness
 from pagereader.domain.questions import CARRIES_ON, NUMBER, READABLE, STARTS_ANSWER
 
@@ -164,6 +164,22 @@ def test_the_hand_of_each_page_is_compared_with_its_book(pins_of: PinsOf) -> Non
         shares = bytearray(PAIRS)
         shares[0 if page != 4 else 9], shares[20 + page] = 200, 20
         key = f"book/{page} 0-1"
-        pins[key] = replace(pins[key], hand=Hand(shares.hex(), 1000))
+        pins[key] = replace(pins[key], hand=Hand(shares.hex(), 50_000))
     told = [reading.strangeness or 0 for reading in read_scan(six, pins, Scripted())]
     assert max(told) == told[3] > 2
+
+
+def test_every_undamaged_page_of_the_books_has_its_hand_pinned() -> None:
+    whole = [pin for key, pin in load_pins(RECORDED).items() if key.endswith(" 0-1") and "+" not in key]
+    assert len(whole) == 454
+    assert all(pin.hand for pin in whole)
+
+
+def test_unused_pages_at_the_end_are_neither_unreadable_nor_repeated(pins_of: PinsOf) -> None:
+    """Both look the same, nothing carries on into them, and a reader calls them not readable."""
+    pins = pins_of(SCAN)
+    for page in (2, 3):
+        pins[f"book/{page} 0-1"] = replace(pins["book/2 0-1"], hand=NOTHING)
+    said = read_scan(SCAN, pins, Scripted(carries=("No", 0.9), readable=("No", 0.9)))
+    assert [(r.readable, r.repeats, r.carries_on) for r in said[1:]] == [(None, None, None)] * 2
+    assert said[0].readable is False

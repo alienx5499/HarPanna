@@ -1,10 +1,10 @@
 import pytest
 
 from pagereader.domain.errors import CannotContinue
-from pagereader.domain.handwriting import FEWEST, PAIRS, Hand, strangeness
+from pagereader.domain.handwriting import FEWEST, LITTLE_INK, NOTHING, PAIRS, Hand, strangeness
 
 
-def hand(pair: int, ink: int = 1000, spread: int = 0) -> Hand:
+def hand(pair: int, ink: int = 50_000, spread: int = 0) -> Hand:
     """Ink that mostly turns one way, with a little of another turn so that no two pages are equal."""
     shares = [0] * PAIRS
     shares[pair], shares[-1 - spread] = 200, 20
@@ -23,12 +23,13 @@ def test_a_page_in_another_hand_stands_out() -> None:
 
 
 def test_a_page_with_little_ink_needs_a_bigger_difference() -> None:
-    full, few = (strangeness([*BOOK, hand(5, ink)])[-1] or 0 for ink in (1000, 100))
+    full, few = (strangeness([*BOOK, hand(5, ink)])[-1] or 0 for ink in (50_000, 5_000))
     assert few < full
 
 
-def test_a_page_without_ink_is_left_out() -> None:
-    with_empty = strangeness([*BOOK[:3], None, *BOOK[3:]])
+@pytest.mark.parametrize("left_out", [None, NOTHING, hand(5, LITTLE_INK - 1)])
+def test_a_page_without_handwriting_is_left_out(left_out: Hand | None) -> None:
+    with_empty = strangeness([*BOOK[:3], left_out, *BOOK[3:]])
     assert with_empty[3] is None
     assert [each for each in with_empty if each is not None] == strangeness(BOOK)
 
@@ -45,4 +46,4 @@ def test_equal_pages_are_not_strange() -> None:
 
 def test_a_hand_of_another_size_is_refused() -> None:
     with pytest.raises(CannotContinue, match="Pin it again"):
-        strangeness([*BOOK, Hand("0f", 10)])
+        strangeness([*BOOK, Hand("0f", 50_000)])

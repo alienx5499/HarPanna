@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from math import dist, sqrt
 from statistics import median
+from typing import TypeIs
 
 from .errors import CannotContinue
 
@@ -12,6 +13,8 @@ DIRECTIONS = 24
 PAIRS = DIRECTIONS**2
 FEWEST = 5
 """With fewer written pages nobody can say what is usual for the book."""
+LITTLE_INK = 4_000
+"""Fewer places on the edge than this are no handwriting. The written page with the least of it has 17,211."""
 
 
 @dataclass(frozen=True)
@@ -22,14 +25,20 @@ class Hand:
     """For each pair of directions, a few pixels apart, how often it occurs: its root, two hex digits each."""
     ink: int
     """How many places on the edge were measured."""
+    empty: bool = False
+    """The paper itself is sharp and nothing is written on it. A blurred page shows no ink either."""
+
+
+NOTHING = Hand("00" * PAIRS, ink=0, empty=True)
+"""The hand on empty paper."""
 
 
 def strangeness(hands: Sequence[Hand | None]) -> list[float | None]:
     """How far each page is from the other pages of its book. 1 is usual for this book.
 
-    None for a page without ink, and for all pages when there is nothing to compare them with.
+    None for a page without handwriting, and for all pages when there is nothing to compare them with.
     """
-    written = [hand for hand in hands if hand]
+    written = [hand for hand in hands if _is_written(hand)]
     if len(written) < FEWEST:
         return [None] * len(hands)
     shares = [_shares(hand.turns) for hand in written]
@@ -46,7 +55,11 @@ def strangeness(hands: Sequence[Hand | None]) -> list[float | None]:
     if not usual:
         return [None] * len(hands)
     told = iter(distances)
-    return [next(told) / usual if hand else None for hand in hands]
+    return [next(told) / usual if _is_written(hand) else None for hand in hands]
+
+
+def _is_written(hand: Hand | None) -> TypeIs[Hand]:
+    return hand is not None and hand.ink >= LITTLE_INK
 
 
 @lru_cache(maxsize=512)  # more pages than one book has

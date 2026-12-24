@@ -1,6 +1,5 @@
 """The 4-bit copy on a Mac GPU. Its folder brings the model code, patram_mlx.py."""
 
-import os
 import sys
 
 from serve import Ask, end_tokens, serve
@@ -9,16 +8,11 @@ from serve import Ask, end_tokens, serve
 def load() -> Ask:
     folder = sys.argv[1]
     sys.path.insert(0, folder)
-    # The model code keeps only 256 MB of freed memory for reuse, less than one layer works with.
-    os.environ.setdefault("PATRAM_MLX_CACHE_MB", "4096")
     import mlx.core as mx
     from patram_mlx import PatramMLX, load_processor, mlx_inputs, prepare
 
     model, processor, ends = PatramMLX(folder), load_processor(folder), end_tokens(folder)
-    processor.image_processor.max_crops = int(sys.argv[2])
-    decode, linear = processor.tokenizer.decode, model.linear
-    # Only the last place of the prompt says which word comes next, so the other 2,400 are not scored.
-    model.linear = lambda x, name: linear(x[:, -1:] if name == "lm_head" else x, name)
+    decode = processor.tokenizer.decode
 
     def ask(
         picture: str, question: str, limit: int, given: str | None

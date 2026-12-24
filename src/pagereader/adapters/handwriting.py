@@ -4,7 +4,7 @@ import numpy as np
 from numpy.typing import NDArray
 from PIL import Image, ImageFilter
 
-from ..domain.handwriting import DIRECTIONS, PAIRS, Hand
+from ..domain.handwriting import DIRECTIONS, LITTLE_INK, NOTHING, PAIRS, Hand
 from ..domain.pages import PAGE_WIDTH
 
 INK = 28
@@ -13,6 +13,8 @@ PAPER = 25
 """Radius in pixels of what counts as around it. A pen stroke is about 4 pixels wide."""
 RULE = 90
 """A straight line this long is a printed rule. No pen stroke in a word is."""
+RULED = 5_000
+"""So many pixels of sharp printed rules show that the paper is in focus. A blurred page has none."""
 EDGE = 30
 STEP = 5
 """Pixels along the edge between the two directions of a pair."""
@@ -26,15 +28,18 @@ type Mask = NDArray[np.bool_]
 
 
 def measure(page: Image.Image) -> Hand | None:
-    """The hand on one page that was drawn PAGE_WIDTH wide. None without any ink."""
+    """The hand on one page that was drawn PAGE_WIDTH wide. None without any ink or rules."""
     grey = page.convert("L")
     paper = int(np.median(np.asarray(grey)))
     level = grey.rotate(_skew(grey), Image.Resampling.BICUBIC, fillcolor=paper)
     written = level.crop((MARGIN, int(level.height * HEAD), PAGE_WIDTH - MARGIN, int(level.height * FOOT)))
     ink = _ink(written)
-    ink &= ~_rules(ink)
+    rules = _rules(ink)
+    ruled = np.count_nonzero(ink & rules)
+    ink &= ~rules
     ink &= ~_rules(ink.T).T
-    return _turns(ink)
+    hand = _turns(ink)
+    return NOTHING if ruled >= RULED and (hand is None or hand.ink < LITTLE_INK) else hand
 
 
 def _ink(grey: Image.Image) -> Mask:

@@ -57,7 +57,12 @@ class Pin:
     sha256: str
     look: str
     hand: Hand | None = None
-    """Only for a whole page with writing on it."""
+    """Only for a whole page."""
+
+    @property
+    def empty(self) -> bool:
+        """Nothing is written on the page."""
+        return self.hand is not None and self.hand.empty
 
 
 @dataclass(frozen=True)

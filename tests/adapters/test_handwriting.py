@@ -4,7 +4,7 @@ import pytest
 from PIL import Image, ImageDraw, ImageFilter
 
 from pagereader.adapters.handwriting import measure
-from pagereader.domain.handwriting import Hand, strangeness
+from pagereader.domain.handwriting import NOTHING, Hand, strangeness
 from pagereader.domain.pages import PAGE_WIDTH
 
 
@@ -52,7 +52,14 @@ def test_ruled_lines_are_not_writing() -> None:
     assert ruled.ink == pytest.approx(plain.ink, rel=0.1)
 
 
-def test_empty_paper_has_no_hand() -> None:
+def test_a_ruled_page_with_nothing_on_it_is_empty_and_a_blurred_one_may_not_be() -> None:
+    unused = page(10, first=40)
+    assert measure(unused) == NOTHING
+    blurred = measure(unused.filter(ImageFilter.GaussianBlur(12)))
+    assert blurred is None or not blurred.empty
+
+
+def test_plain_paper_has_no_hand() -> None:
     assert measure(Image.new("RGB", (PAGE_WIDTH, 900), "white")) is None
 
 

@@ -77,7 +77,10 @@ def ask_all(
 
 
 def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Reading, ...]:
-    """What the reader says about every place. It is not asked what the rules cannot use."""
+    """What the reader says about every place. It is not asked what the rules cannot use.
+
+    Empty paper has nothing to read or to carry on, and one empty page is no copy of another.
+    """
 
     def ask(view: View) -> Answer:
         return reader.ask(pinned(view.regions, pins).sha256, view.question)
@@ -86,14 +89,15 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
     whole_pages = [pinned(place.readable.regions, pins) for place in asked]
     looks = [page.look for page in whole_pages]
     strange = strangeness([page.hand for page in whole_pages])
+    empty = [page.empty for page in whole_pages]
     readings = [
         Reading(
             place=index + 1,
             number=page_number(ask(place.number)),
             starts_answer=None,
             carries_on=None,
-            readable=yes_or_no(ask(place.readable)),
-            repeats=_place_of_twin(looks[index], looks[:index]),
+            readable=None if empty[index] else yes_or_no(ask(place.readable)),
+            repeats=None if empty[index] else _place_of_twin(looks[index], looks[:index]),
             strangeness=strange[index],
         )
         for index, place in enumerate(asked)
@@ -103,7 +107,8 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
         known |= wanted
         for index in (place - 1 for place in sorted(wanted)):
             join = asked[index].carries_on
-            carries_on = yes_or_no(ask(join)) if join else None
+            beside_empty = empty[index] or empty[index - 1]
+            carries_on = yes_or_no(ask(join)) if join and not beside_empty else None
             # The rules use a new answer only to explain a break.
             starts_answer = yes_or_no(ask(asked[index].starts_answer)) if carries_on is False else None
             readings[index] = replace(readings[index], carries_on=carries_on, starts_answer=starts_answer)

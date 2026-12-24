@@ -63,7 +63,7 @@ def test_nothing_is_asked_about_empty_paper_and_it_is_no_proof() -> None:
     nothing = Reading(3, number=None, starts_answer=None, carries_on=None, readable=None, repeats=None)
     assert checked.readings[2:] == (nothing, replace(nothing, place=4))
     assert {finding.place for finding in checked.findings} == {1, 2}
-    assert "Only empty paper at place 3, 4." in outcome(checked, pins)
+    assert "Nothing is written at place 3, 4." in outcome(checked, pins)
 
 
 def test_a_page_that_is_there_twice_is_still_found_beside_empty_ones() -> None:

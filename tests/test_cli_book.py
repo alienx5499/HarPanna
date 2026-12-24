@@ -67,7 +67,8 @@ def scan_of(file: Path, *written: float) -> Path:
     for number, share in enumerate(written, start=3):
         page = Image.new("RGB", (600, 400), "white")
         for top in range(10, round(400 * share), 6 * number):
-            ImageDraw.Draw(page).rectangle((40, top, 560, top + 3 * number), fill="black")
+            for word in range(40, 560, 40):  # unbroken lines would be the printed rules of empty paper
+                ImageDraw.Draw(page).rectangle((word, top, word + 25, top + 3 * number), fill="black")
         pages.append(page)
     pages[0].save(file, "PDF", save_all=True, append_images=pages[1:])
     return file
@@ -165,7 +166,7 @@ def test_empty_paper_does_not_hold_a_book(
     reader = model(monkeypatch, Truthful(file, [3, 4, 5, None, None]))
     assert main(["check-book", str(file)]) == 0
     line, screen = capsys.readouterr().out.splitlines()
-    assert line == "This book can go to a marker. Only empty paper at place 4, 5."
+    assert line == "This book can go to a marker. Nothing is written at place 4, 5."
     assert len(reader.asked) == 3 * 2 + 1
     html = Path(screen).read_text()
     assert html.count("data:image/webp;base64,") == 5

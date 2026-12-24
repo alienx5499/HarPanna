@@ -1,19 +1,19 @@
 """Checks one new book from the scanner with the questions, the reading and the rules of the evaluation."""
 
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import replace
 
 from ..domain.answers import Answer, Question
 from ..domain.books import CheckedScan, Scan, Sheet
 from ..domain.checks import check
 from ..domain.errors import CannotContinue
+from ..domain.handwriting import NOTHING
 from ..domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Picture, Pin, Region, picture_key
 from ..domain.questions import views
 from .book_check import NOT_ASKED, questions, read_scan, shown
 from .preparation import attempt_all, pinned
 from .readers import Reader
 
-EMPTY = Pin("empty paper", "0" * (LOOK_WIDTH * LOOK_HEIGHT))
+EMPTY = Pin("empty paper", "0" * (LOOK_WIDTH * LOOK_HEIGHT), NOTHING)
 """Stands for every view with nothing on the paper. No picture of it is kept and no reader is asked."""
 
 
@@ -50,12 +50,7 @@ def to_ask(scan: Scan, pins: Mapping[str, Pin], answered: Reader | None = None) 
 
 
 def check_new(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> CheckedScan:
-    empty = _empty_places(scan, pins)
-    readings = tuple(
-        # Empty pages all look the same, so one is no copy of another.
-        replace(reading, repeats=None) if reading.place in empty else reading
-        for reading in read_scan(scan, pins, _SkipsEmpty(reader))
-    )
+    readings = read_scan(scan, pins, _SkipsEmpty(reader))
     return CheckedScan(scan, readings, check(readings))
 
 
@@ -70,7 +65,7 @@ def notes(checked: CheckedScan, pins: Mapping[str, Pin]) -> list[str]:
     """What the check could not look at, so that nobody trusts it with more than it saw."""
     said = []
     if empty := _empty_places(checked.scan, pins):
-        said.append(f"Only empty paper at place {', '.join(map(str, empty))}.")
+        said.append(f"Nothing is written at place {', '.join(map(str, empty))}.")
     if all(reading.number is None for reading in checked.readings):
         said.append("No page number was read, so a missing page or one from another book would not be found.")
     return said
@@ -87,4 +82,4 @@ class _SkipsEmpty:
 
 def _empty_places(scan: Scan, pins: Mapping[str, Pin]) -> list[int]:
     whole_pages = [pinned(place.readable.regions, pins) for place in views(scan)]
-    return [place for place, page in enumerate(whole_pages, start=1) if page == EMPTY]
+    return [place for place, page in enumerate(whole_pages, start=1) if page.empty]

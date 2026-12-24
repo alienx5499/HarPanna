@@ -29,25 +29,20 @@ def argmax(row): return max(range(len(row)), key=row.__getitem__)
 # Token 0 ends the answer. After the prompt "4" is likeliest, after "4" it is "2", after that the end.
 MODEL = """
 import time
-from types import SimpleNamespace
 from mlx.core import Row
 print("a library that prints must not break the protocol", flush=True)
 class Tokenizer:
     def decode(self, ids, skip_special_tokens=False): return "".join(map(str, ids))
     def encode(self, text, add_special_tokens): return [int(digit) for digit in text]
-class Processor:
-    tokenizer = Tokenizer()
-    image_processor = SimpleNamespace()
+class Processor: tokenizer = Tokenizer()
 class PatramMLX:
     def __init__(self, folder): self.after = {None: (4, 0.75), 4: (2, 0.5), 2: (0, 0.9)}
-    def linear(self, places, name): return places
     def forward(self, ids, cache):
         token, sure = self.after.get(ids[0][0], (9, 0.6))
-        return self.linear(Row([sure if n == token else 0.125 for n in range(10)]), "lm_head"), cache
+        return Row([sure if n == token else 0.125 for n in range(10)]), cache
 def load_processor(folder): return Processor()
 def prepare(processor, question, pictures):
     if question == "crash": raise ValueError("no such page")
-    if question == "crops": raise ValueError(f"cut into {processor.image_processor.max_crops}")
     open(pictures[0]).close()
     time.sleep(0.002)
     return {}
@@ -82,10 +77,8 @@ class Tokenizer:
     def apply_chat_template(self, chat, **_): return chat[0]["content"][1]["text"]
 class Processor:
     tokenizer = Tokenizer()
-    image_processor = SimpleNamespace()
     def __call__(self, text, images, return_tensors):
         if text == "crash": raise ValueError("no such page")
-        if text == "crops": raise ValueError(f"cut into {self.image_processor.max_crops}")
         time.sleep(0.002)
         return {"input_ids": Tensor([8])}
 class Model:
@@ -124,7 +117,7 @@ def reader(
     pictures = PictureFolder(tmp_path / "pictures")
     Image.new("L", (2, 2)).save(page, "PNG")
     pictures.keep(Picture("p", page.getvalue(), ""))
-    model = Model("test@1", request.param, sha256(b"{}").hexdigest(), most_crops=12)
+    model = Model("test@1", request.param, sha256(b"{}").hexdigest())
     with open_model(model, folder, pictures) as opened:
         yield opened
 
@@ -149,16 +142,6 @@ def test_a_failed_question_says_why_and_the_reader_goes_on(reader: ModelReader) 
     with pytest.raises(CannotContinue, match="no such page"):
         reader.ask("p", Question("crash", 12))
     assert reader.ask("p", Question("Which page?", 12)).text == "42"
-
-
-def test_the_number_of_crops_reaches_the_model_code(reader: ModelReader) -> None:
-    with pytest.raises(CannotContinue, match="cut into 12"):
-        reader.ask("p", Question("crops", 12))
-
-
-def test_fewer_crops_are_another_reader() -> None:
-    assert MODELS["patram-4bit"].most_crops == 24
-    assert len({model.identity for model in MODELS.values()}) == len(MODELS)
 
 
 def test_a_model_that_dies_is_a_loud_error(tmp_path: Path) -> None:
