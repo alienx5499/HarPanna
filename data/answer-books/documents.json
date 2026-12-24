@@ -1,0 +1,82 @@
+{
+ "10-041_maths.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/10/041_MATHS.pdf",
+  "bytes": 1345801,
+  "sha256": "d19781d7f35ed124c8d6b34306a2e2a072372342b5b4116a8caf70a7f7145fec"
+ },
+ "10-086_science.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/10/086_SCIENCE.pdf",
+  "bytes": 1853243,
+  "sha256": "04cbeec45e70362e0193ecd568b4becd8f6e5d0b7d65d0e4c4f940b6e1d2a2c6"
+ },
+ "10-087_social-science.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/10/087_SOCIAL-SCIENCE.pdf",
+  "bytes": 1897194,
+  "sha256": "e236cf03ee322684b3aa01b8e81a4f612bf6b74ed5221ec16440ba0378f2fca1"
+ },
+ "10-101_english-comm.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/10/101_ENGLISH-COMM.pdf",
+  "bytes": 1339520,
+  "sha256": "12b29ac4a9508cd2d3f5342b8f989f56a565727f10ebd07e21694fc7697e2573"
+ },
+ "10-184_english-ll.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/10/184_ENGLISH-LL.pdf",
+  "bytes": 789727,
+  "sha256": "4c32b6e1870e790cc2d4f075ffd8d73271432840dd657d2e903eafa7d20b0603"
+ },
+ "12-027_history.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/027_HISTORY.pdf",
+  "bytes": 5019278,
+  "sha256": "4c01307d4b15d28fbe59222d05e03da7603226a1a1777c767fcb2668bbae8f9d"
+ },
+ "12-028_political_sc.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/028_POLITICAL_SC.pdf",
+  "bytes": 1757442,
+  "sha256": "80f960de2d5edf479d33698a23939fd9f01eaab197a49562691859e85643cfde"
+ },
+ "12-029_geography.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/029_GEOGRAPHY.pdf",
+  "bytes": 4756250,
+  "sha256": "62467125074d9644b64903b08a602fda31ac330d34165045e2be6a9d34323611"
+ },
+ "12-030_economics.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/030_ECONOMICS.pdf",
+  "bytes": 1631223,
+  "sha256": "3121c6d62ff0af1bb197b66246ceafbea28d54189b204a44ed34431dc35bd702"
+ },
+ "12-041_maths.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/041_MATHS.pdf",
+  "bytes": 2110809,
+  "sha256": "8cfd7ea8f6d9dd9b38df934adf1f50cc028e0b6857180b041246a26ec19b8a88"
+ },
+ "12-043_chemistry.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/043_CHEMISTRY.pdf",
+  "bytes": 1570203,
+  "sha256": "63515d659a0d7566999fcc110a58181f18587518dc258136eda303d3d6df5a9d"
+ },
+ "12-044_biology.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/044_BIOLOGY.pdf",
+  "bytes": 3882530,
+  "sha256": "f37af7604a56661d7e915fb3fae6aa71f261837dc5401a9e16072c82dad96685"
+ },
+ "12-054_business_studies.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/054_BUSINESS_STUDIES.pdf",
+  "bytes": 2143405,
+  "sha256": "3c078418f37281cb3a2f719ca1e7095efd2fc71105629eb8ab8e36390afbcd0f"
+ },
+ "12-101_english_elec_ncert.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/101_ENGLISH_ELEC_NCERT.pdf",
+  "bytes": 1630932,
+  "sha256": "74fdf4e261a2409de8136a8925c72130c6dc789d316e99574ce175aa91700bb9"
+ },
+ "12-12_055_accountancy.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/12_055_Accountancy.pdf",
+  "bytes": 4444044,
+  "sha256": "9feda61fd8f478a667dd4a870b51d778a5a5da56ebb5c59dbdbf40fd1ce936aa"
+ },
+ "12-301_english_core.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/301_ENGLISH_CORE.pdf",
+  "bytes": 1228497,
+  "sha256": "9b3b7c7e34d544cb638a8cc4da20d2071f6d5c23daca2001e9d4dd775498ed6d"
+ }
+}
