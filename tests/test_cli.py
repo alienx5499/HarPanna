@@ -26,6 +26,13 @@ def test_the_recorded_table_is_reproduced(capsys: pytest.CaptureFixture[str]) ->
     assert any(line[:3] == ["tesseract", "all", "60"] for line in lines)
 
 
+def test_two_sets_that_show_the_same_view_pin_the_same_picture() -> None:
+    numbers, books = load_pins(RECORDED), load_pins(RECORDED.with_name("answer-books"))
+    shared = numbers.keys() & books.keys()
+    assert len(shared) == 60
+    assert [key for key in shared if numbers[key].sha256 != books[key].sha256] == []
+
+
 def test_a_missing_answer_fails_the_run(folder: Path, capsys: pytest.CaptureFixture[str]) -> None:
     file = folder / "numbers" / "answers" / "patram-4bit.jsonl"
     file.write_text("\n".join(file.read_text().splitlines()[:-1]))
@@ -41,6 +48,7 @@ def test_report_writes_the_page(folder: Path) -> None:
 
 
 def test_a_live_run_needs_the_model(folder: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (folder / "numbers" / "answers" / "patram-official.jsonl").unlink(missing_ok=True)
     (folder / "local" / "pictures").mkdir(parents=True)
     for pin in load_pins(Path("numbers")).values():
         (folder / "local" / "pictures" / f"{pin.sha256}.png").touch()
