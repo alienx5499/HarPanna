@@ -12,8 +12,8 @@ from .evaluation import pinned
 from .preparation import attempt_all
 from .readers import Reader
 
-NEARLY_THE_SAME = 0.95
-"""In the 2018 books the one page that was scanned twice scores 0.995. Two different pages reach 0.908."""
+NEARLY_THE_SAME = 0.92
+"""Different pages reach 0.908 at most. At 0.92, 2 of 454 mild rescans are missed, at 0.95 it was 49."""
 
 _likeness = cache(likeness)
 """The same two pages are compared again in every scan of their book."""
@@ -41,8 +41,8 @@ def ask_all(
     attempt_all(list(enumerate(wanted, start=1)), ask)
 
 
-def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader, least_sure: float) -> tuple[Reading, ...]:
-    """What the reader says about every place. A yes that is less sure than `least_sure` does not count."""
+def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Reading, ...]:
+    """What the reader says about every place."""
 
     def ask(view: View) -> Answer:
         return reader.ask(pinned(view.regions, pins).sha256, view.question)
@@ -55,10 +55,10 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader, least_sure: f
             Reading(
                 place=place,
                 number=page_number(ask(shown.number)),
-                starts_answer=yes_or_no(ask(shown.starts_answer), least_sure),
-                carries_on=yes_or_no(ask(shown.carries_on), least_sure) if shown.carries_on else None,
-                # Only a clear "no" sends a page to a person. "Could not tell" is no proof.
-                readable=yes_or_no(ask(shown.readable), least_sure) is not False,
+                starts_answer=yes_or_no(ask(shown.starts_answer)),
+                carries_on=yes_or_no(ask(shown.carries_on)) if shown.carries_on else None,
+                # Only a clear "no" counts against a page. "Could not tell" is no proof.
+                readable=yes_or_no(ask(shown.readable)) is not False,
                 repeats=_place_of_twin(look, looks),
             )
         )

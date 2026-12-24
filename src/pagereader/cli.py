@@ -33,8 +33,6 @@ LOCAL = Path("local")
 DOCUMENTS = LOCAL / "documents"
 PICTURES = PictureFolder(LOCAL / "pictures")
 IDENTITIES = {name: model.identity for name, model in MODELS.items()} | {"tesseract": PageNumberOcr.identity}
-LEAST_SURE = {"patram-4bit": 0.5}
-"""How sure a reader must be of a yes. Fixed before the tests: the 4-bit copy says yes too easily."""
 WAYS = {"all signals": checks.check, "page numbers only": checks.check_numbers}
 
 
@@ -78,7 +76,7 @@ def check(options: argparse.Namespace) -> None:
     tallies: dict[tuple[str, str], Tally] = {}
     for name in _names(options):
         reader = _complete(name, wanted, options)
-        readings = [read_scan(scan, pins, reader, LEAST_SURE.get(name, 0)) for scan in scans]
+        readings = [read_scan(scan, pins, reader) for scan in scans]
         for way, find in WAYS.items():
             checked = [
                 CheckedScan(scan, read, find(read)) for scan, read in zip(scans, readings, strict=True)

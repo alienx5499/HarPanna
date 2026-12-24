@@ -24,7 +24,7 @@ class Sheet:
 
 @dataclass(frozen=True)
 class Planted:
-    """A fault that a script put into a good book, and the place in the scan where it shows."""
+    """A known fault, planted by a script or already in the published book, and the place where it shows."""
 
     fault: Fault
     place: int
@@ -32,7 +32,7 @@ class Planted:
 
 @dataclass(frozen=True)
 class Scan:
-    """A book as it came off the scanner. Places count from 1. `planted` is None for an untouched book."""
+    """A book as it came off the scanner. Places count from 1. `planted` is None without a known fault."""
 
     id: str
     group: str

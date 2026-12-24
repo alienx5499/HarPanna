@@ -27,10 +27,13 @@ CARRIES_ON = Question(
     limit=3,
 )
 READABLE = Question(
-    "This is one page of a handwritten exam answer book. Is the page the right way up and sharp enough to "
-    "read the handwriting? Answer yes or no.",
+    "This is one scanned page of a handwritten exam answer book. Is the page upright and sharp enough that a "
+    "teacher can read the handwriting? Answer yes or no.",
     limit=3,
 )
+
+LEAST_SURE = 0.5
+"""A yes or no less likely than this means "could not tell". Set while building, on pages already seen."""
 
 
 @dataclass(frozen=True)
@@ -78,14 +81,11 @@ def page_number(answer: Answer) -> int | None:
     return int(found[1]) if found else None
 
 
-def yes_or_no(answer: Answer, least_sure: float) -> bool | None:
-    """The first word decides. A yes below `least_sure` counts as "could not tell"."""
+def yes_or_no(answer: Answer) -> bool | None:
+    """The first word decides, when the reader was sure enough of it."""
     word = re.match(r"\W*(\w*)", answer.text)
-    said = word[1].casefold() if word else ""
-    if said == "yes":
-        sure = answer.tokens[0].probability if answer.tokens else 0
-        return True if sure >= least_sure else None
-    return False if said == "no" else None
+    said = {"yes": True, "no": False}.get(word[1].casefold()) if word else None
+    return said if answer.tokens and answer.tokens[0].probability >= LEAST_SURE else None
 
 
 def _band(sheet: Sheet, top: float, bottom: float) -> Region:
