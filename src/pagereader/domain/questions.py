@@ -17,19 +17,19 @@ STARTS_ANSWER = Question(
     "This is the top part of one page of a handwritten exam answer book. Does the first handwritten line "
     "start a new answer, with a question number written beside it or a section heading above it? "
     "Answer yes or no.",
-    limit=3,
+    limit=1,
 )
 CARRIES_ON = Question(
     "The picture shows the bottom of one page of a handwritten exam answer book, a red line, and the top of "
     "another page. Does the writing below the red line follow on directly from the last line above the red "
     "line, with nothing missing in between? Answer yes, no or cannot tell, then give the reason in one "
     "sentence.",
-    limit=3,
+    limit=1,
 )
 READABLE = Question(
     "This is one scanned page of a handwritten exam answer book. Is the page upright and sharp enough that a "
     "teacher can read the handwriting? Answer yes or no.",
-    limit=3,
+    limit=1,
 )
 
 LEAST_SURE = 0.5

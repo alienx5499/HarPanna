@@ -1,11 +1,14 @@
 """Reads a scanned book place by place: asks about each view and keeps what the answers mean."""
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import replace
 from functools import cache
 from time import monotonic
 
 from ..domain.answers import Answer, Question
 from ..domain.books import Reading, Scan
+from ..domain.checks import joins_to_ask
+from ..domain.errors import CannotContinue
 from ..domain.handwriting import strangeness
 from ..domain.pages import Pin, likeness
 from ..domain.questions import View, page_number, views, yes_or_no
@@ -24,9 +27,37 @@ def shown(scans: Iterable[Scan]) -> list[View]:
     return [view for scan in scans for place in views(scan) for view in place]
 
 
-def questions(scans: Iterable[Scan], pins: Mapping[str, Pin]) -> list[tuple[str, Question]]:
-    """Each different picture with its question, once, however many scans show it."""
-    return list(dict.fromkeys((pinned(view.regions, pins).sha256, view.question) for view in shown(scans)))
+NOT_ASKED = Answer("", (), seconds=0, stopped=True)
+"""Every question takes this as "could not tell": no proof about a page, and no reason to ask more."""
+
+
+class _Listing:
+    """Notes what is asked, and answers what it can."""
+
+    def __init__(self, answered: Reader) -> None:
+        self.identity = answered.identity
+        self.asked: dict[tuple[str, Question], None] = {}
+        self._answered = answered
+
+    def ask(self, picture: str, question: Question) -> Answer:
+        self.asked[picture, question] = None
+        try:
+            return self._answered.ask(picture, question)
+        except CannotContinue:
+            return NOT_ASKED
+
+
+def questions(
+    scans: Iterable[Scan], pins: Mapping[str, Pin], answered: Reader | None = None
+) -> list[tuple[str, Question]]:
+    """Each different picture with its question, once. With `answered`, only what those answers call for."""
+    if answered is None:
+        views_shown = shown(scans)
+        return list(dict.fromkeys((pinned(view.regions, pins).sha256, view.question) for view in views_shown))
+    listing = _Listing(answered)
+    for scan in scans:
+        read_scan(scan, pins, listing)
+    return list(listing.asked)
 
 
 def ask_all(
@@ -46,30 +77,36 @@ def ask_all(
 
 
 def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Reading, ...]:
-    """What the reader says about every place."""
+    """What the reader says about every place. It is not asked what the rules cannot use."""
 
     def ask(view: View) -> Answer:
         return reader.ask(pinned(view.regions, pins).sha256, view.question)
 
-    readings: list[Reading] = []
-    looks: list[str] = []
-    asked_about = views(scan)
-    whole_pages = [pinned(asked.readable.regions, pins) for asked in asked_about]
+    asked = views(scan)
+    whole_pages = [pinned(place.readable.regions, pins) for place in asked]
+    looks = [page.look for page in whole_pages]
     strange = strangeness([page.hand for page in whole_pages])
-    for place, asked in enumerate(asked_about, start=1):
-        look = whole_pages[place - 1].look
-        readings.append(
-            Reading(
-                place=place,
-                number=page_number(ask(asked.number)),
-                starts_answer=yes_or_no(ask(asked.starts_answer)),
-                carries_on=yes_or_no(ask(asked.carries_on)) if asked.carries_on else None,
-                readable=yes_or_no(ask(asked.readable)),
-                repeats=_place_of_twin(look, looks),
-                strangeness=strange[place - 1],
-            )
+    readings = [
+        Reading(
+            place=index + 1,
+            number=page_number(ask(place.number)),
+            starts_answer=None,
+            carries_on=None,
+            readable=yes_or_no(ask(place.readable)),
+            repeats=_place_of_twin(looks[index], looks[:index]),
+            strangeness=strange[index],
         )
-        looks.append(look)
+        for index, place in enumerate(asked)
+    ]
+    known: set[int] = set()
+    while wanted := joins_to_ask(readings) - known:
+        known |= wanted
+        for index in (place - 1 for place in sorted(wanted)):
+            join = asked[index].carries_on
+            carries_on = yes_or_no(ask(join)) if join else None
+            # The rules use a new answer only to explain a break.
+            starts_answer = yes_or_no(ask(asked[index].starts_answer)) if carries_on is False else None
+            readings[index] = replace(readings[index], carries_on=carries_on, starts_answer=starts_answer)
     return tuple(readings)
 
 

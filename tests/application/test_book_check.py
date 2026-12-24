@@ -38,10 +38,28 @@ class Scripted:
 
 def test_each_answer_lands_in_its_reading(pins_of: PinsOf) -> None:
     assert read_scan(SCAN, pins_of(SCAN), Scripted()) == (
-        Reading(1, number=5, starts_answer=False, carries_on=None, readable=True),
-        Reading(2, number=5, starts_answer=False, carries_on=True, readable=True),
-        Reading(3, number=5, starts_answer=False, carries_on=True, readable=True),
+        Reading(1, number=5, starts_answer=None, carries_on=None, readable=True),
+        Reading(2, number=5, starts_answer=None, carries_on=True, readable=True),
+        # Page 2 carries on from page 1, so no answer about this join can hold the book.
+        Reading(3, number=5, starts_answer=None, carries_on=None, readable=True),
     )
+    broken = read_scan(SCAN, pins_of(SCAN), Scripted(carries=("No", 0.9)))
+    assert [(r.starts_answer, r.carries_on) for r in broken] == [(None, None), (False, False), (False, False)]
+
+
+def test_a_question_that_hangs_on_an_answer_is_listed_once_that_answer_is_there(pins_of: PinsOf) -> None:
+    class Nobody(Scripted):
+        def ask(self, picture: str, question: Question) -> Answer:
+            raise CannotContinue("nothing is recorded")
+
+    pins = pins_of(SCAN)
+    first = questions([SCAN], pins, Nobody())
+    assert {question for _, question in first} == {NUMBER, READABLE}
+    whole = questions([SCAN], pins, Scripted())
+    assert whole == [*first, ("book_1 0.5-1 + book_2 0.04-0.54", CARRIES_ON)]
+    broken = questions([SCAN], pins, Scripted(carries=("No", 0.9)))
+    more = {"book_2 0-0.34", "book_3 0-0.34", "book_2 0.5-1 + book_3 0.04-0.54"}
+    assert {picture for picture, _ in broken[len(whole) :]} == more
 
 
 @pytest.mark.parametrize("word", ["Yes", "No"])

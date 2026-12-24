@@ -78,7 +78,7 @@ def test_a_page_without_a_number_or_with_a_misread_one_is_no_jump(
 
 def test_what_could_not_be_told_is_not_shown_as_a_no(documents: Path) -> None:
     page = html(documents, GOOD, replace(GOOD, starts_answer=False, readable=False))
-    assert page.count("<dd>Could not tell</dd>") == 2  # starts at place 1, carries on at place 2
+    assert page.count("<dd>Not known</dd>") == 2  # starts at place 1, carries on at place 2
     assert page.count("<dd>No</dd>") == 2
     assert "<dd>First page</dd>" in page
 

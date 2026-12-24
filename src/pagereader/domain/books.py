@@ -60,7 +60,9 @@ class Scan:
 
 @dataclass(frozen=True)
 class Reading:
-    """What was read at one place in a scan. None means the reader could not tell."""
+    """What was read at one place in a scan. None means the reader could not tell, or was not asked
+    because the rules could not use the answer.
+    """
 
     place: int
     number: int | None

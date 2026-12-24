@@ -2,6 +2,7 @@
 
 import argparse
 from collections.abc import Sequence
+from functools import partial
 
 from ..adapters.book_file import take_in
 from ..adapters.book_page import book_page
@@ -26,7 +27,7 @@ def check_book(options: argparse.Namespace) -> None:
     try:
         say(f"Drawing the {pages} pages of {options.pdf.name}.")
         pins = draw_book(scan, drawn, PICTURES.keep)
-        reader = complete(options.reader, to_ask(scan, pins), folder, live=True)
+        reader = complete(options.reader, partial(to_ask, scan, pins), folder, live=True)
     except KeyboardInterrupt:
         raise CannotContinue("Stopped. Run the same command again to go on from here.") from None
     checked = check_new(scan, pins, reader)

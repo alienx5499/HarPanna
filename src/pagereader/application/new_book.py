@@ -9,14 +9,12 @@ from ..domain.checks import check
 from ..domain.errors import CannotContinue
 from ..domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Picture, Pin, Region, picture_key
 from ..domain.questions import views
-from .book_check import questions, read_scan, shown
+from .book_check import NOT_ASKED, questions, read_scan, shown
 from .preparation import attempt_all, pinned
 from .readers import Reader
 
 EMPTY = Pin("empty paper", "0" * (LOOK_WIDTH * LOOK_HEIGHT))
 """Stands for every view with nothing on the paper. No picture of it is kept and no reader is asked."""
-NOT_ASKED = Answer("", (), seconds=0, stopped=True)
-"""Every question takes this as "could not tell", which is no proof for or against a page."""
 
 
 def scanned(name: str, pages: int) -> Scan:
@@ -40,9 +38,10 @@ def draw_book(
     return pins
 
 
-def to_ask(scan: Scan, pins: Mapping[str, Pin]) -> list[tuple[str, Question]]:
+def to_ask(scan: Scan, pins: Mapping[str, Pin], answered: Reader | None = None) -> list[tuple[str, Question]]:
     """The questions of the evaluation, except those about empty paper."""
-    wanted = [each for each in questions([scan], pins) if each[0] != EMPTY.sha256]
+    asked = questions([scan], pins, answered and _SkipsEmpty(answered))
+    wanted = [each for each in asked if each[0] != EMPTY.sha256]
     if not wanted:
         raise CannotContinue(
             f"There is nothing on any page of {scan.id}. Was the wrong side of the paper scanned?"

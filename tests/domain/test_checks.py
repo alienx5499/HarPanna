@@ -7,7 +7,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from pagereader.domain.books import Fault, Finding, Reading
-from pagereader.domain.checks import check, check_numbers, odd_steps
+from pagereader.domain.checks import check, check_numbers, joins_to_ask, odd_steps
 
 type Changes = Mapping[str, Any]
 type Rules = Callable[[Sequence[Reading]], tuple[Finding, ...]]
@@ -175,6 +175,36 @@ def test_any_reading_gives_ordered_findings_with_one_per_place(
         places = [finding.place for finding in rules(readings)]
         assert places == sorted(set(places))
         assert set(places) <= {reading.place for reading in readings}
+
+
+@given(
+    st.lists(st.tuples(st.booleans(), tells, tells, st.integers(0, 9)), min_size=6, max_size=12),
+    st.integers(0, 6),
+)
+def test_asking_only_what_can_matter_finds_the_same(
+    read: list[tuple[bool, bool | None, bool | None, int]], lost: int
+) -> None:
+    """Pages are lost after place 3. Some numbers are not read, and a few pages are unreadable."""
+    everything = [
+        Reading(place, place + 2 + lost * (place > 3) if numbered else None, starts, carries, odd > 0)
+        for place, (numbered, starts, carries, odd) in enumerate(read, start=1)
+    ]
+    readings = [replace(reading, starts_answer=None, carries_on=None) for reading in everything]
+    known: set[int] = set()
+    while wanted := joins_to_ask(readings) - known:
+        known |= wanted
+        for place in wanted:
+            told = everything[place - 1]
+            starts = told.starts_answer if told.carries_on is False else None
+            readings[place - 1] = replace(told, starts_answer=starts)
+    assert check(readings) == check(everything)
+
+
+def test_a_join_that_cannot_matter_is_not_asked() -> None:
+    good = book(3, 4, 5, 6, 7, 8)
+    assert joins_to_ask(good) == {2, 4, 6}
+    assert joins_to_ask([*good[:3], replace(good[3], carries_on=False), *good[4:]]) == {2, 3, 4, 5, 6}
+    assert joins_to_ask(book(3, 4, 5, 9, 10, 11)) >= {4}  # the jump
 
 
 @given(st.integers(1, 3), st.integers(8, 40), st.data())

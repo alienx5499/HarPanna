@@ -109,13 +109,17 @@ def _beside(place: int, count: int) -> tuple[int, ...]:
 
 
 def _answers(reading: Reading) -> list[tuple[str, str]]:
-    def said(answer: bool | None) -> str:
-        return "Could not tell" if answer is None else "Yes" if answer else "No"
+    def said(answer: bool | None, unsaid: str = "Could not tell") -> str:
+        return unsaid if answer is None else "Yes" if answer else "No"
 
+    not_known = "Not known"  # not asked where it could not hold the book, or the reader could not tell
     answers = [
         ("Printed number", "None seen" if reading.number is None else str(reading.number)),
-        ("Starts a new answer", said(reading.starts_answer)),
-        ("Carries on from the page before", "First page" if reading.place == 1 else said(reading.carries_on)),
+        ("Starts a new answer", said(reading.starts_answer, not_known)),
+        (
+            "Carries on from the page before",
+            "First page" if reading.place == 1 else said(reading.carries_on, not_known),
+        ),
         ("Sharp and the right way up", said(reading.readable)),
     ]
     if reading.strangeness is not None:

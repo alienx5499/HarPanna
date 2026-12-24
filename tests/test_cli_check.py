@@ -26,8 +26,10 @@ SCANS = [
     Scan("book", "maths", BOOK),
     Scan("book-missing", "maths", BOOK[:3] + BOOK[4:], Planted(Fault.MISSING, 4)),
 ]
-VIEWS = 6 * 3 + 5 + 1
-"""Three for each page, five joins, and one new join where the page is gone."""
+AT_ONCE = 6 * 2
+"""The number of each page and whether it can be read."""
+NEEDED = AT_ONCE + 3 + 1 + 1
+"""Every second join, the new join where the page is gone, and whether a new answer starts there."""
 
 
 class Truthful:
@@ -129,11 +131,11 @@ def test_missing_answers_are_counted_and_fail_the_run(
     answers: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     lines = answers.read_text().splitlines(keepends=True)
-    answers.write_text("".join(lines[2:]))
+    answers.write_text("".join(lines[3:]))  # all three of the first page, one of which the rules cannot use
     assert main(["check", "books"]) == 1
     output = capsys.readouterr()
     assert output.out == ""
-    assert f"2 of {VIEWS} answers by patram-4bit are missing" in output.err
+    assert f"2 of {NEEDED - 1} answers by patram-4bit are missing" in output.err
     assert "Add `--live --reader patram-4bit`" in output.err
 
 
@@ -180,11 +182,11 @@ def test_a_stopped_live_run_continues_where_it_was(
         main(command)
     live_model(monkeypatch, second)
     assert main(command) == 0
-    assert (len(first.asked), len(second.asked)) == (13, VIEWS - 13)
-    assert len({*first.asked, *second.asked}) == VIEWS
+    assert (len(first.asked), len(second.asked)) == (13, NEEDED - 13)
+    assert len({*first.asked, *second.asked}) == NEEDED
     told = capsys.readouterr()
-    assert f"13 of {VIEWS} answers by patram-4bit are recorded in" in told.err
-    assert "11 of 11 asked, 0:00:00 left" in told.err
+    assert f"13 of {NEEDED - 1} answers by patram-4bit are recorded in" in told.err
+    assert told.err.index("3 of 3 asked, 0:00:00 left") < told.err.index("1 of 1 asked, 0:00:00 left")
 
     live_model(monkeypatch, third)
     assert main(command) == 0
@@ -196,7 +198,7 @@ def test_a_stopped_live_run_continues_where_it_was(
 
 def test_a_live_run_without_the_pictures_does_not_start(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["check", "books", "--live", "--reader", "patram-4bit"]) == 1
-    assert f"{VIEWS} pictures are not on this machine. Run `fetch`" in capsys.readouterr().err
+    assert f"{AT_ONCE} pictures are not on this machine. Run `fetch`" in capsys.readouterr().err
 
 
 def test_fetch_draws_every_view_of_the_scans(folder: Path, documents: Path) -> None:
