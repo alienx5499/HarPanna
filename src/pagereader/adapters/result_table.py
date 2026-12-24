@@ -18,9 +18,13 @@ HEADINGS = (
     "Cost of 1,000 pages",
 )
 
-NOTE = """Ranges are 95% intervals.
+NOTE = """Ranges are 95% intervals. They treat all scans as independent, but several planted scans come from
+each book, so the true ranges are wider.
+Caught means that the right place was flagged. The kind of fault named there may differ. A page that is
+also flagged in the untouched book does not count as caught.
 Planted repeats are exact copies, pixel for pixel. A page that was really scanned twice is harder to find.
-Good books are published books without a known fault. Only they are counted for false alarms."""
+Good books are published books without a known fault. Scans with a fault hold a planted or a real one.
+Places flagged there that are not part of either are counted as other places."""
 
 
 def cells(row: Row, price_per_hour: float | None) -> list[str]:
@@ -54,20 +58,22 @@ def tallies_as_text(tallies: Mapping[tuple[str, str], Tally]) -> str:
         "Real faults caught",
         "Good books wrongly flagged",
         "Pages flagged in good books",
+        "Other places flagged in scans with a fault",
     )
     columns = [[*heading, *_tally_cells(tally, faults)] for heading, tally in tallies.items()]
     return _aligned(list(zip(names, *columns, strict=True))) + f"\n\n{NOTE}"
 
 
 def _tally_cells(tally: Tally, faults: Sequence[Fault]) -> list[str]:
-    books, flagged = tally.good_books, tally.flagged_places
+    books = tally.good_books
     passed_low, passed_high = books.interval
     return [
         *(_caught(tally.caught[fault]) for fault in faults),
         _caught(tally.all_caught),
         _caught(tally.real) if tally.real.total else "none in this set",
         _share(books.false_alarms, books.total, 1 - passed_high, 1 - passed_low),
-        f"{flagged} of {tally.good_pages}, {tally.flagged_per_100_pages:.1f} per 100",
+        _rate(tally.flagged_places, tally.good_pages),
+        _rate(tally.other_places, tally.faulty_pages) if tally.faulty_pages else "none in this set",
     ]
 
 
@@ -77,6 +83,10 @@ def _caught(score: Score) -> str:
 
 def _share(count: int, total: int, low: float, high: float) -> str:
     return f"{count} of {total}, {low:.0%} to {high:.0%}"
+
+
+def _rate(places: int, pages: int) -> str:
+    return f"{places} of {pages}, {100 * places / pages:.1f} per 100"
 
 
 def _aligned(lines: Sequence[Sequence[str]]) -> str:

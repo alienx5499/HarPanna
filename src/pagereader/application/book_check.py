@@ -8,8 +8,7 @@ from ..domain.answers import Answer, Question
 from ..domain.books import Reading, Scan
 from ..domain.pages import Pin, likeness
 from ..domain.questions import View, page_number, views, yes_or_no
-from .evaluation import pinned
-from .preparation import attempt_all
+from .preparation import attempt_all, pinned
 from .readers import Reader
 
 NEARLY_THE_SAME = 0.92
@@ -19,10 +18,14 @@ _likeness = cache(likeness)
 """The same two pages are compared again in every scan of their book."""
 
 
+def shown(scans: Iterable[Scan]) -> list[View]:
+    """Every different view that is asked about, once, however many scans show it."""
+    return list(dict.fromkeys(view for scan in scans for place in views(scan) for view in place))
+
+
 def questions(scans: Iterable[Scan], pins: Mapping[str, Pin]) -> list[tuple[str, Question]]:
-    """Each different picture with its question, once, however many scans show it."""
-    seen = dict.fromkeys(view for scan in scans for place in views(scan) for view in place)
-    return list(dict.fromkeys((pinned(view.regions, pins).sha256, view.question) for view in seen))
+    """Each different picture with its question, once."""
+    return list(dict.fromkeys((pinned(view.regions, pins).sha256, view.question) for view in shown(scans)))
 
 
 def ask_all(

@@ -1,30 +1,22 @@
+from collections.abc import Callable
+from pathlib import Path
+
 import pytest
 
+from pagereader.adapters.case_files import load_pins
+from pagereader.adapters.scan_files import load_scans
 from pagereader.application.book_check import NEARLY_THE_SAME, ask_all, questions, read_scan
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import Reading, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
-from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Damage, Pin, likeness, picture_key
-from pagereader.domain.questions import CARRIES_ON, NUMBER, READABLE, STARTS_ANSWER, views
+from pagereader.domain.pages import LOOK_WIDTH, Damage, Pin, likeness
+from pagereader.domain.questions import CARRIES_ON, NUMBER, READABLE, STARTS_ANSWER
+
+RECORDED = Path(__file__).parents[2] / "data" / "answer-books"
+type PinsOf = Callable[..., dict[str, Pin]]
 
 BOOK = tuple(Sheet("book", page) for page in (1, 2, 3))
 SCAN = Scan("book", "maths", BOOK)
-
-
-def look(page: int) -> str:
-    """Pages differ in how far apart their lines are."""
-    return "".join(("1" if row % (page + 3) == 0 else "e") * LOOK_WIDTH for row in range(LOOK_HEIGHT))
-
-
-def pins_of(*scans: Scan) -> dict[str, Pin]:
-    """Each picture is pinned under its own name, so a reader in a test sees what it is asked about."""
-    return {
-        key: Pin(key, look(view.regions[-1].page))
-        for scan in scans
-        for place in views(scan)
-        for view in place
-        if (key := picture_key(view.regions))
-    }
 
 
 class Scripted:
@@ -42,7 +34,7 @@ class Scripted:
         return Answer(text, (Token(text, sure),), seconds=1, stopped=True)
 
 
-def test_each_answer_lands_in_its_reading() -> None:
+def test_each_answer_lands_in_its_reading(pins_of: PinsOf) -> None:
     assert read_scan(SCAN, pins_of(SCAN), Scripted()) == (
         Reading(1, number=5, starts_answer=False, carries_on=None, readable=True),
         Reading(2, number=5, starts_answer=False, carries_on=True, readable=True),
@@ -51,46 +43,66 @@ def test_each_answer_lands_in_its_reading() -> None:
 
 
 @pytest.mark.parametrize("word", ["Yes", "No"])
-def test_an_unsure_answer_is_no_proof(word: str) -> None:
+def test_an_unsure_answer_is_no_proof(word: str, pins_of: PinsOf) -> None:
     unsure = Scripted(starts=(word, 0.4), carries=(word, 0.4), readable=(word, 0.4))
     last = read_scan(SCAN, pins_of(SCAN), unsure)[-1]
     assert (last.starts_answer, last.carries_on, last.readable) == (None, None, True)
 
 
-def test_a_clear_no_makes_a_page_unreadable() -> None:
+def test_a_clear_no_makes_a_page_unreadable(pins_of: PinsOf) -> None:
     assert not read_scan(SCAN, pins_of(SCAN), Scripted(readable=("No", 0.6)))[0].readable
 
 
-def test_a_repeated_page_points_to_its_first_place() -> None:
+def test_a_repeated_page_points_to_its_first_place(pins_of: PinsOf) -> None:
     twice = Scan("twice", "maths", (*BOOK, BOOK[1]))
     assert [r.repeats for r in read_scan(twice, pins_of(twice), Scripted())] == [None, None, None, 2]
 
 
-def test_pages_with_nearly_the_same_layout_are_not_twins() -> None:
-    page = look(1)
+def test_pages_with_nearly_the_same_layout_are_not_twins(pins_of: PinsOf) -> None:
+    pins = pins_of(SCAN)
+    page = pins["book/1 0-1"].look
     three_more_lines = page[: 41 * LOOK_WIDTH] + "1" * 3 * LOOK_WIDTH
     assert 0.8 < likeness(page, three_more_lines) < NEARLY_THE_SAME
-    pins = pins_of(SCAN)
-    pins["book/1 0-1"] = Pin("one", page)
     pins["book/3 0-1"] = Pin("three", three_more_lines)
     assert [r.repeats for r in read_scan(SCAN, pins, Scripted())] == [None, None, None]
 
 
-def test_a_view_in_many_scans_is_one_question() -> None:
+def test_only_whole_pages_are_compared(pins_of: PinsOf) -> None:
+    pins = pins_of(SCAN)
+    for band in ("0-0.26", "0-0.34"):
+        pins[f"book/3 {band}"] = pins[f"book/1 {band}"]
+    assert [r.repeats for r in read_scan(SCAN, pins, Scripted())] == [None, None, None]
+    pins["book/2 0-1"] = pins["book/1 0-1"]
+    assert [r.repeats for r in read_scan(SCAN, pins, Scripted())] == [None, 1, None]
+
+
+def test_the_one_page_scanned_twice_is_found_in_the_published_books() -> None:
+    pins = load_pins(RECORDED)
+    twins = {
+        (scan.id, reading.place): reading.repeats
+        for scan in load_scans(RECORDED)
+        if scan.as_published
+        for reading in read_scan(scan, pins, Scripted())
+        if reading.repeats
+    }
+    assert twins == {("12-12_055_accountancy", 14): 13}
+
+
+def test_a_view_in_many_scans_is_one_question(pins_of: PinsOf) -> None:
     cut = Scan("cut", "maths", (BOOK[0], BOOK[2]))
     pins = pins_of(SCAN, cut)
     alone = questions([SCAN], pins)
     assert len(alone) == 3 * 3 + 2
-    assert questions([SCAN, SCAN, cut], pins) == [*alone, ("book/1 0.5-1 + book/3 0.04-0.54", CARRIES_ON)]
+    assert questions([SCAN, SCAN, cut], pins) == [*alone, ("book_1 0.5-1 + book_3 0.04-0.54", CARRIES_ON)]
 
 
-def test_two_views_that_look_the_same_are_one_question() -> None:
+def test_two_views_that_look_the_same_are_one_question(pins_of: PinsOf) -> None:
     pins = pins_of(SCAN)
     pins["book/2 0-1"] = pins["book/1 0-1"]
     assert len(questions([SCAN], pins)) == 3 * 3 + 2 - 1
 
 
-def test_a_damaged_page_is_asked_about_anew() -> None:
+def test_a_damaged_page_is_asked_about_anew(pins_of: PinsOf) -> None:
     blurred = Scan("blurred", "maths", (Sheet("book", 1, Damage.BLURRED), *BOOK[1:]))
     pins = pins_of(SCAN, blurred)
     # Its number, its top, the whole page, and the join with the next page.

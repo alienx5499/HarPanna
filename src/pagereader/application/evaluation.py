@@ -2,11 +2,12 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
 from ..domain.answers import Answer
-from ..domain.books import CheckedScan, Fault, Finding, Planted, Scan, Sheet
+from ..domain.books import CheckedScan, Fault, Planted
 from ..domain.cases import Case, Verdict, judge
 from ..domain.errors import CannotContinue
-from ..domain.pages import Pin, Region, picture_key
+from ..domain.pages import Pin
 from ..domain.scores import Score, Speed
+from .preparation import pinned as pinned
 from .readers import Reader
 
 
@@ -33,30 +34,24 @@ class Tally:
     """How well one way of checking did on a set of scans."""
 
     caught: Mapping[Fault, Score]
-    """Planted faults. Right means that a person was sent to the place of the fault."""
+    """Planted faults. Right means that a person was sent to the place of the fault, whatever the reason."""
     real: Score
     """Faults that the published books already had."""
     good_books: Score
     """Right means that nothing was flagged. One flagged place makes the whole book a false alarm."""
     good_pages: int
     flagged_places: int
+    """In good books."""
+    faulty_pages: int
+    """All pages of the scans with a planted or a real fault."""
+    other_places: int
+    """Flagged in those scans away from the planted and the real fault."""
 
     @property
     def all_caught(self) -> Score:
         """All planted faults together."""
         scores = self.caught.values()
         return Score(sum(score.right for score in scores), sum(score.wrong for score in scores), 0)
-
-    @property
-    def flagged_per_100_pages(self) -> float:
-        return 100 * self.flagged_places / self.good_pages
-
-
-def pinned(regions: Sequence[Region], pins: Mapping[str, Pin]) -> Pin:
-    key = picture_key(regions)
-    if key not in pins:
-        raise CannotContinue(f"{key} has no pinned picture. Run `fetch` on this set first.")
-    return pins[key]
 
 
 def ask_each(cases: Iterable[Case], pins: Mapping[str, Pin], reader: Reader) -> Iterator[Outcome]:
@@ -67,10 +62,10 @@ def ask_each(cases: Iterable[Case], pins: Mapping[str, Pin], reader: Reader) -> 
 
 
 def rows(reader: str, outcomes: Sequence[Outcome]) -> list[Row]:
-    groups: dict[str, list[Outcome]] = {"all": list(outcomes)}
+    groups: dict[str, list[Outcome]] = {}
     for outcome in outcomes:
         groups.setdefault(outcome.case.group, []).append(outcome)
-    return [_row(reader, group, members) for group, members in groups.items()]
+    return [_row(reader, "all", outcomes), *(_row(reader, *group) for group in groups.items())]
 
 
 def _row(reader: str, group: str, outcomes: Sequence[Outcome]) -> Row:
@@ -81,15 +76,22 @@ def _row(reader: str, group: str, outcomes: Sequence[Outcome]) -> Row:
 
 def measure(checked: Sequence[CheckedScan]) -> Tally:
     """Books as published give the false alarms, or a real fault. All other scans have a planted fault."""
+    untouched = {each.scan.sheets[0].document: each for each in checked if each.scan.as_published}
     good: list[CheckedScan] = []
     real: list[Verdict] = []
     caught: dict[Fault, list[Verdict]] = {}
+    faulty_pages = other_places = 0
     for each in checked:
-        if each.scan.planted is None:
+        scan = each.scan
+        if scan.planted is None:
             good.append(each)
             continue
-        found = real if _as_published(each.scan) else caught.setdefault(each.scan.planted.fault, [])
-        found.append(_verdict(each.scan.planted, each.findings))
+        if scan.sheets[0].document not in untouched:
+            raise CannotContinue(f"{scan.id} has no untouched scan of its book beside it to compare with.")
+        verdict, others = _judged(each, scan.planted, untouched[scan.sheets[0].document])
+        (real if scan.as_published else caught.setdefault(scan.planted.fault, [])).append(verdict)
+        faulty_pages += len(scan.sheets)
+        other_places += others
     if not good:
         raise CannotContinue("There is no good book here to show how often one is wrongly flagged.")
     return Tally(
@@ -97,17 +99,30 @@ def measure(checked: Sequence[CheckedScan]) -> Tally:
         real=Score.of(real),
         good_books=Score.of(Verdict.FALSE_ALARM if each.findings else Verdict.RIGHT for each in good),
         good_pages=sum(len(each.scan.sheets) for each in good),
-        flagged_places=sum(len({finding.place for finding in each.findings}) for each in good),
+        flagged_places=sum(len(_flagged(each)) for each in good),
+        faulty_pages=faulty_pages,
+        other_places=other_places,
     )
 
 
-def _as_published(scan: Scan) -> bool:
-    document = scan.sheets[0].document
-    return scan.sheets == tuple(Sheet(document, page) for page in range(1, len(scan.sheets) + 1))
+def _judged(each: CheckedScan, fault: Planted, untouched: CheckedScan) -> tuple[Verdict, int]:
+    """Whether the fault was caught, and how many places were flagged that have no fault."""
+    flagged, real = _flagged(each), untouched.scan.planted
+    # A page that was flagged before the fault was planted says nothing about the planted fault.
+    before = set() if each.scan.as_published else set(_flagged(untouched).values())
+    caught = any(place in _shows_at(fault) and page not in before for place, page in flagged.items())
+    # In the untouched scan the place of a page is its page number.
+    faulty = {(untouched.scan.sheets[0].document, page) for page in _shows_at(real)} if real else set()
+    others = sum(place not in _shows_at(fault) and page not in faulty for place, page in flagged.items())
+    return Verdict.RIGHT if caught else Verdict.WRONG, others
 
 
-def _verdict(planted: Planted, findings: Iterable[Finding]) -> Verdict:
-    # A missing page has no place of its own: it shows on either side of the gap.
-    reach = 1 if planted.fault is Fault.MISSING else 0
-    near = any(abs(finding.place - planted.place) <= reach for finding in findings)
-    return Verdict.RIGHT if near else Verdict.WRONG
+def _shows_at(fault: Planted) -> range:
+    """A missing page has no place of its own: it shows on the last page before the gap and the next one."""
+    return range(fault.place - 1 if fault.fault is Fault.MISSING else fault.place, fault.place + 1)
+
+
+def _flagged(checked: CheckedScan) -> dict[int, tuple[str, int]]:
+    """The flagged places, each with the document and page that is there, good or damaged."""
+    sheets = checked.scan.sheets
+    return {f.place: (sheets[f.place - 1].document, sheets[f.place - 1].page) for f in checked.findings}

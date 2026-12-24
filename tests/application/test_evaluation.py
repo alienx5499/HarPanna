@@ -5,7 +5,7 @@ from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import CheckedScan, Fault, Finding, Planted, Scan, Sheet
 from pagereader.domain.cases import NOTHING, Case, Source, Verdict
 from pagereader.domain.errors import CannotContinue
-from pagereader.domain.pages import Pin, Region
+from pagereader.domain.pages import Damage, Pin, Region
 
 
 class Always:
@@ -46,10 +46,18 @@ def test_rows_give_the_whole_set_first_and_then_each_group() -> None:
     assert whole.speed.pages == 2
 
 
-def checked(fault: Fault | None, place: int, *flagged: int, published: bool = False) -> CheckedScan:
+def test_a_group_named_all_is_not_counted_twice() -> None:
+    found = rows("always", list(ask_each([case("a", "all", 1, "7")], {"all/1 0-1": Pin("h", "")}, Always())))
+    assert [(row.group, row.score.total) for row in found] == [("all", 1), ("all", 1)]
+
+
+def checked(
+    fault: Fault | None, place: int, *flagged: int, published: bool = False, document: str = "book"
+) -> CheckedScan:
+    """A book of ten pages. Unless it is `published`, a fault takes out the page at its place."""
     planted = Planted(fault, place) if fault else None
-    pages = range(1, 11) if published or not fault else range(2, 12)
-    scan = Scan("scan", "maths", tuple(Sheet("book", page) for page in pages), planted)
+    pages = (page for page in range(1, 11) if published or not fault or page != place)
+    scan = Scan("scan", "maths", tuple(Sheet(document, page) for page in pages), planted)
     return CheckedScan(scan, (), tuple(Finding(place, Fault.FOREIGN, "why") for place in flagged))
 
 
@@ -61,7 +69,8 @@ def checked(fault: Fault | None, place: int, *flagged: int, published: bool = Fa
         (Fault.REPEATED, (4, 6), False),
         (Fault.REPEATED, (), False),
         (Fault.MISSING, (4,), True),
-        (Fault.MISSING, (6,), True),
+        (Fault.MISSING, (5,), True),
+        (Fault.MISSING, (6,), False),
         (Fault.MISSING, (3, 7), False),
     ],
 )
@@ -70,23 +79,57 @@ def test_a_fault_is_caught_at_its_place(fault: Fault, flagged: tuple[int, ...], 
     assert (tally.caught[fault].right, tally.caught[fault].wrong) == (caught, not caught)
 
 
+@pytest.mark.parametrize(("flagged", "caught"), [((5,), False), ((4,), True), ((4, 5), True)])
+def test_a_flag_that_the_untouched_book_has_too_catches_nothing(
+    flagged: tuple[int, ...], caught: bool
+) -> None:
+    # Page 6 is flagged at place 6 of the untouched book. Without page 5 it is at place 5.
+    tally = measure([checked(None, 0, 6), checked(Fault.MISSING, 5, *flagged)])
+    assert tally.all_caught.right == caught
+    assert tally.other_places == 0
+
+
+def test_a_page_that_was_flagged_before_it_was_blurred_is_not_caught() -> None:
+    good = checked(None, 0, 5)
+    sheets = (*good.scan.sheets[:4], Sheet("book", 5, Damage.BLURRED), *good.scan.sheets[5:])
+    blurred = Scan("blurred", "maths", sheets, Planted(Fault.UNREADABLE, 5))
+    assert measure([good, CheckedScan(blurred, (), good.findings)]).all_caught.right == 0
+
+
 def test_false_alarms_count_books_and_places() -> None:
     planted = [checked(Fault.MISSING, 5, 5), checked(Fault.FOREIGN, 5), checked(Fault.FOREIGN, 5, 5)]
-    tally = measure([checked(None, 0), checked(None, 0, 3, 3, 8), *planted])
+    tally = measure([checked(None, 0), checked(None, 0, 3, 3, 8, document="other"), *planted])
     assert (tally.good_books.right, tally.good_books.false_alarms) == (1, 1)
-    assert (tally.good_pages, tally.flagged_places, tally.flagged_per_100_pages) == (20, 2, 10)
+    assert (tally.good_pages, tally.flagged_places) == (20, 2)
     assert (tally.all_caught.right, tally.all_caught.wrong) == (2, 1)
     assert list(tally.caught) == [Fault.MISSING, Fault.FOREIGN]
 
 
 def test_a_real_fault_is_counted_apart_from_planted_ones_and_good_books() -> None:
-    real = [checked(Fault.REPEATED, 5, 5, published=True), checked(Fault.MISSING, 9, 2, published=True)]
-    # The planted scan of such a book still has the real fault, here at place 9. Finding it is no false alarm.
-    tally = measure([checked(None, 0), checked(Fault.MISSING, 5, 5, 9), *real])
+    good = checked(None, 0, document="good")
+    real = [
+        checked(Fault.REPEATED, 9, 9, published=True),
+        checked(Fault.MISSING, 9, 2, published=True, document="other"),
+    ]
+    tally = measure([good, checked(Fault.MISSING, 5, 5, 8), *real])
     assert (tally.real.right, tally.real.wrong) == (1, 1)
     assert (tally.all_caught.total, tally.good_books.total, tally.flagged_places) == (1, 1, 0)
 
 
+def test_flags_away_from_the_fault_are_counted_in_every_scan_with_a_fault() -> None:
+    good = checked(None, 0, document="good")
+    real = checked(Fault.REPEATED, 9, 2, 9, published=True)
+    # The planted scan still has the real fault, now at place 8. Finding it again is no false alarm.
+    planted = checked(Fault.MISSING, 5, 2, 4, 5, 7, 7, 8)
+    tally = measure([good, real, planted])
+    assert (tally.other_places, tally.faulty_pages) == (1 + 2, 10 + 9)
+
+
 def test_a_set_without_good_books_is_refused() -> None:
     with pytest.raises(CannotContinue, match="no good book"):
-        measure([checked(Fault.MISSING, 5)])
+        measure([checked(Fault.MISSING, 5, published=True)])
+
+
+def test_a_planted_scan_without_its_untouched_book_is_refused() -> None:
+    with pytest.raises(CannotContinue, match="scan has no untouched scan"):
+        measure([checked(None, 0, document="good"), checked(Fault.MISSING, 5)])
