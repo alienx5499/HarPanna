@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}: {{ "hold this book" if findings else "ready for a marker" }}</title>
+<style>
+  :root { color-scheme: light dark;
+          --desk: light-dark(#e9eceb, #14181b); --ink: light-dark(#14202c, #e7eae8);
+          --quiet: light-dark(#4a5661, #a9b3ba); --rule: light-dark(#a3b6c4, #3f4e5a);
+          --red: light-dark(#b0201a, #ff8d7f); --thread: var(--ink); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 2rem 2.5rem 1.5rem; background: var(--desk); color: var(--ink);
+         font: 1.0625rem/1.45 Charter, "Bitstream Charter", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
+  h1, h2, p, dl, dd, ol, ul, figure { margin: 0; padding: 0; }
+  ol, ul { list-style: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  main { display: grid; grid-template-columns: 23rem minmax(0, 1fr); column-gap: 2.5rem; row-gap: 1.5rem; }
+
+  /* The margin of an exam page: a double rule with the marker's side on the left. */
+  .margin { border-right: 5px double var(--rule); padding-right: 1.75rem; display: flex; flex-direction: column; }
+  h1 { font-size: 2.6rem; line-height: 1.08; letter-spacing: -.01em; margin: .5rem 0 1.25rem; text-wrap: balance; }
+  .hold h1, .hold .open { color: var(--red); }
+  .tick { width: 4.5rem; display: block; margin-top: 1.25rem; fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+  h2 { font-size: 1.0625rem; }
+  .views li + li { margin-top: 1rem; }
+  .open { font-weight: 700; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+  .open:hover, .open[aria-current] { text-decoration-thickness: 3px; }
+  .views p { font-size: 1.25rem; line-height: 1.4; margin-top: .25rem; text-wrap: pretty; }
+  .readings { margin-top: auto; padding-top: 1.5rem; }
+  dl div { display: flex; justify-content: space-between; gap: 1rem; border-bottom: 1px solid var(--rule); padding: .4rem 0; }
+  dt { color: var(--quiet); }
+  dd { text-align: right; white-space: nowrap; }
+
+  /* Equal heights whatever the paper: each page grows with its own width to height ratio. */
+  .stage { min-height: calc(100dvh - 23rem); }
+  .sheets { display: flex; max-width: calc((100dvh - 26rem) * var(--ratios, 2.6) + 2.5rem); }
+  figure { flex: var(--ratio) 1 0; min-width: 0; }
+  figcaption { height: 2.25rem; white-space: nowrap; }
+  figcaption b { margin-right: .75rem; }
+  figure img { display: block; width: 100%; height: auto; }
+  .hold .sheets.found { --thread: var(--red); }
+  .found .chosen img, .same img { outline: 4px solid var(--thread); }
+
+  /* The join: from the last line of one page, up, to the first line of the next. */
+  .join { flex: 0 0 2.5rem; margin-top: 2.25rem; display: flex; }
+  .join::before, .join::after { content: ""; flex: 1; border: 0 solid var(--thread); }
+  .join::before { border-bottom-width: 4px; }
+  .join::after { border-top-width: 4px; }
+  .join.yes::after { border-left-width: 4px; }
+  .join.unknown::after { border-left: 4px dotted var(--thread); }
+  .same .join { visibility: hidden; }
+
+  .book { grid-column: 1 / -1; border-top: 1px solid var(--rule); padding-top: .75rem; }
+  .book header { display: flex; justify-content: space-between; gap: 2rem; margin-bottom: .75rem; }
+  .book header p { color: var(--quiet); }
+  .book ol { display: grid; grid-template-columns: repeat({{ (pages | length + 1) // 2 }}, minmax(0, 1fr)); row-gap: .6rem; }
+  .book li { position: relative; padding: 7px 4px 0; }
+  .book li::before { content: ""; position: absolute; top: 0; left: 4px; right: 4px; border-top: 2px solid var(--ink); }
+  .book li.yes::before { left: -4px; }
+  .book button { display: block; width: 100%; line-height: 1.3; }
+  .book img { display: block; width: 100%; aspect-ratio: 1.29; object-fit: cover; object-position: top; }
+  .book span { display: block; white-space: nowrap; font-size: .9375rem; padding-top: .15rem; }
+  .book .none { color: var(--quiet); }
+  .book [aria-current] img { outline: 4px solid var(--ink); }
+  .book .flagged img { outline: 4px solid var(--red); }
+  .book .flagged span { color: var(--red); font-weight: 700; }
+
+  @media (max-width: 60rem) {
+    body { padding: 1.25rem 1rem 2rem; }
+    main { display: flex; flex-direction: column; }
+    .margin { display: contents; }
+    .verdict { order: 1; border-left: 5px double var(--rule); padding-left: 1rem; }
+    .stage { order: 2; min-height: 0; }
+    .readings { order: 3; padding-top: 0; margin: 0; }
+    .book { order: 4; }
+    h1 { font-size: 2.1rem; }
+    .sheets { flex-direction: column; max-width: none; }
+    figure { flex: none; }
+    .join { flex: none; height: 1.5rem; margin: 0; justify-content: center; }
+    .join::before { display: none; }
+    .join::after { flex: none; border-top: 0; }
+    .book header { display: block; }
+    .book ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .book .hint { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="{{ 'hold' if findings else 'ready' }}">
+<div class="margin">
+<section class="verdict">
+<p>{{ title }}</p>
+{% if findings %}
+<h1>Hold this book. {% if findings | length == 1 %}Check scan {{ findings[0].place }}.{% else %}Check {{ findings | length }} places.{% endif %}</h1>
+{% else %}
+<svg class="tick" viewBox="0 0 72 44" aria-hidden="true"><path d="M4 26 L20 40 L68 4"/></svg>
+<h1>This book can go to a marker.</h1>
+{% endif %}
+<ul class="views">
+{% for view in findings or jumps %}
+<li><button class="open" data-place="{{ view.place }}" data-shows="{{ view.shows | join(' ') }}"{% if findings %} data-found{% endif %}{% if view.same %} data-same{% endif %}>{{ view.title }}</button>
+<p>{{ view.reason }}</p></li>
+{% endfor %}
+</ul>
+</section>
+<section class="readings" aria-live="polite">
+{% for page in pages %}
+<div data-readings="{{ page.reading.place }}" hidden>
+<h2>What was read on scan {{ page.reading.place }}</h2>
+<dl>
+{% for label, answer in page.answers %}
+<div><dt>{{ label }}</dt><dd>{{ answer }}</dd></div>
+{% endfor %}
+</dl>
+</div>
+{% endfor %}
+</section>
+</div>
+<section class="stage" aria-label="Pages side by side"><div class="sheets"></div></section>
+<section class="book">
+<header><h2>All {{ pages | length }} scans, with their printed numbers</h2>
+<p>The line above runs on where the writing carries on. <span class="hint">Turn pages with the left and right arrow keys.</span></p></header>
+<ol>
+{% for page in pages %}
+{% set place, number = page.reading.place, page.reading.number %}
+<li class="{{ {true: 'yes', false: 'no', none: 'unknown'}[page.reading.carries_on] }}{{ ' flagged' if place in flagged }}">
+<button data-place="{{ place }}" data-shows="{{ page.shows | join(' ') }}" aria-label="Scan {{ place }}, {{ 'no printed number seen' if number is none else 'printed number %d' % number }}{{ ', check this scan' if place in flagged }}">
+<img src="data:image/webp;base64,{{ page.picture.data }}" width="{{ page.picture.width }}" height="{{ page.picture.height }}" alt="">
+<span{% if number is none %} class="none"{% endif %}>{{ "none" if number is none else number }}</span></button></li>
+{% endfor %}
+</ol>
+</section>
+</main>
+<script>
+  const book = [...document.querySelectorAll(".book button")];
+  const sheets = document.querySelector(".sheets");
+  let place = 1;
+
+  function sheet(number) {
+    const button = book[number - 1], from = button.querySelector("img");
+    const figure = document.createElement("figure"), image = new Image(), caption = document.createElement("figcaption");
+    const name = document.createElement("b"), printed = button.innerText.trim();
+    image.src = from.src;
+    image.alt = `Scan ${number}`;
+    name.textContent = `Scan ${number}`;
+    caption.append(name, printed === "none" ? "no printed number" : `printed ${printed}`);
+    figure.style.setProperty("--ratio", from.getAttribute("width") / from.getAttribute("height"));
+    figure.classList.toggle("chosen", number === place);
+    figure.append(caption, image);
+    return figure;
+  }
+
+  function join(number) {
+    const line = document.createElement("div");
+    line.className = `join ${book[number - 1].parentElement.classList[0]}`;
+    return line;
+  }
+
+  function show(button) {
+    place = Number(button.dataset.place);
+    const numbers = button.dataset.shows.split(" ").map(Number);
+    const figures = numbers.map(sheet);
+    sheets.className = "sheets";
+    sheets.classList.toggle("found", "found" in button.dataset);
+    sheets.classList.toggle("same", "same" in button.dataset);
+    sheets.style.setProperty("--ratios", figures.reduce((sum, each) => sum + Number(each.style.getPropertyValue("--ratio")), 0));
+    sheets.replaceChildren(...figures.flatMap((figure, i) => (i ? [join(numbers[i]), figure] : [figure])));
+    for (const each of document.querySelectorAll("[data-readings]")) each.hidden = Number(each.dataset.readings) !== place;
+    for (const each of document.querySelectorAll("[data-place]")) each.toggleAttribute("aria-current", each === button || each === book[place - 1]);
+  }
+
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-place]");
+    if (button) show(button);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const next = { ArrowLeft: place - 1, ArrowRight: place + 1, Home: 1, End: book.length }[event.key];
+    if (!book[next - 1]) return;
+    event.preventDefault();
+    show(book[next - 1]);
+    if (book.includes(document.activeElement)) book[next - 1].focus();
+  });
+  show(document.querySelector(".open") ?? book[0]);
+</script>
+</body>
+</html>
