@@ -137,3 +137,13 @@ def test_a_fault_is_said_to_be_in_the_published_file_only_when_that_file_is_unch
     checked = CheckedScan(Scan("book", "maths", sheets), readings, findings)
     page = book_page("Maths", checked, documents, {"book": {}, "other": {}})
     assert ("Any fault here is in that file" in page) is said
+
+
+@pytest.mark.parametrize("new", [False, True])
+def test_a_new_book_is_not_said_to_be_published_or_covered(documents: Path, new: bool) -> None:
+    finding = Finding(1, Fault.UNREADABLE, "Look.")
+    checked = CheckedScan(Scan("book", "maths", (Sheet("book", 1),)), (GOOD,), (finding,))
+    page = book_page("Maths", checked, documents, None if new else {"book": {}})
+    assert ("This is the published PDF, unchanged." in page) is not new
+    assert ("Grey boxes cover names, roll numbers and signatures." in page) is not new
+    assert ("Names and roll numbers are not covered. Keep this file on this computer." in page) is new

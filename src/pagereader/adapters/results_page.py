@@ -1,13 +1,11 @@
 from base64 import b64encode
 from collections.abc import Mapping, Sequence
-from pathlib import Path
-
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from ..application.evaluation import Outcome, Row
 from ..domain.cases import Verdict
 from .pictures import PictureFolder
 from .result_table import HEADINGS, cells
+from .templates import template
 
 
 def results_page(
@@ -22,13 +20,7 @@ def results_page(
     def inline(picture: str) -> str | None:
         return b64encode(pictures.file(picture).read_bytes()).decode() if picture in pictures else None
 
-    templates = Environment(
-        loader=FileSystemLoader(Path(__file__).parent),
-        autoescape=True,
-        undefined=StrictUndefined,
-        trim_blocks=True,
-    )
-    return templates.get_template("results_page.html").render(
+    return template("results_page.html").render(
         title=title,
         headings=HEADINGS,
         lines=[cells(row, price_per_hour) for row in rows],

@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from itertools import pairwise
 from typing import NamedTuple
 
-from .books import Fault, Finding, Reading
+from .books import NOT_READABLE, Fault, Finding, Reading
 
 COVER_PAGES = 2
 """The cover pages are numbered but not scanned, so a whole book starts at page 3 or before."""
@@ -50,8 +50,28 @@ def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
     return _one_per_place([*findings, *_foreign(readings, {finding.place for finding in findings})])
 
 
+def odd_steps(readings: Sequence[Reading]) -> list[tuple[Numbered, Numbered]]:
+    """Where the numbers go back, or go ahead of the pages, whether or not `check` explains it.
+
+    Near the first and the last page a lost page looks like a misread number, so `check` lets it pass.
+    """
+    numbers = _numbers(readings)
+    # A number between two that follow each other is in line with them, or was misread. Neither is odd.
+    kept = [
+        each
+        for i, each in enumerate(numbers)
+        if not 0 < i < len(numbers) - 1 or not _follows(numbers[i - 1], numbers[i + 1])
+    ]
+    return [(before, after) for before, after in pairwise(kept) if not _follows(before, after)]
+
+
+def _follows(before: Numbered, after: Numbered) -> bool:
+    """Whether the number goes up by no more than the places between. A page may have none."""
+    return 0 < after.number - before.number <= after.place - before.place
+
+
 def _unreadable(readings: Sequence[Reading]) -> list[Finding]:
-    reason = "This page is blurred or not the right way up."
+    reason = f"This page is {NOT_READABLE}."
     return [Finding(r.place, Fault.UNREADABLE, reason) for r in readings if not r.readable]
 
 
@@ -98,12 +118,17 @@ def _foreign(readings: Sequence[Reading], explained: set[int]) -> list[Finding]:
     return findings
 
 
-def _line(readings: Sequence[Reading]) -> tuple[Numbered, ...]:
-    """The numbers left when the whole book is explained at the lowest cost. The others are out of place."""
+def _numbers(readings: Sequence[Reading]) -> list[Numbered]:
     numbers: list[Numbered] = []
     for index, reading in enumerate(readings):
         if reading.number is not None:
             numbers.append(Numbered(reading.place, reading.number, unread=index - len(numbers)))
+    return numbers
+
+
+def _line(readings: Sequence[Reading]) -> tuple[Numbered, ...]:
+    """The numbers left when the whole book is explained at the lowest cost. The others are out of place."""
+    numbers = _numbers(readings)
     best: list[tuple[int, tuple[Numbered, ...]]] = [(0, (START,))]
     for index, number in enumerate(numbers):
         ways = [

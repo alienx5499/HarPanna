@@ -5,12 +5,22 @@ from enum import StrEnum
 
 from .pages import Damage
 
+NOT_READABLE = "blurred or not the right way up"
+"""In words for a person: a page can be sharp and still lie on its side or upside down."""
+
 
 class Fault(StrEnum):
+    """The values are stored in data files, so they stay as they are."""
+
     MISSING = "page missing"
     REPEATED = "page repeated"
     FOREIGN = "page from another book"
     UNREADABLE = "page unreadable"
+
+    @property
+    def shown(self) -> str:
+        """What a person reads."""
+        return f"page {NOT_READABLE}" if self is Fault.UNREADABLE else self.value
 
 
 @dataclass(frozen=True)
@@ -38,6 +48,14 @@ class Scan:
     group: str
     sheets: tuple[Sheet, ...]
     planted: Planted | None = None
+
+    @property
+    def as_published(self) -> bool:
+        """Whether this is one published file, page by page, so a fault in it was not made here."""
+        # shortcut: a file that lost its last pages passes too, compare the page count if such scans are made.
+        return all(
+            sheet == Sheet(self.sheets[0].document, page) for page, sheet in enumerate(self.sheets, start=1)
+        )
 
 
 @dataclass(frozen=True)

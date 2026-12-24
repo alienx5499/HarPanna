@@ -35,6 +35,15 @@ def test_a_book_nobody_looked_at_is_refused(documents: Path) -> None:
         masked_page(Sheet("book", 1), documents, {})
 
 
+def test_a_new_book_without_any_masks_is_shown_as_it_is(documents: Path) -> None:
+    dark = masked_page(Sheet("book", 1), documents, None).getpixel((100, 40))
+    assert isinstance(dark, tuple) and max(dark) < 20
+
+
+def test_an_empty_page_is_shown_too(documents: Path) -> None:
+    assert masked_page(Sheet("book", 2), documents, None).getpixel((100, 40)) == (255, 255, 255)
+
+
 @pytest.mark.parametrize("box", [[0.5, 0, 0.2, 1], [0, 0, 1, 1.2], [0, 0, 1]])
 def test_a_wrong_box_is_refused_with_its_page(tmp_path: Path, box: list[float]) -> None:
     file = tmp_path / "masks.json"

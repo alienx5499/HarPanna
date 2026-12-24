@@ -7,7 +7,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from pagereader.domain.books import Fault, Finding, Reading
-from pagereader.domain.checks import check, check_numbers
+from pagereader.domain.checks import check, check_numbers, odd_steps
 
 type Changes = Mapping[str, Any]
 type Rules = Callable[[Sequence[Reading]], tuple[Finding, ...]]
@@ -76,6 +76,23 @@ def test_a_jump_in_the_numbers_is_a_missing_page(
 def test_an_unread_page_is_not_both_a_graph_sheet_and_the_excuse_for_a_misread(rules: Rules) -> None:
     # Page 5 is gone. "7 is misread and an unread page is a graph sheet" would explain it too, but needs two.
     assert found(rules(book(3, None, None, 7, None, 9, None, 11, 12))) == [(4, Fault.MISSING)]
+
+
+@pytest.mark.parametrize(
+    ("numbers", "steps"),
+    [
+        pytest.param([2, 4, 5, 6], [(1, 2)], id="the second page is lost"),
+        pytest.param([3, 4, 5, 6, 8], [(4, 5)], id="the page before the last is lost"),
+        pytest.param([3, 4, None, 9, 10], [(2, 4)], id="graph sheet"),
+        pytest.param([3, 32, 5, 32, 7], [], id="misread numbers"),
+        pytest.param([3, 4, None, None, 5], [], id="map sheets"),
+    ],
+)
+def test_an_odd_step_that_passes_can_still_be_shown(
+    numbers: list[int | None], steps: list[tuple[int, int]]
+) -> None:
+    assert check(book(*numbers)) == ()
+    assert [(before.place, after.place) for before, after in odd_steps(book(*numbers))] == steps
 
 
 def test_the_numbers_find_a_page_that_is_there_twice() -> None:

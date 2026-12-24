@@ -4,22 +4,22 @@ from base64 import b64encode
 from collections.abc import Sequence
 from dataclasses import dataclass
 from io import BytesIO
-from itertools import pairwise
 from pathlib import Path
 
-from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from PIL import Image
 
 from ..domain.books import CheckedScan, Fault, Finding, Reading, Sheet
+from ..domain.checks import odd_steps
 from ..domain.errors import CannotContinue
 from .masking import Masks, masked_page
+from .templates import template
 
 WIDEST_VIEW = 3
 """More pages than this side by side are too small to read."""
 
 
 @dataclass(frozen=True)
-class View:
+class Spread:
     """Pages to show side by side. The readings of `place` are shown with them."""
 
     place: int
@@ -30,24 +30,22 @@ class View:
     """The pages are two copies, so there is no join between them to look at."""
 
 
-def book_page(title: str, checked: CheckedScan, documents: Path, masks: Masks) -> str:
-    """One HTML file with everything inside. It holds page pictures, so it stays on this machine."""
+def book_page(title: str, checked: CheckedScan, documents: Path, masks: Masks | None) -> str:
+    """One HTML file with everything inside. It holds page pictures, so it stays on this machine.
+
+    Without masks it is a new book. The screen then says that names are not covered.
+    """
     sheets, readings = checked.scan.sheets, checked.readings
     if not sheets or [r.place for r in readings] != list(range(1, len(sheets) + 1)):
         raise CannotContinue(
             f"{checked.scan.id} needs one reading for each of its {len(sheets)} pages, in order."
         )
-    templates = Environment(
-        loader=FileSystemLoader(Path(__file__).parent),
-        autoescape=True,
-        undefined=StrictUndefined,
-        trim_blocks=True,
-    )
-    return templates.get_template("book_page.html").render(
+    return template("book_page.html").render(
         title=title,
-        findings=[_finding_view(finding, readings) for finding in checked.findings],
-        published=_is_published(sheets),
-        jumps=[] if checked.findings else _jump_views(readings),
+        findings=[_spread(finding, readings) for finding in checked.findings],
+        published=masks is not None and checked.scan.as_published,
+        covered=masks is not None,
+        jumps=[] if checked.findings else _jumps(readings),
         pages=[
             {
                 "reading": reading,
@@ -61,60 +59,39 @@ def book_page(title: str, checked: CheckedScan, documents: Path, masks: Masks) -
     )
 
 
-def _is_published(sheets: Sequence[Sheet]) -> bool:
-    """Whether the scan is one published file, page by page, so a fault in it was not made here."""
-    # shortcut: a file that lost its last pages passes too, compare the page count if such scans are made.
-    return all(sheet == Sheet(sheets[0].document, page) for page, sheet in enumerate(sheets, start=1))
-
-
-def _finding_view(finding: Finding, readings: Sequence[Reading]) -> View:
+def _spread(finding: Finding, readings: Sequence[Reading]) -> Spread:
     place, twin = finding.place, None
-    # The check also finds pages that are sharp but lie on their side or upside down.
-    fault = "page blurred or not the right way up" if finding.fault is Fault.UNREADABLE else finding.fault
     shows = _beside(place, len(readings))
     if finding.fault is Fault.REPEATED:
         twin = readings[place - 1].repeats
         shows = (twin, place) if twin else shows
     elif finding.fault is Fault.MISSING:
         shows = _across(place, readings) or shows
-    return View(
+    return Spread(
         place=place,
         shows=shows,
-        title=f"Place {place}: {fault}",
+        title=f"Place {place}: {finding.fault.shown}",
         reason=finding.reason,
         same=twin is not None,
     )
 
 
-def _jump_views(readings: Sequence[Reading]) -> list[View]:
-    """Where the printed numbers jump ahead of the pages or go back, although the check found no fault."""
-    numbered = [(r.place, r.number) for r in readings if r.number is not None]
-    # A number between two that follow each other is in line with them, or was misread. Neither is a jump.
-    edges = [
-        each
-        for i, each in enumerate(numbered)
-        if not 0 < i < len(numbered) - 1 or not _follows(numbered[i - 1], numbered[i + 1])
-    ]
+def _jumps(readings: Sequence[Reading]) -> list[Spread]:
+    """The odd steps in the printed numbers that the check let pass, so that a person knows it saw them."""
     return [
-        View(
-            place=place,
-            shows=tuple(range(before, place + 1))[-WIDEST_VIEW:],
-            title=f"Printed {last} to {number}",
-            reason=f"The printed numbers go from {last} to {number}"
+        Spread(
+            place=after.place,
+            shows=tuple(range(before.place, after.place + 1))[-WIDEST_VIEW:],
+            title=f"Printed {before.number} to {after.number}",
+            reason=f"The printed numbers go from {before.number} to {after.number}"
             + (
-                f", but the writing carries on into place {place}."
-                if readings[place - 1].carries_on
+                f", but the writing carries on into place {after.place}."
+                if readings[after.place - 1].carries_on
                 else ". No other reading shows a fault here."
             ),
         )
-        for (before, last), (place, number) in pairwise(edges)
-        if not _follows((before, last), (place, number))
+        for before, after in odd_steps(readings)
     ]
-
-
-def _follows(before: tuple[int, int], after: tuple[int, int]) -> bool:
-    """Whether the printed number goes up by no more than the places between. A page may have none."""
-    return 0 < after[1] - before[1] <= after[0] - before[0]
 
 
 def _across(place: int, readings: Sequence[Reading]) -> tuple[int, ...]:
@@ -141,7 +118,7 @@ def _answers(reading: Reading) -> list[tuple[str, str]]:
     return [*answers, ("Looks the same as", f"Place {reading.repeats}")] if reading.repeats else answers
 
 
-def _picture(sheet: Sheet, documents: Path, masks: Masks) -> dict[str, str | int]:
+def _picture(sheet: Sheet, documents: Path, masks: Masks | None) -> dict[str, str | int]:
     page: Image.Image = masked_page(sheet, documents, masks)
     file = BytesIO()
     page.save(file, "WEBP", quality=72)

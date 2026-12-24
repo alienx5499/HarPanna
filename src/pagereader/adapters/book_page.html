@@ -111,6 +111,9 @@
 {% if findings and published %}
 <p class="source">This is the published PDF, unchanged. Any fault here is in that file. It does not mean that the exam was scanned wrongly.</p>
 {% endif %}
+{% if not covered %}
+<p class="source">Names and roll numbers are not covered. Keep this file on this computer.</p>
+{% endif %}
 </section>
 <section class="readings" aria-live="polite">
 {% for page in pages %}
@@ -128,7 +131,8 @@
 <section class="stage" aria-label="Pages side by side"><div class="sheets"></div></section>
 <section class="book">
 <header><h2>All {{ pages | length }} pages in order, with their printed numbers</h2>
-<p>The line above joins pages where the writing carries on. Grey boxes cover names, roll numbers and signatures.
+<p>The line above joins pages where the writing carries on.{% if covered %} Grey boxes cover names, roll numbers and signatures.{% endif %}
+
 <span class="hint">Turn pages with the left and right arrow keys.</span></p></header>
 <ol>
 {% for page in pages %}

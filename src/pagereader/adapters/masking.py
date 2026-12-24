@@ -31,14 +31,16 @@ def load_masks(file: Path) -> Masks:
     }
 
 
-def masked_page(sheet: Sheet, documents: Path, masks: Masks) -> Image.Image:
-    if sheet.document not in masks:
+def masked_page(sheet: Sheet, documents: Path, masks: Masks | None) -> Image.Image:
+    """The page with its boxes. A new book has no masks at all: nobody has looked, so nothing is covered."""
+    if masks is not None and sheet.document not in masks:
         raise CannotContinue(
             f"Nobody has looked for names in {sheet.document}. Look at every page and add it to masks.json."
         )
-    drawn = draw([Region(sheet.document, sheet.page, damage=sheet.damage)], documents)
+    drawn = draw([Region(sheet.document, sheet.page, damage=sheet.damage)], documents, even_blank=True)
     image = Image.open(BytesIO(drawn.png)).convert("RGB")
-    for left, top, right, bottom in masks[sheet.document].get(sheet.page, ()):
+    boxes = masks[sheet.document].get(sheet.page, ()) if masks is not None else ()
+    for left, top, right, bottom in boxes:
         if sheet.damage is Damage.TURNED:
             left, top, right, bottom = 1 - right, 1 - bottom, 1 - left, 1 - top
         image.paste(
