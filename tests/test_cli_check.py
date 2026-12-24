@@ -1,0 +1,191 @@
+"""The `check` command on a made-up book of six pages, and the same book without its fourth page."""
+
+import re
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from shutil import copy
+
+import pytest
+from PIL import Image
+
+from pagereader.adapters.answers import AnswerFile, Recording
+from pagereader.adapters.case_files import load_pins, save_pins
+from pagereader.adapters.models import MODELS
+from pagereader.adapters.scan_files import save_scans
+from pagereader.application.book_check import ask_all, questions
+from pagereader.cli import main
+from pagereader.domain.answers import Answer, Question, Token
+from pagereader.domain.books import Fault, Planted, Scan, Sheet
+from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Pin, picture_key
+from pagereader.domain.questions import CARRIES_ON, NUMBER, STARTS_ANSWER, views
+
+BOOK = tuple(Sheet("book", page) for page in range(1, 7))
+SCANS = [
+    Scan("book", "maths", BOOK),
+    Scan("book-missing", "maths", BOOK[:3] + BOOK[4:], Planted(Fault.MISSING, 4)),
+]
+VIEWS = 6 * 3 + 5 + 1
+"""Three for each page, five joins, and one new join where the page is gone."""
+
+
+class Truthful:
+    """A stand-in for the model. Pictures are named by what they show, so it can answer from the name."""
+
+    identity = MODELS["patram-4bit"].identity
+
+    def __init__(self, patience: int = 1000) -> None:
+        self.asked: list[tuple[str, Question]] = []
+        self.patience = patience
+
+    def ask(self, picture: str, question: Question) -> Answer:
+        if len(self.asked) == self.patience:
+            raise KeyboardInterrupt
+        self.asked.append((picture, question))
+        pages = [int(page) for page in re.findall(r"book_(\d)", picture)]
+        text = "Yes"
+        if question == NUMBER:
+            text = str(pages[0] + 2)
+        elif question == STARTS_ANSWER or (question == CARRIES_ON and pages[1] != pages[0] + 1):
+            text = "No"
+        return Answer(text, (Token(text, 0.9),), seconds=1, stopped=True)
+
+
+@pytest.fixture(autouse=True)
+def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """An empty working folder with a set of scans and its pins, but no picture, document or model."""
+    monkeypatch.chdir(tmp_path)
+    save_scans(tmp_path / "books", SCANS)
+    pins = {
+        key: Pin(key.replace("/", "_"), _look(view.regions[-1].page))
+        for scan in SCANS
+        for place in views(scan)
+        for view in place
+        if (key := picture_key(view.regions))
+    }
+    save_pins(tmp_path / "books", pins)
+    return tmp_path
+
+
+def _look(page: int) -> str:
+    return "".join(("1" if row % (page + 3) == 0 else "e") * LOOK_WIDTH for row in range(LOOK_HEIGHT))
+
+
+@pytest.fixture
+def answers(folder: Path) -> Path:
+    file = folder / "books" / "answers" / "patram-4bit.jsonl"
+    wanted = questions(SCANS, load_pins(folder / "books"))
+    ask_all(wanted, Recording(Truthful(), AnswerFile(file)), lambda *_: None)
+    return file
+
+
+def live_model(monkeypatch: pytest.MonkeyPatch, model: Truthful) -> None:
+    """Puts every picture on this machine and the stand-in where the real model would be."""
+    pictures = Path("local/pictures")
+    pictures.mkdir(parents=True, exist_ok=True)
+    for pin in load_pins(Path("books")).values():
+        (pictures / f"{pin.sha256}.png").touch()
+
+    @contextmanager
+    def opened(*_: object) -> Iterator[Truthful]:
+        yield model
+
+    monkeypatch.setattr("pagereader.cli.open_model", opened)
+
+
+def test_the_table_comes_from_the_recorded_answers_alone(
+    answers: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main(["check", "books"]) == 0
+    lines = {line.split("  ")[0]: line for line in capsys.readouterr().out.splitlines()}
+    assert lines["Planted and caught: page missing"].count("1 of 1") == 2
+    assert "none in this set" in lines["Real faults caught"]
+    assert lines["Good books wrongly flagged"].count("0 of 1") == 2
+    assert lines["Pages flagged in good books"].count("0 of 6, 0.0 per 100") == 2
+
+
+def test_missing_answers_are_counted_and_fail_the_run(
+    answers: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    lines = answers.read_text().splitlines(keepends=True)
+    answers.write_text("".join(lines[2:]))
+    assert main(["check", "books"]) == 1
+    output = capsys.readouterr()
+    assert output.out == ""
+    assert f"2 of {VIEWS} answers by patram-4bit are missing" in output.err
+    assert "Add `--live --reader patram-4bit`" in output.err
+
+
+def test_a_set_without_answers_fails_the_run(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["check", "books"]) == 1
+    assert "no recorded answers" in capsys.readouterr().err
+
+
+def test_a_stopped_live_run_continues_where_it_was(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    command = ["check", "books", "--live", "--reader", "patram-4bit"]
+    first, second, third = Truthful(patience=13), Truthful(), Truthful()
+    live_model(monkeypatch, first)
+    with pytest.raises(KeyboardInterrupt):
+        main(command)
+    live_model(monkeypatch, second)
+    assert main(command) == 0
+    assert (len(first.asked), len(second.asked)) == (13, VIEWS - 13)
+    assert len({*first.asked, *second.asked}) == VIEWS
+    told = capsys.readouterr()
+    assert f"13 of {VIEWS} answers by patram-4bit are recorded in" in told.err
+    assert "11 of 11 asked, 0:00:00 left" in told.err
+
+    live_model(monkeypatch, third)
+    assert main(command) == 0
+    assert not third.asked
+    output = capsys.readouterr()
+    assert "Nothing is left to ask" in output.err
+    assert output.out == told.out
+
+
+def test_a_live_run_without_the_pictures_does_not_start(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["check", "books", "--live", "--reader", "patram-4bit"]) == 1
+    assert f"{VIEWS} pictures are not on this machine. Run `fetch`" in capsys.readouterr().err
+
+
+def test_fetch_draws_every_view_of_the_scans(folder: Path, documents: Path) -> None:
+    (folder / "local").mkdir()
+    documents.rename(folder / "local" / "documents")
+    (folder / "books" / "documents.json").write_text("{}")
+    save_scans(folder / "books", [Scan("book", "maths", (Sheet("book", 1),))])
+    save_pins(folder / "books", {})
+    assert main(["fetch", "books"]) == 0
+    assert list(load_pins(folder / "books")) == ["book/1 0-0.26", "book/1 0-0.34", "book/1 0-1"]
+    assert len(list((folder / "local" / "pictures").iterdir())) == 3
+
+
+def test_show_writes_the_screen_of_one_scan(
+    folder: Path, answers: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    documents = folder / "local" / "documents"
+    documents.mkdir(parents=True)
+    pages = [Image.linear_gradient("L").resize((600, 400)) for _ in BOOK]
+    pages[0].save(documents / "book.pdf", save_all=True, append_images=pages[1:])
+    (folder / "books" / "masks.json").write_text('{"book": {}}')
+    assert main(["show", "books", "book-missing"]) == 0
+    assert str(Fault.MISSING) in (folder / "local" / "book-missing.html").read_text()
+
+    (folder / "books" / "masks.json").write_text("{}")
+    assert main(["show", "books", "book"]) == 1
+    assert "Nobody has looked for names in book" in capsys.readouterr().err
+    assert not (folder / "local" / "book.html").exists()
+
+
+def test_show_refuses_an_unknown_scan(answers: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["show", "books", "nobody"]) == 1
+    assert "has no scan nobody" in capsys.readouterr().err
+
+
+def test_plant_makes_the_recorded_scans_again(folder: Path) -> None:
+    recorded = Path(__file__).parents[1] / "data" / "answer-books"
+    copy(recorded / "pages.json", folder / "books")
+    assert main(["plant", "books", "--seed", "2018"]) == 0
+    made = (folder / "books" / "scans.jsonl").read_text()
+    assert made == (recorded / "scans.jsonl").read_text()

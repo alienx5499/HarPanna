@@ -52,7 +52,7 @@ class Recorded:
         except KeyError:
             raise CannotContinue(
                 f"{self._file.file} has no answer by {self.identity} for picture {picture[:12]} and "
-                f"{question}. Record it with `evaluate --live`."
+                f"{question}. Record it with --live."
             ) from None
 
 

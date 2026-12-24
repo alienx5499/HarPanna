@@ -18,6 +18,10 @@ HEADINGS = (
     "Cost of 1,000 pages",
 )
 
+NOTE = """Ranges are 95% intervals.
+Planted repeats are exact copies, pixel for pixel. A page that was really scanned twice is harder to find.
+Good books are published books without a known fault. Only they are counted for false alarms."""
+
 
 def cells(row: Row, price_per_hour: float | None) -> list[str]:
     low, high = row.score.interval
@@ -52,7 +56,7 @@ def tallies_as_text(tallies: Mapping[tuple[str, str], Tally]) -> str:
         "Pages flagged in good books",
     )
     columns = [[*heading, *_tally_cells(tally, faults)] for heading, tally in tallies.items()]
-    return _aligned(list(zip(names, *columns, strict=True))) + "\nRanges are 95% intervals."
+    return _aligned(list(zip(names, *columns, strict=True))) + f"\n\n{NOTE}"
 
 
 def _tally_cells(tally: Tally, faults: Sequence[Fault]) -> list[str]:

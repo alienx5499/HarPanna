@@ -1,0 +1,17 @@
+{
+ "10-041_maths.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/10/041_MATHS.pdf",
+  "bytes": 1345801,
+  "sha256": "d19781d7f35ed124c8d6b34306a2e2a072372342b5b4116a8caf70a7f7145fec"
+ },
+ "12-043_chemistry.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/043_CHEMISTRY.pdf",
+  "bytes": 1570203,
+  "sha256": "63515d659a0d7566999fcc110a58181f18587518dc258136eda303d3d6df5a9d"
+ },
+ "12-030_economics.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2018/12/030_ECONOMICS.pdf",
+  "bytes": 1631223,
+  "sha256": "3121c6d62ff0af1bb197b66246ceafbea28d54189b204a44ed34431dc35bd702"
+ }
+}

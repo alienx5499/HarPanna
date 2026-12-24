@@ -9,16 +9,18 @@ from functools import partial
 from pathlib import Path
 
 from .adapters.answers import AnswerFile, Recorded, Recording, open_to_record
+from .adapters.book_page import book_page
 from .adapters.case_files import load_cases, load_documents, load_pins, save_pins
 from .adapters.documents import download
+from .adapters.masking import load_masks
 from .adapters.models import MODELS, open_model
 from .adapters.pictures import PictureFolder, draw
 from .adapters.result_table import as_text, tallies_as_text
 from .adapters.results_page import results_page
-from .adapters.scan_files import load_scans
+from .adapters.scan_files import load_books, load_scans, save_scans
 from .adapters.tesseract import PageNumberOcr, check_version
 from .application.book_check import ask_all, questions, read_scan
-from .application.evaluation import Outcome, Row, Tally, ask_each, measure, rows
+from .application.evaluation import Outcome, Row, Tally, ask_each, measure, pinned, rows
 from .application.preparation import attempt_all, prepare_picture
 from .application.readers import Reader
 from .domain import checks
@@ -26,6 +28,7 @@ from .domain.answers import Question
 from .domain.books import CheckedScan
 from .domain.errors import CannotContinue
 from .domain.pages import Region
+from .domain.planting import plant
 from .domain.questions import views
 
 LOCAL = Path("local")
@@ -70,6 +73,10 @@ def _shown(folder: Path) -> list[tuple[Region, ...]]:
     return [case.regions for case in load_cases(folder)]
 
 
+def plant_faults(options: argparse.Namespace) -> None:
+    save_scans(options.set, plant(load_books(options.set), options.seed))
+
+
 def check(options: argparse.Namespace) -> None:
     scans, pins = load_scans(options.set), load_pins(options.set)
     wanted = questions(scans, pins)
@@ -78,11 +85,20 @@ def check(options: argparse.Namespace) -> None:
         reader = _complete(name, wanted, options)
         readings = [read_scan(scan, pins, reader) for scan in scans]
         for way, find in WAYS.items():
-            checked = [
-                CheckedScan(scan, read, find(read)) for scan, read in zip(scans, readings, strict=True)
-            ]
-            tallies[name, way] = measure(checked)
+            pairs = zip(scans, readings, strict=True)
+            tallies[name, way] = measure([CheckedScan(scan, read, find(read)) for scan, read in pairs])
     print(tallies_as_text(tallies))
+
+
+def show(options: argparse.Namespace) -> None:
+    scan = next((scan for scan in load_scans(options.set) if scan.id == options.scan), None)
+    if scan is None:
+        raise CannotContinue(f"{options.set / 'scans.jsonl'} has no scan {options.scan}.")
+    pins, name = load_pins(options.set), _names(options)[0]
+    reader = _complete(name, questions([scan], pins), options)
+    readings = read_scan(scan, pins, reader)
+    checked = CheckedScan(scan, readings, checks.check(readings))
+    _write(scan.id, book_page(scan.id, checked, DOCUMENTS, load_masks(options.set / "masks.json")))
 
 
 def evaluate(options: argparse.Namespace) -> None:
@@ -91,20 +107,22 @@ def evaluate(options: argparse.Namespace) -> None:
 
 def report(options: argparse.Namespace) -> None:
     results = _results(options)
-    file = LOCAL / f"{options.set.name}.html"
+    name = options.set.name
+    _write(name, results_page(name, _rows(results), results, PICTURES, options.price_per_hour))
+
+
+def _write(name: str, html: str) -> None:
+    # Only the last part of the name, so no page picture can end up outside the local folder.
+    file = LOCAL / f"{Path(name).name}.html"
     file.parent.mkdir(exist_ok=True)
-    file.write_text(results_page(options.set.name, _rows(results), results, PICTURES, options.price_per_hour))
+    file.write_text(html, encoding="utf-8")
     print(file)
 
 
 def _results(options: argparse.Namespace) -> dict[str, list[Outcome]]:
-    cases = load_cases(options.set)
-    pins = load_pins(options.set)
-    results: dict[str, list[Outcome]] = {}
-    for name in _names(options):
-        with _reader(name, _answers(name, options), options.live) as reader:
-            results[name] = list(ask_each(cases, pins, reader))
-    return results
+    cases, pins = load_cases(options.set), load_pins(options.set)
+    wanted = list(dict.fromkeys((pinned(case.regions, pins).sha256, case.question) for case in cases))
+    return {name: list(ask_each(cases, pins, _complete(name, wanted, options))) for name in _names(options)}
 
 
 def _rows(results: dict[str, list[Outcome]]) -> list[Row]:
@@ -118,46 +136,40 @@ def _names(options: argparse.Namespace) -> list[str]:
     return names
 
 
-def _answers(name: str, options: argparse.Namespace) -> AnswerFile:
-    file = options.set / "answers" / f"{name}.jsonl"
-    return open_to_record(file) if options.live else AnswerFile(file)
-
-
-@contextmanager
-def _reader(name: str, file: AnswerFile, live: bool) -> Iterator[Reader]:
-    if not live:
-        yield Recorded(IDENTITIES[name], file)
-    elif name in MODELS:
-        with open_model(MODELS[name], LOCAL / "models" / name, PICTURES) as model:
-            yield Recording(model, file)
-    else:
-        check_version()
-        yield Recording(PageNumberOcr(PICTURES), file)
-
-
 def _complete(name: str, wanted: Sequence[tuple[str, Question]], options: argparse.Namespace) -> Recorded:
     """A recording with every wanted answer. With --live the missing ones are asked now."""
-    file = _answers(name, options)
+    place = options.set / "answers" / f"{name}.jsonl"
+    file = open_to_record(place) if options.live else AnswerFile(place)
     recorded = Recorded(IDENTITIES[name], file)
     missing = recorded.missing(wanted)
-    if not options.live:
-        if missing:
-            raise CannotContinue(
-                f"{len(missing)} of {len(wanted)} answers by {name} are missing from {file.file}. "
-                f"Record them with `check --live --reader {name}`, which asks only what is missing."
-            )
-    elif missing:
+    if missing and not options.live:
+        raise CannotContinue(
+            f"{len(missing)} of {len(wanted)} answers by {name} are missing from {place}. "
+            f"Add `--live --reader {name}` to record them. It asks only what is missing."
+        )
+    if options.live:
+        _say(f"{len(wanted) - len(missing)} of {len(wanted)} answers by {name} are recorded in {place}.")
+        if not missing:
+            _say("Nothing is left to ask. Move that file away to ask everything again.")
+            return recorded
         absent = {picture for picture, _ in missing if picture not in PICTURES}
         if absent:
             raise CannotContinue(
                 f"{len(absent)} pictures are not on this machine. Run `fetch` on this set first."
             )
-        _say(f"{len(wanted) - len(missing)} of {len(wanted)} answers by {name} are recorded.")
-        with _reader(name, file, live=True) as reader:
-            ask_all(missing, reader, partial(_tell, of=len(missing)))
-    else:
-        _say(f"All {len(wanted)} answers by {name} are recorded. To ask again, move {file.file} away.")
+        with _live(name) as reader:
+            ask_all(missing, Recording(reader, file), partial(_tell, of=len(missing)))
     return recorded
+
+
+@contextmanager
+def _live(name: str) -> Iterator[Reader]:
+    if name in MODELS:
+        with open_model(MODELS[name], LOCAL / "models" / name, PICTURES) as model:
+            yield model
+    else:
+        check_version()
+        yield PageNumberOcr(PICTURES)
 
 
 def _tell(done: int, seconds_left: float, of: int) -> None:
@@ -183,6 +195,14 @@ def _parser() -> argparse.ArgumentParser:
     books.set_defaults(command=check)
     books.add_argument("--reader", action="append", choices=MODELS, help="default: all recorded")
 
+    faults = commands.add_parser("plant", help="make the scans of a set from its pages.json")
+    faults.set_defaults(command=plant_faults)
+    faults.add_argument("--seed", type=int, required=True, help="the same seed plants the same faults")
+
+    screen = commands.add_parser("show", help="write what was found in one scan as an HTML file")
+    screen.set_defaults(command=show, live=False)
+    screen.add_argument("--reader", action="append", choices=MODELS, help="default: the first recorded")
+
     table = commands.add_parser("evaluate", help="print the result table from the recorded answers")
     for command in (books, table):
         command.add_argument(
@@ -198,6 +218,7 @@ def _parser() -> argparse.ArgumentParser:
         command.add_argument(
             "--price-per-hour", type=float, help="price of the machine the answers were recorded on"
         )
-    for command in (get, books, table, page):
+    for command in (get, faults, books, screen, table, page):
         command.add_argument("set", type=Path, help="folder with documents.json and cases or scans")
+    screen.add_argument("scan", help="the id of one scan of the set")
     return parser
