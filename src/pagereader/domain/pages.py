@@ -1,0 +1,105 @@
+from collections.abc import Sequence
+from dataclasses import dataclass
+from enum import StrEnum
+from functools import lru_cache
+from math import sqrt, sumprod
+
+from .errors import CannotContinue
+
+PAGE_WIDTH = 1200
+"""Every page is drawn this many pixels wide, so the same writing has the same size on every scan."""
+LOOK_WIDTH, LOOK_HEIGHT = 32, 44
+"""Small enough that the writing blurs away and the layout of a page stays."""
+
+
+class Damage(StrEnum):
+    """What a script does to a good page to make a known bad one."""
+
+    BLURRED = "blurred"
+    TURNED = "turned"
+
+
+@dataclass(frozen=True)
+class Document:
+    name: str
+    url: str
+    sha256: str
+
+
+@dataclass(frozen=True)
+class Region:
+    """A band across a page. The band is its top and bottom edge, as shares of the page height."""
+
+    document: str
+    page: int
+    band: tuple[float, float] = (0, 1)
+    damage: Damage | None = None
+
+    def __post_init__(self) -> None:
+        top, bottom = self.band
+        if self.page < 1 or not 0 <= top < bottom <= 1:
+            raise CannotContinue(f"{self} is not on a page. Pages start at 1 and a band lies within 0 to 1.")
+
+
+def picture_key(regions: Sequence[Region]) -> str:
+    """Names a picture by what it shows, so the same view of a page is drawn and asked about only once."""
+    return " + ".join(
+        f"{r.document}/{r.page} {r.band[0]:g}-{r.band[1]:g}" + (f" {r.damage}" if r.damage else "")
+        for r in regions
+    )
+
+
+@dataclass(frozen=True)
+class Pin:
+    """What is recorded of a picture, so answers and repeated pages are found without the picture itself."""
+
+    sha256: str
+    look: str
+
+
+@dataclass(frozen=True)
+class Picture:
+    """A drawn picture, named by the hash of its pixels so the file format does not matter."""
+
+    sha256: str
+    png: bytes
+    look: str
+    """A small grey copy: one hex digit per pixel, row by row."""
+
+    @property
+    def pin(self) -> Pin:
+        return Pin(self.sha256, self.look)
+
+
+def likeness(look: str, other: str) -> float:
+    """How alike two pictures are, from -1 to 1. A repeated page stays near 1 when it was scanned twice."""
+    if look == other:
+        return 1.0
+    # Sorted, so the order of the two does not change the result.
+    fixed, moved = (_windows(each) for each in sorted((look, other)))
+    middle = fixed[len(fixed) // 2]
+    return max(sumprod(middle, window) for window in moved)
+
+
+@lru_cache(maxsize=128)  # more pages than one book has
+def _windows(look: str) -> list[list[float]]:
+    """The look without its edge, once in the middle and once for every shift by one pixel."""
+    if len(look) != LOOK_WIDTH * LOOK_HEIGHT:
+        raise CannotContinue(
+            f"A look has {len(look)} pixels, not {LOOK_WIDTH} x {LOOK_HEIGHT}. Pin it again."
+        )
+    rows = [[int(digit, 16) for digit in look[i : i + LOOK_WIDTH]] for i in range(0, len(look), LOOK_WIDTH)]
+    return [
+        _standard(
+            [grey for row in rows[down : LOOK_HEIGHT - 2 + down] for grey in row[left : left - 2 or None]]
+        )
+        for down in range(3)
+        for left in range(3)
+    ]
+
+
+def _standard(greys: Sequence[int]) -> list[float]:
+    """Mean 0 and length 1, so that a darker or paler scan makes no difference."""
+    mean = sum(greys) / len(greys)
+    length = sqrt(sum((grey - mean) ** 2 for grey in greys))
+    return [(grey - mean) / (length or 1) for grey in greys]
