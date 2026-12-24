@@ -30,7 +30,9 @@ class Spread:
     """The pages are two copies, so there is no join between them to look at."""
 
 
-def book_page(title: str, checked: CheckedScan, documents: Path, masks: Masks | None) -> str:
+def book_page(
+    title: str, checked: CheckedScan, documents: Path, masks: Masks | None, notes: Sequence[str] = ()
+) -> str:
     """One HTML file with everything inside. It holds page pictures, so it stays on this machine.
 
     Without masks it is a new book. The screen then says that names are not covered.
@@ -45,6 +47,7 @@ def book_page(title: str, checked: CheckedScan, documents: Path, masks: Masks | 
         findings=[_spread(finding, readings) for finding in checked.findings],
         published=masks is not None and checked.scan.as_published,
         covered=masks is not None,
+        notes=notes,
         jumps=[] if checked.findings else _jumps(readings),
         pages=[
             {

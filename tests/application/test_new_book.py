@@ -1,4 +1,5 @@
 from collections.abc import Sequence
+from dataclasses import replace
 
 import pytest
 
@@ -59,8 +60,8 @@ def test_nothing_is_asked_about_empty_paper_and_it_is_no_proof() -> None:
     assert len(to_ask(scan, pins)) == len(kept) == 3 + 4
     checked = check_new(scan, pins, reader)
     assert set(reader.asked) == set(to_ask(scan, pins))
-    nothing = Reading(3, number=None, starts_answer=None, carries_on=None, readable=True, repeats=None)
-    assert checked.readings[2:] == (nothing, Reading(4, None, None, None, readable=True, repeats=None))
+    nothing = Reading(3, number=None, starts_answer=None, carries_on=None, readable=None, repeats=None)
+    assert checked.readings[2:] == (nothing, replace(nothing, place=4))
     assert {finding.place for finding in checked.findings} == {1, 2}
     assert "Only empty paper at place 3, 4." in outcome(checked, pins)
 

@@ -69,7 +69,7 @@ class Reading:
     """The first written line starts a new answer."""
     carries_on: bool | None
     """The writing carries on from the page before. None at the first place."""
-    readable: bool
+    readable: bool | None
     repeats: int | None = None
     """An earlier place whose picture is nearly the same."""
 

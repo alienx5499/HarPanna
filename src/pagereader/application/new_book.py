@@ -64,11 +64,17 @@ def outcome(checked: CheckedScan, pins: Mapping[str, Pin]) -> str:
     """One line for the clerk: can the book go to a marker, and if not, where to look and why."""
     said = ["Hold this book." if checked.findings else "This book can go to a marker."]
     said += [f"Place {each.place}, {each.fault.shown}: {each.reason}" for each in checked.findings]
+    return " ".join([*said, *notes(checked, pins)])
+
+
+def notes(checked: CheckedScan, pins: Mapping[str, Pin]) -> list[str]:
+    """What the check could not look at, so that nobody trusts it with more than it saw."""
+    said = []
     if empty := _empty_places(checked.scan, pins):
         said.append(f"Only empty paper at place {', '.join(map(str, empty))}.")
     if all(reading.number is None for reading in checked.readings):
         said.append("No page number was read, so a missing page or one from another book would not be found.")
-    return " ".join(said)
+    return said
 
 
 class _SkipsEmpty:

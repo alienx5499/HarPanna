@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from ..adapters.book_file import take_in
 from ..adapters.book_page import book_page
 from ..adapters.pictures import Blank, draw
-from ..application.new_book import check_new, draw_book, outcome, scanned, to_ask
+from ..application.new_book import check_new, draw_book, notes, outcome, scanned, to_ask
 from ..domain.errors import CannotContinue
 from ..domain.pages import Picture, Region
 from .answering import complete, say
@@ -30,6 +30,6 @@ def check_book(options: argparse.Namespace) -> None:
     except KeyboardInterrupt:
         raise CannotContinue("Stopped. Run the same command again to go on from here.") from None
     checked = check_new(scan, pins, reader)
-    screen = book_page(scan.id, checked, folder, masks=None)
+    screen = book_page(scan.id, checked, folder, masks=None, notes=notes(checked, pins))
     print(outcome(checked, pins))
     write_screen(folder.name, screen)

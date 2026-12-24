@@ -9,7 +9,8 @@ from PIL import Image, ImageChops
 from pagereader.adapters.case_files import load_cases, load_pins
 from pagereader.adapters.page_streams import PageShape, breaks_as_text, keep_page, unpack
 from pagereader.adapters.pictures import PictureFolder, draw
-from pagereader.application.evaluation import Outcome, pinned
+from pagereader.application.evaluation import Outcome
+from pagereader.application.preparation import pinned
 from pagereader.domain.answers import Answer, Question
 from pagereader.domain.cases import NOTHING, Case, Source, Verdict
 from pagereader.domain.page_streams import NEW, SAME, SAME_DOCUMENT, pairs

@@ -60,8 +60,7 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
                 number=page_number(ask(asked.number)),
                 starts_answer=yes_or_no(ask(asked.starts_answer)),
                 carries_on=yes_or_no(ask(asked.carries_on)) if asked.carries_on else None,
-                # Only a clear "no" counts against a page. "Could not tell" is no proof.
-                readable=yes_or_no(ask(asked.readable)) is not False,
+                readable=yes_or_no(ask(asked.readable)),
                 repeats=_place_of_twin(look, looks),
             )
         )

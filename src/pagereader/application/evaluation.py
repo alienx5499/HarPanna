@@ -7,7 +7,7 @@ from ..domain.cases import Case, Verdict, judge
 from ..domain.errors import CannotContinue
 from ..domain.pages import Pin
 from ..domain.scores import Score, Speed
-from .preparation import pinned as pinned
+from .preparation import pinned
 from .readers import Reader
 
 

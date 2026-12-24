@@ -46,7 +46,7 @@ def test_each_answer_lands_in_its_reading(pins_of: PinsOf) -> None:
 def test_an_unsure_answer_is_no_proof(word: str, pins_of: PinsOf) -> None:
     unsure = Scripted(starts=(word, 0.4), carries=(word, 0.4), readable=(word, 0.4))
     last = read_scan(SCAN, pins_of(SCAN), unsure)[-1]
-    assert (last.starts_answer, last.carries_on, last.readable) == (None, None, True)
+    assert (last.starts_answer, last.carries_on, last.readable) == (None, None, None)
 
 
 def test_a_clear_no_makes_a_page_unreadable(pins_of: PinsOf) -> None:

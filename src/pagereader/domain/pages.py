@@ -81,7 +81,7 @@ def likeness(look: str, other: str) -> float:
     return max(sumprod(middle, window) for window in moved)
 
 
-@lru_cache(maxsize=128)  # more pages than one book has
+@lru_cache(maxsize=512)  # more pages than one book has
 def _windows(look: str) -> list[list[float]]:
     """The look without its edge, once in the middle and once for every shift by one pixel."""
     if len(look) != LOOK_WIDTH * LOOK_HEIGHT:

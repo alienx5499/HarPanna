@@ -72,7 +72,7 @@ def _follows(before: Numbered, after: Numbered) -> bool:
 
 def _unreadable(readings: Sequence[Reading]) -> list[Finding]:
     reason = f"This page is {NOT_READABLE}."
-    return [Finding(r.place, Fault.UNREADABLE, reason) for r in readings if not r.readable]
+    return [Finding(r.place, Fault.UNREADABLE, reason) for r in readings if r.readable is False]
 
 
 def _repeated(readings: Sequence[Reading]) -> list[Finding]:

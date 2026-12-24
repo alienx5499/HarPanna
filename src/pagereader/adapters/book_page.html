@@ -111,6 +111,9 @@
 {% if findings and published %}
 <p class="source">This is the published PDF, unchanged. Any fault here is in that file. It does not mean that the exam was scanned wrongly.</p>
 {% endif %}
+{% for note in notes %}
+<p class="source">{{ note }}</p>
+{% endfor %}
 {% if not covered %}
 <p class="source">Names and roll numbers are not covered. Keep this file on this computer.</p>
 {% endif %}
