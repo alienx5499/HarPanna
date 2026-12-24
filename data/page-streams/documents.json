@@ -1,0 +1,17 @@
+{
+ "test-00000-of-00002.parquet": {
+  "url": "https://huggingface.co/datasets/bevaya/TABMEpp/resolve/46747c21eae9d2b0d138554aedf4af4980520711/data/test-00000-of-00002.parquet",
+  "bytes": 284751178,
+  "sha256": "541ad1237eedee38142029732d66d8a99d32e1161f0b36ca8851371660209641"
+ },
+ "test-00001-of-00002.parquet": {
+  "url": "https://huggingface.co/datasets/bevaya/TABMEpp/resolve/46747c21eae9d2b0d138554aedf4af4980520711/data/test-00001-of-00002.parquet",
+  "bytes": 281549186,
+  "sha256": "3a6528ee6942c4295694e8dc216b93996c86de7881c356ffaf992af718bd2bf9"
+ },
+ "test_folders.txt": {
+  "url": "https://huggingface.co/datasets/bevaya/TABMEpp/resolve/46747c21eae9d2b0d138554aedf4af4980520711/streams/test_folders.txt",
+  "bytes": 756689,
+  "sha256": "f8a364adaef2171d4e21f25bb677f9b437ea108770ab875a825b6152461a5b92"
+ }
+}

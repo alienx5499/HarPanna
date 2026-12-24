@@ -10,8 +10,7 @@ from ..domain.errors import CannotContinue
 from ..domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Picture, Pin, Region, picture_key
 from ..domain.questions import views
 from .book_check import questions, read_scan, shown
-from .evaluation import pinned
-from .preparation import attempt_all
+from .preparation import attempt_all, pinned
 from .readers import Reader
 
 EMPTY = Pin("empty paper", "0" * (LOOK_WIDTH * LOOK_HEIGHT))

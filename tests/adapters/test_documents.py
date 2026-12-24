@@ -1,3 +1,4 @@
+import sys
 from collections.abc import Iterator
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -6,6 +7,7 @@ from threading import Thread
 
 import pytest
 
+from pagereader.adapters import documents
 from pagereader.adapters.documents import download
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Document
@@ -61,3 +63,36 @@ def test_a_changed_document_is_refused_and_not_kept(site: Site, tmp_path: Path) 
     with pytest.raises(CannotContinue, match="not the recorded one"):
         download(book(site, b"%PDF another book"), tmp_path, pause=0)
     assert not list(tmp_path.iterdir())
+
+
+def test_a_list_keeps_its_ending(site: Site, tmp_path: Path) -> None:
+    listed = Document("streams", f"http://127.0.0.1:{site.server_port}/streams.txt", book(site).sha256)
+    download(listed, tmp_path, pause=0)
+    assert [file.name for file in tmp_path.iterdir()] == ["streams.txt"]
+
+
+def table(site: Site) -> Document:
+    return Document("pages", f"http://127.0.0.1:{site.server_port}/pages.parquet", book(site).sha256)
+
+
+def test_a_table_is_unpacked_before_it_counts_as_there(
+    site: Site, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def stopped(content: bytes, folder: Path) -> None:
+        assert content == CONTENT
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(documents, "parquet_reader", lambda: None)
+    monkeypatch.setattr(documents, "unpack", stopped)
+    with pytest.raises(KeyboardInterrupt):
+        download(table(site), tmp_path, pause=0)
+    assert not (tmp_path / "pages.parquet").exists()
+
+
+def test_the_missing_package_is_named_before_the_download(
+    site: Site, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(sys.modules, "pyarrow.parquet", None)
+    with pytest.raises(CannotContinue, match="--with pyarrow"):
+        download(table(site), tmp_path, pause=0)
+    assert site.requests == 0

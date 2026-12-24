@@ -38,8 +38,9 @@ def test_the_key_names_everything_that_changes_the_picture() -> None:
 
 
 def test_bands_that_are_close_keep_their_own_keys() -> None:
-    one, other = (picture_key([Region("book", 1, (0, bottom))]) for bottom in (0.1234567, 0.1234568))
-    assert (one, other) == ("book/1 0-0.1234567", "book/1 0-0.1234568")
+    bands = [(0, 0.1234567), (0, 0.1234568), (0.1234567, 1), (0.1234568, 1)]
+    keys = [picture_key([Region("book", 1, band)]) for band in bands]
+    assert keys == ["book/1 0-0.1234567", "book/1 0-0.1234568", "book/1 0.1234567-1", "book/1 0.1234568-1"]
     assert picture_key([Region("book", 1, (0.0, 1.0))]) == picture_key([Region("book", 1)]) == "book/1 0-1"
 
 

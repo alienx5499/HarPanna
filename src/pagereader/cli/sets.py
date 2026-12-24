@@ -8,13 +8,14 @@ from ..adapters.book_page import book_page
 from ..adapters.case_files import load_cases, load_documents, load_pins, save_pins
 from ..adapters.documents import download
 from ..adapters.masking import load_masks
+from ..adapters.page_streams import breaks_as_text
 from ..adapters.pictures import draw
 from ..adapters.result_table import as_text, tallies_as_text
 from ..adapters.results_page import results_page
 from ..adapters.scan_files import load_books, load_scans, save_scans
 from ..application.book_check import questions, read_scan, shown
-from ..application.evaluation import Outcome, Row, Tally, ask_each, measure, pinned, rows
-from ..application.preparation import attempt_all, prepare_picture
+from ..application.evaluation import Outcome, Row, Tally, ask_each, measure, rows
+from ..application.preparation import attempt_all, pinned, prepare_picture
 from ..domain import checks
 from ..domain.books import CheckedScan
 from ..domain.errors import CannotContinue
@@ -79,7 +80,10 @@ def show(options: argparse.Namespace) -> None:
 
 
 def evaluate(options: argparse.Namespace) -> None:
-    print(as_text(_rows(_results(options)), options.price_per_hour))
+    results = _results(options)
+    print(as_text(_rows(results), options.price_per_hour))
+    if breaks := breaks_as_text(results):
+        print(f"\n{breaks}")
 
 
 def report(options: argparse.Namespace) -> None:

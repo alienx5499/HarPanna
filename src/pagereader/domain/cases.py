@@ -13,7 +13,6 @@ class Source(StrEnum):
 
     PLANTED = "planted by a script"
     EYE = "read by eye"
-    TEXT_LAYER = "text layer"
 
 
 class Verdict(StrEnum):

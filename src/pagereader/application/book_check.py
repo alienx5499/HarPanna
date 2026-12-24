@@ -19,12 +19,12 @@ _likeness = cache(likeness)
 
 
 def shown(scans: Iterable[Scan]) -> list[View]:
-    """Every different view that is asked about, once, however many scans show it."""
-    return list(dict.fromkeys(view for scan in scans for place in views(scan) for view in place))
+    """Everything that is asked about. A page that is in many scans comes up many times."""
+    return [view for scan in scans for place in views(scan) for view in place]
 
 
 def questions(scans: Iterable[Scan], pins: Mapping[str, Pin]) -> list[tuple[str, Question]]:
-    """Each different picture with its question, once."""
+    """Each different picture with its question, once, however many scans show it."""
     return list(dict.fromkeys((pinned(view.regions, pins).sha256, view.question) for view in shown(scans)))
 
 
@@ -52,16 +52,16 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
 
     readings: list[Reading] = []
     looks: list[str] = []
-    for place, shown in enumerate(views(scan), start=1):
-        look = pinned(shown.readable.regions, pins).look
+    for place, asked in enumerate(views(scan), start=1):
+        look = pinned(asked.readable.regions, pins).look
         readings.append(
             Reading(
                 place=place,
-                number=page_number(ask(shown.number)),
-                starts_answer=yes_or_no(ask(shown.starts_answer)),
-                carries_on=yes_or_no(ask(shown.carries_on)) if shown.carries_on else None,
+                number=page_number(ask(asked.number)),
+                starts_answer=yes_or_no(ask(asked.starts_answer)),
+                carries_on=yes_or_no(ask(asked.carries_on)) if asked.carries_on else None,
                 # Only a clear "no" counts against a page. "Could not tell" is no proof.
-                readable=yes_or_no(ask(shown.readable)) is not False,
+                readable=yes_or_no(ask(asked.readable)) is not False,
                 repeats=_place_of_twin(look, looks),
             )
         )

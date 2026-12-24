@@ -9,6 +9,7 @@ from pathlib import Path
 
 from ..adapters.answers import AnswerFile, Recorded, Recording, open_to_record
 from ..adapters.models import MODELS, open_model
+from ..adapters.page_streams import PageShape
 from ..adapters.tesseract import PageNumberOcr, check_version
 from ..application.book_check import ask_all
 from ..application.readers import Reader
@@ -16,7 +17,10 @@ from ..domain.answers import Question
 from ..domain.errors import CannotContinue
 from .local import LOCAL, PICTURES
 
-IDENTITIES = {name: model.identity for name, model in MODELS.items()} | {"tesseract": PageNumberOcr.identity}
+IDENTITIES = {name: model.identity for name, model in MODELS.items()} | {
+    "tesseract": PageNumberOcr.identity,
+    "page-shape": PageShape.identity,
+}
 
 
 def recorded_readers(folder: Path) -> list[str]:
@@ -63,6 +67,8 @@ def _live(name: str) -> Iterator[Reader]:
     if name in MODELS:
         with open_model(MODELS[name], LOCAL / "models" / name, PICTURES) as model:
             yield model
+    elif name == "page-shape":
+        yield PageShape(PICTURES)
     else:
         check_version()
         yield PageNumberOcr(PICTURES)
