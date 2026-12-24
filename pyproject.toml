@@ -1,0 +1,62 @@
+[project]
+name = "pagereader"
+version = "0.1.0"
+description = "Ask a document model about page pictures, record its answers, and score them."
+requires-python = ">=3.15"
+dependencies = ["jinja2>=3.1.6", "pillow>=13.0.0", "pypdfium2>=5.16.0"]
+
+[project.optional-dependencies]
+# transformers 5 cannot run Patram 1.5: it refuses the processor's arguments and dropped the "default" rope kind.
+mlx = ["mlx>=0.33.0", "pagereader[official]"]
+official = ["einops>=0.8.2", "requests>=2.34.2", "torch>=2.16.0", "torchvision>=0.29.2", "transformers==4.57.6"]
+
+[project.scripts]
+pagereader = "pagereader.cli:main"
+
+[dependency-groups]
+dev = ["hypothesis>=6.178.0", "import-linter>=2.18", "mypy>=2.5.0", "pytest>=9.2.0", "ruff>=0.17.8"]
+
+[build-system]
+requires = ["uv_build>=0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib --strict-markers -m 'not live'"
+markers = ["live: loads the real models and needs their GPU"]
+
+[tool.ruff]
+line-length = 110
+extend-exclude = ["local"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C4", "RUF", "PTH", "RET", "N"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+mypy_path = "src"
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["mlx.*", "patram_mlx", "pypdfium2", "serve", "torch", "transformers"]
+ignore_missing_imports = true
+follow_imports = "skip"
+follow_imports_for_stubs = true
+
+[tool.importlinter]
+root_package = "pagereader"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Dependencies point inwards"
+type = "layers"
+containers = ["pagereader"]
+layers = ["cli", "adapters", "application", "domain"]
+exhaustive = true
+
+[[tool.importlinter.contracts]]
+name = "Rules and use cases do no I/O and use no packages"
+type = "forbidden"
+source_modules = ["pagereader.domain", "pagereader.application"]
+forbidden_modules = ["PIL", "jinja2", "pypdfium2", "json", "os", "pathlib", "sqlite3", "subprocess", "urllib"]
