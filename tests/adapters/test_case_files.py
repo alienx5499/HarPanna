@@ -1,0 +1,41 @@
+from pathlib import Path
+
+import pytest
+
+from pagereader.adapters.case_files import load_cases, load_pins, save_pins
+from pagereader.domain.answers import Question
+from pagereader.domain.cases import Case, Source
+from pagereader.domain.errors import CannotContinue
+from pagereader.domain.pages import Pin, Region
+
+LINE = (
+    '{"id": "a", "group": "maths", "regions": [["maths", 1, [0, 0.26]], ["maths", 2, [0, 1]]], '
+    '"question": "Which page?", "limit": 12, "truth": "7", "source": "read by eye"}\n'
+)
+
+
+def test_a_case_is_read_from_its_line(tmp_path: Path) -> None:
+    (tmp_path / "cases.jsonl").write_text(LINE)
+    regions = (Region("maths", 1, (0, 0.26)), Region("maths", 2))
+    assert load_cases(tmp_path) == [Case("a", "maths", regions, Question("Which page?", 12), "7", Source.EYE)]
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        (LINE + LINE, "line 2.*twice"),
+        (LINE.replace("read by eye", "a guess"), "line 1.*a guess"),
+        (LINE.replace('"truth"', '"thruth"'), "line 1"),
+        ("", "no cases"),
+    ],
+)
+def test_a_faulty_label_file_is_refused(text: str, message: str, tmp_path: Path) -> None:
+    (tmp_path / "cases.jsonl").write_text(text)
+    with pytest.raises(CannotContinue, match=message):
+        load_cases(tmp_path)
+
+
+def test_pins_survive_saving(tmp_path: Path) -> None:
+    assert load_pins(tmp_path) == {}
+    save_pins(tmp_path, {"a": Pin("hash", "0f")})
+    assert load_pins(tmp_path) == {"a": Pin("hash", "0f")}
