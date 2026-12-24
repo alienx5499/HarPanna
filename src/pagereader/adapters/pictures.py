@@ -8,18 +8,24 @@ import pypdfium2
 from PIL import Image, ImageFilter, ImageOps, ImageStat
 
 from ..domain.errors import CannotContinue
-from ..domain.pages import LOOK_HEIGHT, LOOK_WIDTH, PAGE_WIDTH, Damage, Picture, Region
+from ..domain.pages import LOOK_HEIGHT, LOOK_WIDTH, PAGE_WIDTH, Damage, Picture, Region, picture_key
 
 FAINTEST = 60
 """Darkest and lightest grey must be further apart than this, or there is nothing to read."""
 GAP, LINE_TOP, LINE_BOTTOM = 20, 6, 14
 BLUR = 12
 """Radius in pixels. On the six pages looked at, no word can be read at 12 and a few can at 9."""
+LONGEST = 10
+"""Times the width of a page. Every page is drawn equally wide, so a longer one could fill the memory."""
 
 
-def draw(regions: Sequence[Region], documents: Path) -> Picture:
+class Blank(CannotContinue):
+    """Only empty paper, so a reader has nothing to answer from."""
+
+
+def draw(regions: Sequence[Region], documents: Path, *, even_blank: bool = False) -> Picture:
     """The regions as one picture, joined top to bottom with a red line between them."""
-    parts = [_part(region, documents) for region in regions]
+    parts = [_part(region, documents, even_blank) for region in regions]
     image = Image.new("RGB", (max(p.width for p in parts), sum(p.height + GAP for p in parts) - GAP), "white")
     top = 0
     for part in parts:
@@ -43,14 +49,29 @@ def look(image: Image.Image) -> str:
     return "".join(f"{grey >> 4:x}" for grey in even.tobytes())
 
 
-def _part(region: Region, documents: Path) -> Image.Image:
-    file = documents / f"{region.document}.pdf"
+def open_pdf(file: Path) -> pypdfium2.PdfDocument:
+    """The document, to be used in a `with` block. Its length is the number of its pages."""
+    try:
+        return pypdfium2.PdfDocument(file)
+    except pypdfium2.PdfiumError as error:
+        if error.err_code in (pypdfium2.raw.FPDF_ERR_PASSWORD, pypdfium2.raw.FPDF_ERR_SECURITY):
+            raise CannotContinue(f"{file} is locked. Save a copy without a password and use that.") from error
+        raise CannotContinue(f"{file} is empty, damaged or not a PDF. Scan or download it again.") from error
+
+
+def _part(region: Region, documents: Path, even_blank: bool) -> Image.Image:
+    name, file = picture_key([region]), documents / f"{region.document}.pdf"
     if not file.exists():
         raise CannotContinue(f"{file} is not here. Run `fetch` on this set first.")
-    with pypdfium2.PdfDocument(file) as document:
+    with open_pdf(file) as document:
         if region.page > len(document):
-            raise CannotContinue(f"{region} does not exist: the document has {len(document)} pages.")
-        page = document[region.page - 1]
+            raise CannotContinue(f"{name} does not exist: the document has {len(document)} pages.")
+        try:
+            page = document[region.page - 1]
+        except pypdfium2.PdfiumError as error:
+            raise CannotContinue(f"{name} cannot be drawn: this page of {file} is damaged.") from error
+        if page.get_height() > LONGEST * page.get_width():
+            raise CannotContinue(f"{name} is more than {LONGEST} times as long as it is wide.")
         # The renderer rounds the width up, so a scale one step too large would give an extra pixel.
         scale = nextafter(PAGE_WIDTH / page.get_width(), 0)
         image: Image.Image = page.render(scale=scale).to_pil().convert("RGB")
@@ -60,8 +81,8 @@ def _part(region: Region, documents: Path) -> Image.Image:
     image = image.crop((0, top, image.width, bottom))
     # Checked per part: in a joined picture the red line alone would pass for something to read.
     darkest, lightest = ImageStat.Stat(image.convert("L")).extrema[0]
-    if lightest - darkest <= FAINTEST:
-        raise CannotContinue(f"{region} came out blank. Look at the page; if it is empty, remove the case.")
+    if lightest - darkest <= FAINTEST and not even_blank:
+        raise Blank(f"{name} came out blank. Look at the page; if it is empty, remove the case.")
     return image.filter(ImageFilter.GaussianBlur(BLUR)) if region.damage is Damage.BLURRED else image
 
 
@@ -83,7 +104,10 @@ class PictureFolder:
 
     def keep(self, picture: Picture) -> None:
         self._folder.mkdir(parents=True, exist_ok=True)
-        self._path(picture.sha256).write_bytes(picture.png)
+        # Under another name first, so a stopped run never leaves half a picture that counts as kept.
+        draft = self._path(f"{picture.sha256}.draft")
+        draft.write_bytes(picture.png)
+        draft.replace(self._path(picture.sha256))
 
     def _path(self, picture: object) -> Path:
         return self._folder / f"{picture}.png"
