@@ -6,6 +6,7 @@ from pagereader.adapters.case_files import load_cases, load_pins, save_pins
 from pagereader.domain.answers import Question
 from pagereader.domain.cases import Case, Source
 from pagereader.domain.errors import CannotContinue
+from pagereader.domain.handwriting import Hand
 from pagereader.domain.pages import Pin, Region
 from pagereader.domain.questions import NUMBER
 
@@ -49,5 +50,7 @@ def test_the_recorded_cases_ask_what_the_book_check_asks() -> None:
 
 def test_pins_survive_saving(tmp_path: Path) -> None:
     assert load_pins(tmp_path) == {}
-    save_pins(tmp_path, {"a": Pin("hash", "0f")})
-    assert load_pins(tmp_path) == {"a": Pin("hash", "0f")}
+    pins = {"a": Pin("hash", "0f"), "b": Pin("whole page", "0f", Hand("00ff", 7))}
+    save_pins(tmp_path, pins)
+    assert "null" not in (tmp_path / "pictures.json").read_text(encoding="utf-8")
+    assert load_pins(tmp_path) == pins

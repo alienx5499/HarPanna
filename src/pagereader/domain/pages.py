@@ -5,6 +5,7 @@ from functools import lru_cache
 from math import sqrt, sumprod
 
 from .errors import CannotContinue
+from .handwriting import Hand
 
 PAGE_WIDTH = 1200
 """Every page is drawn this many pixels wide, so the same writing has the same size on every scan."""
@@ -55,6 +56,8 @@ class Pin:
 
     sha256: str
     look: str
+    hand: Hand | None = None
+    """Only for a whole page with writing on it."""
 
 
 @dataclass(frozen=True)
@@ -65,10 +68,11 @@ class Picture:
     png: bytes
     look: str
     """A small grey copy: one hex digit per pixel, row by row."""
+    hand: Hand | None = None
 
     @property
     def pin(self) -> Pin:
-        return Pin(self.sha256, self.look)
+        return Pin(self.sha256, self.look, self.hand)
 
 
 def likeness(look: str, other: str) -> float:

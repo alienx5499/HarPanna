@@ -6,6 +6,7 @@ from time import monotonic
 
 from ..domain.answers import Answer, Question
 from ..domain.books import Reading, Scan
+from ..domain.handwriting import strangeness
 from ..domain.pages import Pin, likeness
 from ..domain.questions import View, page_number, views, yes_or_no
 from .preparation import attempt_all, pinned
@@ -52,8 +53,11 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
 
     readings: list[Reading] = []
     looks: list[str] = []
-    for place, asked in enumerate(views(scan), start=1):
-        look = pinned(asked.readable.regions, pins).look
+    asked_about = views(scan)
+    whole_pages = [pinned(asked.readable.regions, pins) for asked in asked_about]
+    strange = strangeness([page.hand for page in whole_pages])
+    for place, asked in enumerate(asked_about, start=1):
+        look = whole_pages[place - 1].look
         readings.append(
             Reading(
                 place=place,
@@ -62,6 +66,7 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
                 carries_on=yes_or_no(ask(asked.carries_on)) if asked.carries_on else None,
                 readable=yes_or_no(ask(asked.readable)),
                 repeats=_place_of_twin(look, looks),
+                strangeness=strange[place - 1],
             )
         )
         looks.append(look)

@@ -1,0 +1,48 @@
+import pytest
+
+from pagereader.domain.errors import CannotContinue
+from pagereader.domain.handwriting import FEWEST, PAIRS, Hand, strangeness
+
+
+def hand(pair: int, ink: int = 1000, spread: int = 0) -> Hand:
+    """Ink that mostly turns one way, with a little of another turn so that no two pages are equal."""
+    shares = [0] * PAIRS
+    shares[pair], shares[-1 - spread] = 200, 20
+    return Hand(bytes(shares).hex(), ink)
+
+
+BOOK = [hand(0, spread=page) for page in range(8)]
+
+
+def test_a_page_in_another_hand_stands_out() -> None:
+    told = strangeness([*BOOK[:4], hand(5), *BOOK[4:]])
+    assert all(each is not None for each in told)
+    stranger, own = told[4] or 0, [each or 0 for place, each in enumerate(told) if place != 4]
+    assert stranger > 2 > max(own)
+    assert sorted(own)[len(own) // 2] == pytest.approx(1, abs=0.1)
+
+
+def test_a_page_with_little_ink_needs_a_bigger_difference() -> None:
+    full, few = (strangeness([*BOOK, hand(5, ink)])[-1] or 0 for ink in (1000, 100))
+    assert few < full
+
+
+def test_a_page_without_ink_is_left_out() -> None:
+    with_empty = strangeness([*BOOK[:3], None, *BOOK[3:]])
+    assert with_empty[3] is None
+    assert [each for each in with_empty if each is not None] == strangeness(BOOK)
+
+
+def test_a_few_pages_do_not_show_what_is_usual() -> None:
+    assert strangeness(BOOK[: FEWEST - 1]) == [None] * (FEWEST - 1)
+    assert None not in strangeness(BOOK[:FEWEST])
+    assert strangeness([]) == []
+
+
+def test_equal_pages_are_not_strange() -> None:
+    assert strangeness([hand(0)] * 8) == [None] * 8
+
+
+def test_a_hand_of_another_size_is_refused() -> None:
+    with pytest.raises(CannotContinue, match="Pin it again"):
+        strangeness([*BOOK, Hand("0f", 10)])

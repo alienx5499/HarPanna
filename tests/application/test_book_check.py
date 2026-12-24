@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,7 @@ from pagereader.application.book_check import NEARLY_THE_SAME, ask_all, question
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import Reading, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
+from pagereader.domain.handwriting import PAIRS, Hand
 from pagereader.domain.pages import LOOK_WIDTH, Damage, Pin, likeness
 from pagereader.domain.questions import CARRIES_ON, NUMBER, READABLE, STARTS_ANSWER
 
@@ -135,3 +137,15 @@ def test_the_time_left_follows_the_pace_so_far(monkeypatch: pytest.MonkeyPatch) 
         [("a", NUMBER), ("b", NUMBER), ("c", NUMBER)], Scripted(), lambda _, seconds: left.append(seconds)
     )
     assert left == [8, 3, 0]
+
+
+def test_the_hand_of_each_page_is_compared_with_its_book(pins_of: PinsOf) -> None:
+    six = Scan("six", "maths", tuple(Sheet("book", page) for page in range(1, 7)))
+    pins = pins_of(six)
+    for page in range(1, 7):
+        shares = bytearray(PAIRS)
+        shares[0 if page != 4 else 9], shares[20 + page] = 200, 20
+        key = f"book/{page} 0-1"
+        pins[key] = replace(pins[key], hand=Hand(shares.hex(), 1000))
+    told = [reading.strangeness or 0 for reading in read_scan(six, pins, Scripted())]
+    assert max(told) == told[3] > 2

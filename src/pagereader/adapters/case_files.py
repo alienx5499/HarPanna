@@ -9,6 +9,7 @@ from typing import Any
 from ..domain.answers import Question
 from ..domain.cases import Case, Source
 from ..domain.errors import CannotContinue
+from ..domain.handwriting import Hand
 from ..domain.pages import Document, Pin, Region
 from .json_lines import read_each, replace_file
 
@@ -45,10 +46,15 @@ def load_pins(folder: Path) -> dict[str, Pin]:
     """What each picture is recorded as. Written by `fetch`, so answers replay without any picture."""
     file = folder / "pictures.json"
     pins = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
-    return {key: Pin(**pin) for key, pin in pins.items()}
+    return {
+        key: Pin(pin["sha256"], pin["look"], Hand(**pin["hand"]) if "hand" in pin else None)
+        for key, pin in pins.items()
+    }
 
 
 def save_pins(folder: Path, pins: Mapping[str, Pin]) -> None:
-    replace_file(
-        folder / "pictures.json", json.dumps({key: asdict(pin) for key, pin in pins.items()}, indent=1) + "\n"
-    )
+    entries = {
+        key: {name: value for name, value in asdict(pin).items() if value is not None}
+        for key, pin in pins.items()
+    }
+    replace_file(folder / "pictures.json", json.dumps(entries, indent=1) + "\n")

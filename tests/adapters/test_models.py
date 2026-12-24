@@ -37,10 +37,9 @@ class Tokenizer:
 class Processor: tokenizer = Tokenizer()
 class PatramMLX:
     def __init__(self, folder): self.after = {None: (4, 0.75), 4: (2, 0.5), 2: (0, 0.9)}
-    def linear(self, places, name): return places
     def forward(self, ids, cache):
         token, sure = self.after.get(ids[0][0], (9, 0.6))
-        return self.linear(Row([sure if n == token else 0.125 for n in range(10)]), "lm_head"), cache
+        return Row([sure if n == token else 0.125 for n in range(10)]), cache
 def load_processor(folder): return Processor()
 def prepare(processor, question, pictures):
     if question == "crash": raise ValueError("no such page")

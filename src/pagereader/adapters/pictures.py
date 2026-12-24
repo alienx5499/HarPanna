@@ -9,6 +9,7 @@ from PIL import Image, ImageFilter, ImageOps, ImageStat
 
 from ..domain.errors import CannotContinue
 from ..domain.pages import LOOK_HEIGHT, LOOK_WIDTH, PAGE_WIDTH, Damage, Picture, Region, picture_key
+from .handwriting import measure
 
 FAINTEST = 60
 """Darkest and lightest grey must be further apart than this, or there is nothing to read."""
@@ -35,7 +36,8 @@ def draw(regions: Sequence[Region], documents: Path, *, even_blank: bool = False
         top += part.height + GAP
     file = BytesIO()
     image.save(file, "PNG")
-    return Picture(pixel_hash(image), file.getvalue(), look(image))
+    whole_page = [region.band for region in regions] == [(0, 1)]
+    return Picture(pixel_hash(image), file.getvalue(), look(image), measure(image) if whole_page else None)
 
 
 def pixel_hash(image: Image.Image) -> str:

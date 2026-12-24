@@ -147,3 +147,10 @@ def test_a_new_book_is_not_said_to_be_published_or_covered(documents: Path, new:
     assert ("This is the published PDF, unchanged." in page) is not new
     assert ("Grey boxes cover names, roll numbers and signatures." in page) is not new
     assert ("Names and roll numbers are not covered. Keep this file on this computer." in page) is new
+
+
+def test_what_the_clerk_must_know_is_on_the_screen_too(documents: Path) -> None:
+    checked = CheckedScan(Scan("new", "new", (Sheet("book", 1),)), (replace(GOOD, readable=None),), ())
+    page = book_page("New", checked, documents, None, notes=["No page number was read."])
+    assert "No page number was read." in page
+    assert re.search(r"Sharp and the right way up\s*(?:<[^>]+>\s*)+Could not tell", page)

@@ -118,6 +118,8 @@ def _answers(reading: Reading) -> list[tuple[str, str]]:
         ("Carries on from the page before", "First page" if reading.place == 1 else said(reading.carries_on)),
         ("Sharp and the right way up", said(reading.readable)),
     ]
+    if reading.strangeness is not None:
+        answers.append(("Handwriting", f"{reading.strangeness:.1f} times as far from the rest as usual"))
     return [*answers, ("Looks the same as", f"Place {reading.repeats}")] if reading.repeats else answers
 
 

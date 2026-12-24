@@ -14,6 +14,9 @@ ODD, LOST = 2, 3
 """What an explanation costs. One odd thing, a misread or a graph sheet, is likelier than a lost page.
 Two odd things are not."""
 
+ANOTHER_HAND = 2.0
+"""A page this many times as far from the rest of the book as is usual was written by someone else."""
+
 
 class Numbered(NamedTuple):
     """A place where a page number was read."""
@@ -42,11 +45,13 @@ def check_numbers(readings: Sequence[Reading]) -> tuple[Finding, ...]:
 
 
 def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
-    """Weighs the numbers, the writing and the look of the pages against each other.
+    """Weighs the numbers, the writing, the hand and the look of the pages against each other.
 
     What the reader could not tell is no proof for or against a page.
     """
-    findings = _one_per_place([*_unreadable(readings), *_repeated(readings), *_missing_pages(readings)])
+    findings = _one_per_place(
+        [*_unreadable(readings), *_repeated(readings), *_missing_pages(readings), *_another_hand(readings)]
+    )
     return _one_per_place([*findings, *_foreign(readings, {finding.place for finding in findings})])
 
 
@@ -95,6 +100,16 @@ def _missing_pages(readings: Sequence[Reading]) -> list[Finding]:
         broken = [r.place for r in across if r.carries_on is False and r.starts_answer is False]
         findings.append(Finding((broken or [after.place])[0], Fault.MISSING, _jump(before, after)))
     return findings
+
+
+def _another_hand(readings: Sequence[Reading]) -> list[Finding]:
+    """A map, a graph sheet and a cover have little handwriting and no page number, so they are left out."""
+    reason = "The handwriting is not like the rest of the book."
+    return [
+        Finding(r.place, Fault.FOREIGN, reason)
+        for r in readings
+        if r.number is not None and r.strangeness is not None and r.strangeness > ANOTHER_HAND
+    ]
 
 
 def _foreign(readings: Sequence[Reading], explained: set[int]) -> list[Finding]:

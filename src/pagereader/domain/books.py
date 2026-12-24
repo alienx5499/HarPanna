@@ -72,6 +72,8 @@ class Reading:
     readable: bool | None
     repeats: int | None = None
     """An earlier place whose picture is nearly the same."""
+    strangeness: float | None = None
+    """How far the handwriting is from the rest of the book, where 1 is usual."""
 
 
 @dataclass(frozen=True)

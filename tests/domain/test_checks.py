@@ -157,6 +157,7 @@ def test_one_fault_gives_one_finding() -> None:
     blurred = book(3, 4, 5, None, 7, 8, 9, **{**broken, "p4": unreadable})
     assert found(check(blurred)) == [(4, Fault.UNREADABLE)]
     assert found(check(book(3, 4, 4, p3={"readable": False, "repeats": 2}))) == [(3, Fault.UNREADABLE)]
+    assert not check(book(3, 4, 5, p2={"readable": None}))
     assert found(check(book(3, 4, 5, 6, 7, 8, 9, **broken))) == [(4, Fault.FOREIGN)]
     assert found(check(book(3, 4, 5, 7, 8, 9, 10, **broken))) == [(4, Fault.MISSING)]
 
@@ -182,3 +183,22 @@ def test_a_removed_page_is_found_once(first: int, pages: int, data: st.DataObjec
     numbers = [first + index for index in range(pages) if index != gone]
     for rules in (check, check_numbers):
         assert found(rules(book(*numbers))) == [(gone + 1, Fault.MISSING)]
+
+
+def test_a_page_in_another_hand_is_from_another_book() -> None:
+    readings = book(3, 4, 5, 6, p1={"strangeness": 1.9}, p3={"strangeness": 2.1})
+    assert check(readings) == (
+        Finding(3, Fault.FOREIGN, "The handwriting is not like the rest of the book."),
+    )
+    assert check_numbers(readings) == ()
+
+
+@pytest.mark.parametrize(
+    ("changes", "faults"),
+    [
+        pytest.param({"number": None}, [], id="a map or a cover"),
+        pytest.param({"readable": False}, [(3, Fault.UNREADABLE)], id="a blurred page"),
+    ],
+)
+def test_what_changes_the_ink_is_no_other_hand(changes: Changes, faults: list[tuple[int, Fault]]) -> None:
+    assert found(check(book(3, 4, 5, 6, p3={"strangeness": 5.0, **changes}))) == faults
