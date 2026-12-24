@@ -1,0 +1,77 @@
+"""Gets the answers a command needs, from their recording or from a live reader, and tells how far it is."""
+
+import sys
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from datetime import timedelta
+from functools import partial
+from pathlib import Path
+
+from ..adapters.answers import AnswerFile, Recorded, Recording, open_to_record
+from ..adapters.models import MODELS, open_model
+from ..adapters.tesseract import PageNumberOcr, check_version
+from ..application.book_check import ask_all
+from ..application.readers import Reader
+from ..domain.answers import Question
+from ..domain.errors import CannotContinue
+from .local import LOCAL, PICTURES
+
+IDENTITIES = {name: model.identity for name, model in MODELS.items()} | {"tesseract": PageNumberOcr.identity}
+
+
+def recorded_readers(folder: Path) -> list[str]:
+    """The readers with an answer file in a set."""
+    names = sorted(file.stem for file in (folder / "answers").glob("*.jsonl"))
+    if not names:
+        raise CannotContinue(f"{folder} has no recorded answers. Add --live and a --reader.")
+    if unknown := [name for name in names if name not in IDENTITIES]:
+        raise CannotContinue(
+            f"{folder / 'answers'} has answers by {', '.join(unknown)}, but the readers are "
+            f"{', '.join(IDENTITIES)}. Move other files out of that folder."
+        )
+    return names
+
+
+def complete(name: str, wanted: Sequence[tuple[str, Question]], folder: Path, live: bool) -> Recorded:
+    """A recording with every wanted answer. When live, the missing ones are asked now."""
+    place = folder / "answers" / f"{name}.jsonl"
+    file = open_to_record(place) if live else AnswerFile(place)
+    recorded = Recorded(IDENTITIES[name], file)
+    missing = recorded.missing(wanted)
+    if missing and not live:
+        raise CannotContinue(
+            f"{len(missing)} of {len(wanted)} answers by {name} are missing from {place}. "
+            f"Add `--live --reader {name}` to record them. It asks only what is missing."
+        )
+    if live:
+        say(f"{len(wanted) - len(missing)} of {len(wanted)} answers by {name} are recorded in {place}.")
+        if not missing:
+            say("Nothing is left to ask. Move that file away to ask everything again.")
+            return recorded
+        absent = {picture for picture, _ in missing if picture not in PICTURES}
+        if absent:
+            raise CannotContinue(
+                f"{len(absent)} pictures are not on this machine. Run `fetch` on this set first."
+            )
+        with _live(name) as reader:
+            ask_all(missing, Recording(reader, file), partial(_tell, of=len(missing)))
+    return recorded
+
+
+@contextmanager
+def _live(name: str) -> Iterator[Reader]:
+    if name in MODELS:
+        with open_model(MODELS[name], LOCAL / "models" / name, PICTURES) as model:
+            yield model
+    else:
+        check_version()
+        yield PageNumberOcr(PICTURES)
+
+
+def _tell(done: int, seconds_left: float, of: int) -> None:
+    if done % 10 == 0 or done == of:
+        say(f"{done} of {of} asked, {timedelta(seconds=round(seconds_left))} left")
+
+
+def say(text: str) -> None:
+    print(text, file=sys.stderr, flush=True)

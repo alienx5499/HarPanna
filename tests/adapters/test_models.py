@@ -1,11 +1,13 @@
-"""The real worker process and its real loop, with stand-ins for the GPU library and the model."""
+"""The real worker processes and their real loops, with stand-ins for the GPU libraries and the models."""
 
 import sys
 from collections.abc import Iterator
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 from pagereader.adapters.models import MODELS, Model, ModelReader, open_model
 from pagereader.adapters.pictures import PictureFolder
@@ -46,19 +48,76 @@ def prepare(processor, question, pictures):
     return {}
 def mlx_inputs(inputs): return {"ids": [[None]]}
 """
+# The same model behind the other library. Its one prompt token is 8.
+TORCH = """
+from contextlib import nullcontext as inference_mode
+bfloat16 = "bfloat16"
+class cuda:
+    def is_available(): return False
+class Tensor(list):
+    shape = (1, 1)
+    def is_floating_point(self): return False
+    def to(self, device, kind): return self
+    def float(self): return self
+    def tolist(self): return list(self)
+    def item(self): return list.__getitem__(self, 0)
+    def __getitem__(self, key):
+        if isinstance(key, tuple): return Tensor(list.__getitem__(self, key[1]))
+        return Tensor([list.__getitem__(self, key)])
+def softmax(row, axis): return row
+"""
+TRANSFORMERS = """
+import time
+from types import SimpleNamespace
+from torch import Tensor
+print("a library that prints must not break the protocol", flush=True)
+class Tokenizer:
+    def decode(self, ids, skip_special_tokens=False): return "".join(map(str, ids))
+    def encode(self, text, add_special_tokens): return [int(digit) for digit in text]
+    def apply_chat_template(self, chat, **_): return chat[0]["content"][1]["text"]
+class Processor:
+    tokenizer = Tokenizer()
+    def __call__(self, text, images, return_tensors):
+        if text == "crash": raise ValueError("no such page")
+        time.sleep(0.002)
+        return {"input_ids": Tensor([8])}
+class Model:
+    after = {8: (4, 0.75), 4: (2, 0.5), 2: (0, 0.9)}
+    def to(self, device): return self
+    def eval(self): return self
+    def generate(self, input_ids, max_new_tokens, prefix_allowed_tokens_fn=None, **_):
+        ids, logits = list(input_ids), []
+        while len(logits) < max_new_tokens and ids[-1] != 0:
+            token, sure = self.after.get(ids[-1], (9, 0.6))
+            logits.append([Tensor(sure if n == token else 0.125 for n in range(10))])
+            ids.append(prefix_allowed_tokens_fn(0, ids)[0] if prefix_allowed_tokens_fn else token)
+        return SimpleNamespace(sequences=Tensor(ids), logits=logits)
+class AutoProcessor:
+    def from_pretrained(folder, **_): return Processor()
+class AutoModelForImageTextToText:
+    def from_pretrained(folder, **_): return Model()
+"""
+STAND_INS = {
+    "mlx_worker.py": {"mlx/core.py": GPU_LIBRARY, "patram_mlx.py": MODEL},
+    "official_worker.py": {"torch.py": TORCH, "transformers.py": TRANSFORMERS},
+}
 
 
-@pytest.fixture
-def reader(tmp_path: Path) -> Iterator[ModelReader]:
-    folder = tmp_path / "models" / "patram-4bit"
-    (folder / "mlx").mkdir(parents=True)
-    (folder / "mlx" / "core.py").write_text(GPU_LIBRARY)
-    (folder / "patram_mlx.py").write_text(MODEL)
+@pytest.fixture(params=STAND_INS)
+def reader(
+    request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[ModelReader]:
+    folder, page = tmp_path / "models" / "stand-in", BytesIO()
+    for name, code in STAND_INS[request.param].items():
+        (folder / name).parent.mkdir(parents=True, exist_ok=True)
+        (folder / name).write_text(code)
+    monkeypatch.setenv("PYTHONPATH", str(folder))
     (folder / "config.json").write_text("{}")
     (folder / "generation_config.json").write_text('{"eos_token_id": [0]}')
     pictures = PictureFolder(tmp_path / "pictures")
-    pictures.keep(Picture("p", b"", ""))
-    model = Model("test@1", "mlx_worker.py", sha256(b"{}").hexdigest())
+    Image.new("L", (2, 2)).save(page, "PNG")
+    pictures.keep(Picture("p", page.getvalue(), ""))
+    model = Model("test@1", request.param, sha256(b"{}").hexdigest())
     with open_model(model, folder, pictures) as opened:
         yield opened
 

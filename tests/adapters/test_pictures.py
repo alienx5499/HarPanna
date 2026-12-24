@@ -1,3 +1,4 @@
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 
@@ -94,3 +95,10 @@ def test_a_page_scanned_again_looks_the_same_and_another_page_does_not() -> None
     assert len(look(first)) == LOOK_WIDTH * LOOK_HEIGHT
     assert likeness(look(first), look(again)) > 0.95
     assert likeness(look(first), look(other)) < 0.9
+
+
+def test_a_look_that_is_made_in_another_way_must_be_pinned_again() -> None:
+    page = Image.linear_gradient("L").resize((1200, 1600))
+    ImageDraw.Draw(page).rectangle((200, 300, 900, 500), fill="black")
+    # `fetch` keeps the pins of pictures it has. If this fails, run `fetch --renew` on every set of scans.
+    assert sha256(look(page).encode()).hexdigest()[:16] == "c56706a67d9a5693"

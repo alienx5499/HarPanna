@@ -1,8 +1,9 @@
 """The `check` command on a made-up book of six pages, and the same book without its fourth page."""
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 from shutil import copy
 
@@ -13,12 +14,12 @@ from pagereader.adapters.answers import AnswerFile, Recording
 from pagereader.adapters.case_files import load_pins, save_pins
 from pagereader.adapters.models import MODELS
 from pagereader.adapters.scan_files import save_scans
-from pagereader.application.book_check import ask_all, questions
+from pagereader.application.book_check import ask_all, questions, shown
 from pagereader.cli import main
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import Fault, Planted, Scan, Sheet
-from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Pin, picture_key
-from pagereader.domain.questions import CARRIES_ON, NUMBER, STARTS_ANSWER, views
+from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Damage, Pin, picture_key
+from pagereader.domain.questions import CARRIES_ON, NUMBER, READABLE, STARTS_ANSWER
 
 BOOK = tuple(Sheet("book", page) for page in range(1, 7))
 SCANS = [
@@ -46,7 +47,11 @@ class Truthful:
         text = "Yes"
         if question == NUMBER:
             text = str(pages[0] + 2)
-        elif question == STARTS_ANSWER or (question == CARRIES_ON and pages[1] != pages[0] + 1):
+        elif (
+            question == STARTS_ANSWER
+            or (question == CARRIES_ON and pages[1] != pages[0] + 1)
+            or (question == READABLE and Damage.TURNED in picture)
+        ):
             text = "No"
         return Answer(text, (Token(text, 0.9),), seconds=1, stopped=True)
 
@@ -55,16 +60,18 @@ class Truthful:
 def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """An empty working folder with a set of scans and its pins, but no picture, document or model."""
     monkeypatch.chdir(tmp_path)
-    save_scans(tmp_path / "books", SCANS)
+    prepare_set(tmp_path / "books", SCANS)
+    return tmp_path
+
+
+def prepare_set(folder: Path, scans: Sequence[Scan]) -> None:
+    save_scans(folder, scans)
     pins = {
         key: Pin(key.replace("/", "_"), _look(view.regions[-1].page))
-        for scan in SCANS
-        for place in views(scan)
-        for view in place
+        for view in shown(scans)
         if (key := picture_key(view.regions))
     }
-    save_pins(tmp_path / "books", pins)
-    return tmp_path
+    save_pins(folder, pins)
 
 
 def _look(page: int) -> str:
@@ -90,7 +97,7 @@ def live_model(monkeypatch: pytest.MonkeyPatch, model: Truthful) -> None:
     def opened(*_: object) -> Iterator[Truthful]:
         yield model
 
-    monkeypatch.setattr("pagereader.cli.open_model", opened)
+    monkeypatch.setattr("pagereader.cli.answering.open_model", opened)
 
 
 def test_the_table_comes_from_the_recorded_answers_alone(
@@ -102,6 +109,20 @@ def test_the_table_comes_from_the_recorded_answers_alone(
     assert "none in this set" in lines["Real faults caught"]
     assert lines["Good books wrongly flagged"].count("0 of 1") == 2
     assert lines["Pages flagged in good books"].count("0 of 6, 0.0 per 100") == 2
+
+
+def test_the_two_ways_of_checking_stand_in_their_own_columns(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A page upside down has its right number here, so the numbers alone cannot show it."""
+    turned = (*BOOK[:3], replace(BOOK[3], damage=Damage.TURNED), *BOOK[4:])
+    prepare_set(folder / "books", [SCANS[0], Scan("turned", "maths", turned, Planted(Fault.UNREADABLE, 4))])
+    live_model(monkeypatch, Truthful())
+    assert main(["check", "books", "--live", "--reader", "patram-4bit"]) == 0
+    lines = [re.split(r"  +", line) for line in capsys.readouterr().out.splitlines()]
+    assert ["Checked by", "all signals", "page numbers only"] in lines
+    (caught,) = (line for line in lines if line[0] == "Planted and caught: page unreadable")
+    assert [cell[:6] for cell in caught[1:]] == ["1 of 1", "0 of 1"]
 
 
 def test_missing_answers_are_counted_and_fail_the_run(
@@ -119,6 +140,34 @@ def test_missing_answers_are_counted_and_fail_the_run(
 def test_a_set_without_answers_fails_the_run(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["check", "books"]) == 1
     assert "no recorded answers" in capsys.readouterr().err
+
+
+def test_a_file_in_the_answers_that_is_not_from_a_reader_is_named(
+    answers: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    copy(answers, answers.with_name("patram-4bit-old.jsonl"))
+    assert main(["check", "books"]) == 1
+    error = capsys.readouterr().err
+    assert "has answers by patram-4bit-old, but the readers are patram-4bit, " in error
+    assert "Move other files out of that folder." in error
+
+
+@pytest.mark.parametrize(
+    ("command", "file"),
+    [
+        (["check", "nowhere"], "nowhere/scans.jsonl"),
+        (["show", "nowhere", "book"], "nowhere/scans.jsonl"),
+        (["evaluate", "books"], "books/cases.jsonl"),
+        (["report", "books"], "books/cases.jsonl"),
+        (["fetch", "nowhere"], "nowhere/documents.json"),
+        (["plant", "nowhere", "--seed", "1"], "nowhere/pages.json"),
+    ],
+)
+def test_a_wrong_folder_is_a_clear_error(
+    capsys: pytest.CaptureFixture[str], command: list[str], file: str
+) -> None:
+    assert main(command) == 1
+    assert capsys.readouterr().err.startswith(f"error: {file} is not there. Check the folder")
 
 
 def test_a_stopped_live_run_continues_where_it_was(

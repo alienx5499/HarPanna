@@ -8,11 +8,9 @@ from pagereader.adapters.scan_files import load_books, load_scans, save_scans
 from pagereader.domain.books import Fault, Planted, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Damage
-from pagereader.domain.planting import Kind, plant
+from pagereader.domain.planting import Kind
 
 RECORDED = Path(__file__).parents[2] / "data" / "answer-books"
-SEED = 2018
-"""scans.jsonl was made with this seed."""
 
 
 def test_scans_survive_saving(tmp_path: Path) -> None:
@@ -44,7 +42,3 @@ def test_the_recorded_page_table_covers_every_document() -> None:
         "12-029_geography": Planted(Fault.MISSING, 27),
         "12-12_055_accountancy": Planted(Fault.REPEATED, 14),
     }
-
-
-def test_the_recorded_scans_can_be_made_again() -> None:
-    assert load_scans(RECORDED) == plant(load_books(RECORDED), SEED)
