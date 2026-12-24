@@ -44,7 +44,7 @@ class Region:
 def picture_key(regions: Sequence[Region]) -> str:
     """Names a picture by what it shows, so the same view of a page is drawn and asked about only once."""
     return " + ".join(
-        f"{r.document}/{r.page} {r.band[0]:g}-{r.band[1]:g}" + (f" {r.damage}" if r.damage else "")
+        f"{r.document}/{r.page} {r.band[0]:.15g}-{r.band[1]:.15g}" + (f" {r.damage}" if r.damage else "")
         for r in regions
     )
 

@@ -37,6 +37,12 @@ def test_the_key_names_everything_that_changes_the_picture() -> None:
     assert picture_key([half, blurred]) == "book/1 0.5-1 + book/1 0-1 blurred"
 
 
+def test_bands_that_are_close_keep_their_own_keys() -> None:
+    one, other = (picture_key([Region("book", 1, (0, bottom))]) for bottom in (0.1234567, 0.1234568))
+    assert (one, other) == ("book/1 0-0.1234567", "book/1 0-0.1234568")
+    assert picture_key([Region("book", 1, (0.0, 1.0))]) == picture_key([Region("book", 1)]) == "book/1 0-1"
+
+
 @given(LOOKS, LOOKS)
 def test_likeness_has_no_order_and_stays_in_range(one: str, other: str) -> None:
     assert likeness(one, other) == likeness(other, one)

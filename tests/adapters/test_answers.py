@@ -83,6 +83,26 @@ def test_half_a_line_from_a_stopped_run_is_asked_again(tmp_path: Path) -> None:
     assert len(AnswerFile(file).answers) == 2
 
 
+@pytest.mark.parametrize("odd", ["\u2028", "\u2029", "\x85", "\x0c", "\r", "\n"])
+def test_a_line_break_inside_an_answer_does_not_split_its_line(odd: str, tmp_path: Path) -> None:
+    file = tmp_path / "model.jsonl"
+    key = ("model@1", "one", QUESTION)
+    AnswerFile(file).save(key, replace(ANSWER, text=f"7{odd}8"))
+    AnswerFile(file).save(("model@1", "two", QUESTION), ANSWER)
+    assert AnswerFile(file).answers[key].text == f"7{odd}8"
+
+
+def test_two_different_answers_to_one_question_are_refused(tmp_path: Path) -> None:
+    file = tmp_path / "model.jsonl"
+    key = ("model@1", "one", QUESTION)
+    for _ in range(2):
+        AnswerFile(file).save(key, ANSWER)
+    assert AnswerFile(file).answers == {key: ANSWER}
+    AnswerFile(file).save(key, replace(ANSWER, text="8"))
+    with pytest.raises(CannotContinue, match=r"line 3 .*another answer"):
+        AnswerFile(file)
+
+
 def test_a_damaged_recording_names_its_line(tmp_path: Path) -> None:
     file = tmp_path / "model.jsonl"
     file.write_text('{"picture": "p"}\n')

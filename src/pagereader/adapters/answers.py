@@ -17,7 +17,16 @@ class AnswerFile:
 
     def __init__(self, file: Path) -> None:
         self.file = file
-        self.answers: dict[Key, Answer] = dict(read_each(file, _parsed)) if file.exists() else {}
+        self.answers: dict[Key, Answer] = {}
+        if file.exists():
+            read_each(file, self._add)
+
+    def _add(self, entry: dict[str, Any]) -> None:
+        key, answer = _parsed(entry)
+        if self.answers.setdefault(key, answer) != answer:
+            raise CannotContinue(
+                "another answer to this question is recorded above it. Remove one of the two"
+            )
 
     def save(self, key: Key, answer: Answer) -> None:
         self.answers[key] = answer

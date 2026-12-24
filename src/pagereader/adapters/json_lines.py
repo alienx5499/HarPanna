@@ -9,8 +9,14 @@ from ..domain.errors import CannotContinue
 
 
 def read_each[Entry](file: Path, parse: Callable[[dict[str, Any]], Entry]) -> list[Entry]:
+    if not file.exists():
+        raise CannotContinue(f"{file} is not there. Check the folder, and that the command fits this set.")
+    # Not splitlines(): it also splits at characters that JSON leaves as they are inside a text.
+    lines = file.read_text(encoding="utf-8").split("\n")
+    if not lines[-1]:
+        lines.pop()
     entries = []
-    for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), start=1):
+    for number, line in enumerate(lines, start=1):
         try:
             entries.append(parse(json.loads(line)))
         except (KeyError, TypeError, ValueError, CannotContinue) as error:
