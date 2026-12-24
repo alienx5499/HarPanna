@@ -3,7 +3,7 @@ import os
 import subprocess
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 from pathlib import Path
 from typing import Self
@@ -21,6 +21,8 @@ class Model:
     identity: str
     worker: str
     config_sha256: str
+    most_crops: int = 24
+    """Into how many squares a picture is cut at most. 24 is the model's own setting."""
 
 
 MODELS = {
@@ -34,6 +36,20 @@ MODELS = {
         "official_worker.py",
         "d4191f063236fd7d951b92af58b087cf6a2e544b32cb2696713a99847678b002",
     ),
+    # The official weights in the MLX code of the 4-bit copy. Its folder links to the files of patram-official
+    # and to patram_mlx.py and patram_paths.py of patram-4bit.
+    "patram-official-mlx": Model(
+        "bharatgenai/Patram1.5-7B@02bef1fe7f87ee19288aacca852a7314567e3d96 in MLX",
+        "mlx_worker.py",
+        "d4191f063236fd7d951b92af58b087cf6a2e544b32cb2696713a99847678b002",
+    ),
+}
+# The same models with fewer crops, so they see smaller writing. Another setting is another reader with its
+# own answers.
+# Their folders are links: ln -s patram-4bit local/models/patram-4bit-12-crops
+MODELS |= {
+    f"{name}-12-crops": replace(model, identity=f"{model.identity}, at most 12 crops", most_crops=12)
+    for name, model in MODELS.items()
 }
 
 
@@ -104,6 +120,6 @@ def open_model(model: Model, folder: Path, pictures: PictureFolder) -> ModelRead
     if sha256(config.read_bytes()).hexdigest() != model.config_sha256:
         raise CannotContinue(f"{folder} holds another model than {model.identity}.")
     worker = Path(__file__).parent / "workers" / model.worker
-    command = [sys.executable, str(worker), str(folder.absolute())]
+    command = [sys.executable, str(worker), str(folder.absolute()), str(model.most_crops)]
     blocked = [*NO_NETWORK, *command] if sys.platform == "darwin" else command
     return ModelReader(model.identity, blocked, pictures, folder.parent / "runtime")

@@ -16,6 +16,7 @@ def load() -> Ask:
     processor = AutoProcessor.from_pretrained(folder, **local)
     model = AutoModelForImageTextToText.from_pretrained(folder, dtype=torch.bfloat16, **local)
     model = model.to(device).eval()
+    processor.image_processor.max_crops = int(sys.argv[2])
     tokenizer, ends = processor.tokenizer, end_tokens(folder)
 
     def ask(
