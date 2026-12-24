@@ -51,7 +51,7 @@ def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
 
 
 def _unreadable(readings: Sequence[Reading]) -> list[Finding]:
-    reason = "The writing on this page cannot be read."
+    reason = "This page is blurred or not the right way up."
     return [Finding(r.place, Fault.UNREADABLE, reason) for r in readings if not r.readable]
 
 

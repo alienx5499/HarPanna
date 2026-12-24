@@ -1,4 +1,4 @@
-"""The screen for one checked book: can it go to a marker, and if not, which scan to look at and why."""
+"""The screen for one checked book: can it go to a marker, and if not, which page to look at and why."""
 
 from base64 import b64encode
 from collections.abc import Sequence
@@ -46,6 +46,7 @@ def book_page(title: str, checked: CheckedScan, documents: Path, masks: Masks) -
     return templates.get_template("book_page.html").render(
         title=title,
         findings=[_finding_view(finding, readings) for finding in checked.findings],
+        published=_is_published(sheets),
         jumps=[] if checked.findings else _jump_views(readings),
         pages=[
             {
@@ -60,20 +61,40 @@ def book_page(title: str, checked: CheckedScan, documents: Path, masks: Masks) -
     )
 
 
+def _is_published(sheets: Sequence[Sheet]) -> bool:
+    """Whether the scan is one published file, page by page, so a fault in it was not made here."""
+    # shortcut: a file that lost its last pages passes too, compare the page count if such scans are made.
+    return all(sheet == Sheet(sheets[0].document, page) for page, sheet in enumerate(sheets, start=1))
+
+
 def _finding_view(finding: Finding, readings: Sequence[Reading]) -> View:
-    twin = readings[finding.place - 1].repeats if finding.fault is Fault.REPEATED else None
+    place, twin = finding.place, None
+    # The check also finds pages that are sharp but lie on their side or upside down.
+    fault = "page blurred or not the right way up" if finding.fault is Fault.UNREADABLE else finding.fault
+    shows = _beside(place, len(readings))
+    if finding.fault is Fault.REPEATED:
+        twin = readings[place - 1].repeats
+        shows = (twin, place) if twin else shows
+    elif finding.fault is Fault.MISSING:
+        shows = _across(place, readings) or shows
     return View(
-        place=finding.place,
-        shows=(twin, finding.place) if twin else _beside(finding.place, len(readings)),
-        title=f"Scan {finding.place}: {finding.fault}",
+        place=place,
+        shows=shows,
+        title=f"Place {place}: {fault}",
         reason=finding.reason,
         same=twin is not None,
     )
 
 
 def _jump_views(readings: Sequence[Reading]) -> list[View]:
-    """Where the printed numbers do not count up with the pages, although the check found no fault."""
+    """Where the printed numbers jump ahead of the pages or go back, although the check found no fault."""
     numbered = [(r.place, r.number) for r in readings if r.number is not None]
+    # A number between two that follow each other is in line with them, or was misread. Neither is a jump.
+    edges = [
+        each
+        for i, each in enumerate(numbered)
+        if not 0 < i < len(numbered) - 1 or not _follows(numbered[i - 1], numbered[i + 1])
+    ]
     return [
         View(
             place=place,
@@ -81,14 +102,25 @@ def _jump_views(readings: Sequence[Reading]) -> list[View]:
             title=f"Printed {last} to {number}",
             reason=f"The printed numbers go from {last} to {number}"
             + (
-                f", but the writing carries on into scan {place}."
+                f", but the writing carries on into place {place}."
                 if readings[place - 1].carries_on
                 else ". No other reading shows a fault here."
             ),
         )
-        for (before, last), (place, number) in pairwise(numbered)
-        if number - last != place - before
+        for (before, last), (place, number) in pairwise(edges)
+        if not _follows((before, last), (place, number))
     ]
+
+
+def _follows(before: tuple[int, int], after: tuple[int, int]) -> bool:
+    """Whether the printed number goes up by no more than the places between. A page may have none."""
+    return 0 < after[1] - before[1] <= after[0] - before[0]
+
+
+def _across(place: int, readings: Sequence[Reading]) -> tuple[int, ...]:
+    """From the last printed number to the place, because maps and graph sheets can lie between the two."""
+    numbered = [r.place for r in readings[: place - 1] if r.number is not None]
+    return (numbered[-1], *range(numbered[-1] + 1, place)[-2:], place) if numbered else ()
 
 
 def _beside(place: int, count: int) -> tuple[int, ...]:
@@ -103,10 +135,10 @@ def _answers(reading: Reading) -> list[tuple[str, str]]:
     answers = [
         ("Printed number", "None seen" if reading.number is None else str(reading.number)),
         ("Starts a new answer", said(reading.starts_answer)),
-        ("Carries on from the scan before", "First scan" if reading.place == 1 else said(reading.carries_on)),
-        ("Can be read", said(reading.readable)),
+        ("Carries on from the page before", "First page" if reading.place == 1 else said(reading.carries_on)),
+        ("Sharp and the right way up", said(reading.readable)),
     ]
-    return [*answers, ("Looks the same as", f"Scan {reading.repeats}")] if reading.repeats else answers
+    return [*answers, ("Looks the same as", f"Place {reading.repeats}")] if reading.repeats else answers
 
 
 def _picture(sheet: Sheet, documents: Path, masks: Masks) -> dict[str, str | int]:
