@@ -11,7 +11,7 @@ from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import Reading, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.handwriting import NOTHING, TRAITS, Hand
-from pagereader.domain.pages import LOOK_WIDTH, Damage, Pin, likeness
+from pagereader.domain.pages import IN_FOCUS, LOOK_WIDTH, Damage, Pin, likeness
 from pagereader.domain.questions import KIND, NUMBER, READABLE
 
 RECORDED = Path(__file__).parents[2] / "data" / "books-2018"
@@ -53,8 +53,12 @@ def test_a_clear_no_makes_a_page_unreadable(pins_of: PinsOf) -> None:
 
 
 def test_a_map_that_is_called_unreadable_has_no_answer_on_it(pins_of: PinsOf) -> None:
-    said = read_scan(SCAN, pins_of(SCAN), Scripted(readable=("No", 0.9), kind=("map", 0.9)))[0]
-    assert (said.readable, said.no_answer) == (False, True)
+    pins = pins_of(SCAN)
+    for page, steepest in ((1, IN_FOCUS), (2, IN_FOCUS - 1)):
+        pins[f"book/{page} 0-1"] = replace(pins[f"book/{page} 0-1"], steepest=steepest)
+    readings = read_scan(SCAN, pins, Scripted(readable=("No", 0.9), kind=("map", 0.9)))
+    assert [(each.readable, each.no_answer) for each in readings] == [(False, True)] * 3
+    assert [each.sharp for each in readings] == [True, False, False]
 
 
 def test_a_page_without_a_number_is_looked_at_from_below(pins_of: PinsOf) -> None:

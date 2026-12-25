@@ -96,10 +96,8 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
             readable=told(place.readable, yes_or_no),
             repeats=_place_of_twin(looks[index], looks[:index]),
             strangeness=strange[index],
-            no_answer=(
-                place.kind in doubts[index]
-                and bool(told(place.kind, partial(has_no_answer, hand=pages[index].hand)))
-            ),
+            sharp=pages[index].sharp,
+            no_answer=place.kind in doubts[index] and bool(told(place.kind, has_no_answer)),
             number_from_below=(
                 told(place.number_from_below, page_number)
                 if place.number_from_below in doubts[index]

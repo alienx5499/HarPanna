@@ -110,7 +110,7 @@ def _beside(place: int, count: int) -> tuple[int, ...]:
 
 def _answers(reading: Reading) -> list[tuple[str, str]]:
     readable = {True: "Yes", False: "No", None: "Could not tell"}[reading.readable]
-    if reading.no_answer:
+    if reading.no_answer and reading.sharp:
         readable = "No answer is written on it"
     answers = [
         ("Printed number", "None seen" if reading.number is None else str(reading.number)),

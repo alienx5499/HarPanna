@@ -2,7 +2,6 @@ import pytest
 
 from pagereader.domain.answers import Answer, Token
 from pagereader.domain.books import Scan, Sheet
-from pagereader.domain.handwriting import CLEAR_INK, Hand
 from pagereader.domain.pages import Damage, picture_key
 from pagereader.domain.questions import LEAST_SURE, has_no_answer, in_doubt, page_number, views, yes_or_no
 
@@ -32,19 +31,10 @@ def test_only_a_doubt_is_asked_about_again() -> None:
 
 
 @pytest.mark.parametrize(
-    ("text", "ink", "nothing"),
-    [
-        ("map", 0, True),
-        ("Graph.", 0, True),
-        ("writing", CLEAR_INK, False),
-        ("", CLEAR_INK, False),
-        ("empty", CLEAR_INK, True),
-        ("empty", CLEAR_INK - 1, False),
-    ],
+    ("text", "nothing"), [("map", True), ("Graph.", True), ("empty", True), ("writing", False), ("", False)]
 )
-def test_a_page_without_an_answer_is_told_from_a_blurred_one(text: str, ink: int, nothing: bool) -> None:
-    assert has_no_answer(said(text, 0.9), Hand("", ink)) is nothing
-    assert has_no_answer(said(text, 0.9), None) is (nothing and not ink)
+def test_on_a_map_a_graph_sheet_and_an_empty_page_there_is_no_answer(text: str, nothing: bool) -> None:
+    assert has_no_answer(said(text, 0.9)) is nothing
 
 
 @pytest.mark.parametrize(

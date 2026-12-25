@@ -45,11 +45,14 @@ def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
 
 
 def _unreadable(readings: Sequence[Reading]) -> list[Finding]:
+    """A sharp page passes all the same, if no answer is on it or its own number was read at the top."""
     reason = f"This page is {NOT_READABLE}."
+    numbers = numbered(readings)
+    upright = {page.place for page in numbers if _continues(page, numbers)}
     return [
         Finding(r.place, Fault.UNREADABLE, reason)
         for r in readings
-        if r.readable is False and not r.no_answer
+        if r.readable is False and not (r.sharp and (r.no_answer or r.place in upright))
     ]
 
 

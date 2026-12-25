@@ -2,11 +2,11 @@ from io import BytesIO
 from pathlib import Path
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageDraw, ImageFilter
 
-from pagereader.adapters.pictures import PictureFolder, draw
+from pagereader.adapters.pictures import PictureFolder, draw, steepest_step
 from pagereader.domain.errors import CannotContinue
-from pagereader.domain.pages import Damage, Picture, Region
+from pagereader.domain.pages import Damage, Picture, Pin, Region
 
 TOP = Region("book", 1, (0, 0.25))
 
@@ -92,7 +92,17 @@ def test_a_picture_that_was_never_kept_is_a_loud_error(tmp_path: Path) -> None:
         PictureFolder(tmp_path).file("0" * 64)
 
 
+@pytest.mark.parametrize(("blur", "sharp"), [(0, True), (3, False), (12, False)])
+def test_a_page_with_soft_edges_is_out_of_focus(blur: int, sharp: bool) -> None:
+    page = Image.new("RGB", (400, 400), "white")
+    for left in range(20, 400, 40):
+        ImageDraw.Draw(page).rectangle((left, 20, left + 3, 380), fill="black")  # a pen stroke is as wide
+    steepest = steepest_step(page.filter(ImageFilter.GaussianBlur(blur)))
+    assert Pin("page", steepest=steepest).sharp is sharp
+
+
 def test_only_a_whole_page_has_a_look_and_a_hand(documents: Path) -> None:
     strip = draw([TOP], documents)
-    assert (strip.look, strip.hand) == ("", None)
-    assert draw([Region("book", 1)], documents).hand is not None
+    assert (strip.look, strip.hand, strip.steepest) == ("", None, None)
+    whole = draw([Region("book", 1)], documents)
+    assert None not in (whole.hand, whole.steepest)

@@ -222,10 +222,23 @@ def test_a_removed_page_is_found_once(first: int, pages: int, data: st.DataObjec
         assert found(rules(book(*numbers))) == [(gone + 1, Fault.MISSING)]
 
 
-def test_a_map_or_graph_sheet_is_not_unreadable() -> None:
-    assert not check(book(3, 4, None, 5, p3={"readable": False, "no_answer": True}))
-    assert not check(book(3, 4, 5, 6, p3={"readable": False, "no_answer": True, "strangeness": 5.0}))
+def test_a_sharp_map_or_graph_sheet_is_not_unreadable() -> None:
+    plain = {"readable": False, "no_answer": True}
+    assert not check(book(3, 4, None, 5, p3={**plain, "sharp": True}))
+    assert not check(book(3, 4, 5, 6, p3={**plain, "sharp": True, "strangeness": 5.0}))
+    assert found(check(book(3, 4, None, 5, p3=plain))) == [(3, Fault.UNREADABLE)]
     assert found(check(book(3, 4, None, 5, p3={"readable": False}))) == [(3, Fault.UNREADABLE)]
+
+
+@pytest.mark.parametrize(
+    ("number", "sharp", "passes"),
+    [(5, True, True), (5, False, False), (32, True, False), (None, True, False)],
+)
+def test_a_sharp_page_with_its_own_number_at_the_top_can_be_read(
+    number: int | None, sharp: bool, passes: bool
+) -> None:
+    findings = check(book(3, 4, number, 6, 7, p3={"readable": False, "sharp": sharp}))
+    assert found(findings) == ([] if passes else [(3, Fault.UNREADABLE)])
 
 
 @pytest.mark.parametrize(

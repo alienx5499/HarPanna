@@ -11,6 +11,9 @@ PAGE_WIDTH = 1200
 """Every page is drawn this many pixels wide, so the same writing has the same size on every scan."""
 LOOK_WIDTH, LOOK_HEIGHT = 32, 44
 """Small enough that the writing blurs away and the layout of a page stays."""
+IN_FOCUS = 30
+"""The steepest steps on 2,313 published pages are 33 grey levels or more. On blurred pages they are 27 at
+most, also where every word can still be read. Empty paper has none."""
 
 
 class Damage(StrEnum):
@@ -70,11 +73,17 @@ class Pin:
     """A small copy of the ink: one hex digit per pixel, row by row. Only for a whole page with writing."""
     hand: Hand | None = None
     """Only for a whole page."""
+    steepest: int | None = None
+    """How much the grey changes from one pixel to the next at a sharp edge. Only for a whole page."""
 
     @property
     def empty(self) -> bool:
         """Little or nothing is written on the page."""
         return self.hand is not None and self.hand.empty
+
+    @property
+    def sharp(self) -> bool:
+        return self.steepest is not None and self.steepest >= IN_FOCUS
 
 
 @dataclass(frozen=True)
@@ -85,10 +94,11 @@ class Picture:
     png: bytes
     look: str
     hand: Hand | None = None
+    steepest: int | None = None
 
     @property
     def pin(self) -> Pin:
-        return Pin(self.sha256, self.look, self.hand)
+        return Pin(self.sha256, self.look, self.hand, self.steepest)
 
 
 def likeness(look: str, other: str) -> float:

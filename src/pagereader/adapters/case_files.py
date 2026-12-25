@@ -50,7 +50,7 @@ def load_pins(folder: Path) -> dict[str, Pin]:
     file = folder / "pictures.json"
     pins = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
     return {
-        key: Pin(pin["sha256"], pin["look"], Hand(**pin["hand"]) if "hand" in pin else None)
+        key: Pin(**pin | ({"hand": Hand(**pin["hand"])} if "hand" in pin else {}))
         for key, pin in pins.items()
     }
 

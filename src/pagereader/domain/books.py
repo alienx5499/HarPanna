@@ -71,8 +71,10 @@ class Reading:
     """An earlier place whose picture is nearly the same."""
     strangeness: float | None = None
     """How far the handwriting is from the rest of the book, where 1 is usual."""
+    sharp: bool = False
+    """The scan is in focus. Measured, not asked."""
     no_answer: bool = False
-    """It was called unreadable, but it is a map, a graph sheet or a page with only a few marks."""
+    """It was called unreadable, and then a map, a graph sheet or empty. So are some blurred pages."""
     number_from_below: int | None = None
     """The page number seen after a half turn of the page, when none was seen before."""
 

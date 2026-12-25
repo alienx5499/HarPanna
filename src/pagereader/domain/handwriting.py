@@ -15,8 +15,6 @@ FEWEST = 5
 """With fewer written pages nobody can say what is usual for the book."""
 LITTLE_INK = 4_000
 """Fewer places on the edge than this are no handwriting. One full line of writing has about 7,000."""
-CLEAR_INK = 6_000
-"""A blurred page has less: at most 4,977 on 79 pages that were blurred to find this out."""
 
 
 @dataclass(frozen=True)

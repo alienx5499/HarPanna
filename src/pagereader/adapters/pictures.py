@@ -1,9 +1,11 @@
 from collections.abc import Sequence
+from dataclasses import replace
 from hashlib import sha256
 from io import BytesIO
 from math import nextafter
 from pathlib import Path
 
+import numpy as np
 import pypdfium2
 from PIL import Image, ImageFilter, ImageStat
 
@@ -36,8 +38,17 @@ def draw(regions: Sequence[Region], documents: Path, *, even_blank: bool = False
         top += part.height + GAP
     file = BytesIO()
     image.save(file, "PNG")
-    look, hand = measure(image) if [region.band for region in regions] == [(0, 1)] else ("", None)
-    return Picture(pixel_hash(image), file.getvalue(), look, hand)
+    picture = Picture(pixel_hash(image), file.getvalue(), "")
+    if [region.band for region in regions] != [(0, 1)]:
+        return picture
+    look, hand = measure(image)
+    return replace(picture, look=look, hand=hand, steepest=steepest_step(image))
+
+
+def steepest_step(image: Image.Image) -> int:
+    """From one pixel to the next on its right. The highest thousandth is left out: dust is sharp too."""
+    grey = np.asarray(image.convert("L"), np.int16)
+    return int(np.percentile(np.abs(np.diff(grey)), 99.9))
 
 
 def pixel_hash(image: Image.Image) -> str:
