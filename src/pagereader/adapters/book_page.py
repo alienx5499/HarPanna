@@ -9,8 +9,8 @@ from pathlib import Path
 from PIL import Image
 
 from ..domain.books import CheckedScan, Fault, Finding, Reading, Sheet
-from ..domain.checks import odd_steps
 from ..domain.errors import CannotContinue
+from ..domain.page_numbers import odd_steps
 from .masking import Masks, masked_page
 from .templates import template
 

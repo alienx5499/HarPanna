@@ -7,7 +7,8 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from pagereader.domain.books import Fault, Finding, Reading
-from pagereader.domain.checks import check, check_numbers, odd_steps
+from pagereader.domain.checks import check, check_numbers
+from pagereader.domain.page_numbers import odd_steps
 
 type Changes = Mapping[str, Any]
 type Rules = Callable[[Sequence[Reading]], tuple[Finding, ...]]
@@ -87,6 +88,8 @@ def test_a_gap_beside_unread_pages_names_the_whole_stretch(rules: Rules) -> None
         ([3, 4, None, 7, 6, 8], [4, 5], "7, 6"),
         ([4, 3, 5, 6], [1, 2], "4, 3"),
         ([3, 4, 5, 7, 6], [4, 5], "7, 6"),
+        ([3, 4, 6, 7, 5, 8, 9], [3, 4, 5], "6, 7, 5"),
+        ([3, 4, 7, 8, 5, 6, 9, 10], [3, 4, 5, 6], "7, 8, 5, 6"),
     ],
 )
 def test_neighbours_in_the_wrong_order_are_one_finding(
@@ -103,10 +106,32 @@ def test_neighbours_in_the_wrong_order_are_one_finding(
         pytest.param([3, 4, 5, 4, 7, 8], id="6 read as 4"),
         pytest.param([3, 4, 9, 8, 7, 8], id="two misread numbers that do not belong there"),
         pytest.param([3, 4, 6, None, 5, 7, 8], id="a page without a number between them"),
+        pytest.param([3, 4, None, 5, 8, 9], id="nobody can say where page 5 belongs"),
+        pytest.param([3, 4, 6, 6, 7, 8], id="the place it belongs to has a number"),
     ],
 )
 def test_numbers_that_do_not_belong_there_are_no_wrong_order(numbers: list[int | None]) -> None:
     assert Fault.SWAPPED not in {fault for _, fault in found(check(book(*numbers)))}
+
+
+@pytest.mark.parametrize(
+    ("numbers", "places", "reason"),
+    [
+        ([3, None, 5, None, None, 7, 9], [5, 6], "Page number 7 belongs at place 5."),
+        ([3, 4, 6, None, 7, 8], [3, 4], "Page number 6 belongs at place 4."),
+    ],
+)
+def test_a_page_beside_an_unread_one_shows_that_they_changed_places(
+    numbers: list[int | None], places: list[int], reason: str
+) -> None:
+    (one,) = check(book(*numbers))
+    assert (list(one.places), one.fault, one.reason) == (places, Fault.SWAPPED, reason)
+
+
+def test_a_misread_low_number_is_no_extra_booklet() -> None:
+    assert check(book(35, None, None, 11, 3, None, 41, None, 43)) == check(
+        book(35, *[None] * 5, 41, None, 43)
+    )
 
 
 @both
@@ -140,9 +165,27 @@ def test_the_numbers_find_a_page_that_is_there_twice() -> None:
 def test_pages_that_look_the_same_are_one_finding() -> None:
     reason = "This page looks the same as the one at place 3."
     assert check(book(3, 4, 5, 5, 6, 7, p4={"repeats": 3})) == (Finding(4, Fault.REPEATED, reason),)
-    assert found(check(book(3, 4, 5, 6, 5, 8, 9, p5={"repeats": 3}))) == [(5, Fault.REPEATED)]
     assert found(check(book(3, 4, None, None, 6, 7, p4={"repeats": 3}))) == [(4, Fault.REPEATED)]
     assert found(check(book(3, 4, 5, None, 6, 7, p4={"repeats": 3}))) == [(4, Fault.REPEATED)]
+
+
+@pytest.mark.parametrize(
+    ("numbers", "places"),
+    [
+        pytest.param([3, 4, 5, 6, 5, 8, 9], [5, 6], id="page 7 is gone"),
+        pytest.param([3, 4, 5, 6, 5, 7, 8], None, id="no page is gone"),
+        pytest.param([3, 4, 5, None, 5, 7, 8], None, id="an unread page is page 6"),
+        pytest.param([5, 6, 7, 8, 5, 9], [1], id="the first pages are gone"),
+    ],
+)
+def test_a_copy_does_not_stand_for_a_page_that_is_gone(
+    numbers: list[int | None], places: list[int] | None
+) -> None:
+    findings = check(book(*numbers, p5={"repeats": 1 if numbers[0] == 5 else 3}))
+    assert (5, Fault.REPEATED) in found(findings)
+    assert [list(one.places) for one in findings if one.fault is Fault.MISSING] == (
+        [places] if places else []
+    )
 
 
 def test_two_signals_decide_about_a_repeated_page() -> None:
@@ -187,7 +230,13 @@ def test_a_map_or_graph_sheet_is_not_unreadable() -> None:
 
 @pytest.mark.parametrize(
     ("numbers", "place", "number"),
-    [([3, 4, None, 6], 3, 5), ([None, 4, 5], 1, 3), ([3, 4, None], 3, 5), ([3, None, None, 6], 3, 5)],
+    [
+        ([3, 4, None, 6], 3, 5),
+        ([None, 4, 5], 1, 3),
+        ([3, 4, None], 3, 5),
+        ([3, None, None, 6], 3, 5),
+        ([3, 32, None, 6], 3, 5),
+    ],
 )
 def test_a_page_with_the_right_number_after_a_half_turn_is_upside_down(
     numbers: list[int | None], place: int, number: int
@@ -195,6 +244,11 @@ def test_a_page_with_the_right_number_after_a_half_turn_is_upside_down(
     (one,) = check(book(*numbers, **{f"p{place}": {"number_from_below": number}}))
     assert (one.place, one.fault) == (place, Fault.UNREADABLE)
     assert one.reason == f"This page is upside down. After a half turn its page number is {number}."
+
+
+def test_a_book_that_lies_upside_down_has_every_page_flagged() -> None:
+    book_upside_down = book(*[None] * 4, **{f"p{n}": {"number_from_below": n + 2} for n in range(1, 5)})
+    assert found(check(book_upside_down)) == [(place, Fault.UNREADABLE) for place in range(1, 5)]
 
 
 @pytest.mark.parametrize(
