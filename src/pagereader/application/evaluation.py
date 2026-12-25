@@ -2,11 +2,12 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
 from ..domain.answers import Answer
-from ..domain.books import CheckedScan, Fault, Known
+from ..domain.books import CheckedScan, Fault, Finding, Known, Scan
 from ..domain.cases import Case, Verdict, judge
 from ..domain.errors import CannotContinue
 from ..domain.pages import Pin
 from ..domain.scores import Score, Speed
+from .book_check import rounds
 from .preparation import pinned
 from .readers import Reader
 
@@ -99,18 +100,31 @@ def measure(checked: Sequence[CheckedScan]) -> Tally:
         real=Score.of(real),
         good_books=Score.of(Verdict.FALSE_ALARM if each.findings else Verdict.RIGHT for each in good),
         good_pages=sum(len(each.scan.sheets) for each in good),
-        flagged_places=sum(len(_flagged(each)) for each in good),
+        flagged_places=sum(len({place for f in each.findings for place in f.places}) for each in good),
         faulty_pages=faulty_pages,
         other_places=other_places,
     )
+
+
+def speed(scans: Iterable[Scan], pins: Mapping[str, Pin], reader: Reader) -> Speed:
+    """How long the reader took for all it is asked about the published books, doubts included."""
+    books = [scan for scan in scans if scan.as_published]
+    asked = [each for questions in rounds(books, pins) for each in questions(reader)]
+    return Speed(sum(len(book.sheets) for book in books), tuple(reader.ask(*each).seconds for each in asked))
 
 
 def _judged(each: CheckedScan, untouched: CheckedScan) -> tuple[list[Verdict], int]:
     """Whether each fault was caught, and how many places were flagged that have no fault."""
     flagged = _flagged(each)
     # A page that was flagged before the fault was planted says nothing about the planted fault.
-    before = set() if each.scan.as_published else set(_flagged(untouched).values())
-    fresh = {place for place, page in flagged.items() if page not in before}
+    before = set() if each.scan.as_published else _pages(untouched)
+    sheets = each.scan.sheets
+    fresh = {
+        place
+        for finding in flagged
+        for place in finding.places
+        if (sheets[place - 1].document, sheets[place - 1].page) not in before
+    }
     verdicts = [
         Verdict.WRONG if fresh.isdisjoint(_shows_at(fault)) else Verdict.RIGHT for fault in each.scan.faults
     ]
@@ -118,7 +132,9 @@ def _judged(each: CheckedScan, untouched: CheckedScan) -> tuple[list[Verdict], i
     document = untouched.scan.sheets[0].document
     faulty = {(document, page) for real in untouched.scan.faults for page in _shows_at(real)}
     known = {place for fault in each.scan.faults for place in _shows_at(fault)}
-    return verdicts, sum(place not in known and page not in faulty for place, page in flagged.items())
+    return verdicts, sum(
+        known.isdisjoint(finding.places) and page not in faulty for finding, page in flagged.items()
+    )
 
 
 def _shows_at(fault: Known) -> range:
@@ -129,7 +145,12 @@ def _shows_at(fault: Known) -> range:
     return range(fault.place - (fault.fault in (Fault.MISSING, Fault.SWAPPED)), fault.place + 1)
 
 
-def _flagged(checked: CheckedScan) -> dict[int, tuple[str, int]]:
-    """The flagged places, each with the document and page that is there, good or damaged."""
+def _flagged(checked: CheckedScan) -> dict[Finding, tuple[str, int]]:
+    """The findings, each with the document and page at its place, good or damaged."""
     sheets = checked.scan.sheets
-    return {f.place: (sheets[f.place - 1].document, sheets[f.place - 1].page) for f in checked.findings}
+    return {f: (sheets[f.place - 1].document, sheets[f.place - 1].page) for f in checked.findings}
+
+
+def _pages(checked: CheckedScan) -> set[tuple[str, int]]:
+    sheets = checked.scan.sheets
+    return {(sheets[p - 1].document, sheets[p - 1].page) for f in checked.findings for p in f.places}

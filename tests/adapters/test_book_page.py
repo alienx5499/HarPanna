@@ -98,7 +98,7 @@ def test_the_picture_inside_the_page_is_the_covered_one(documents: Path) -> None
 
 def test_a_missing_page_is_shown_from_the_last_printed_number_across_the_maps(documents: Path) -> None:
     before, after = replace(GOOD, number=25), replace(GOOD, number=27)
-    page = html(documents, GOOD, before, GOOD, GOOD, after, findings=(Finding(5, Fault.MISSING, "Jump."),))
+    page = html(documents, GOOD, before, GOOD, GOOD, after, findings=(Finding(5, Fault.MISSING, "Jump.", 3),))
     assert 'data-place="5" data-shows="2 3 4 5" data-found' in page
 
 

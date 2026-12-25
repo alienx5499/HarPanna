@@ -26,6 +26,7 @@ class Spread:
     shows: tuple[int, ...]
     title: str
     reason: str
+    where: str = ""
     same: bool = False
     """The pages are two copies."""
 
@@ -58,7 +59,7 @@ def book_page(
             }
             for reading, sheet in zip(readings, sheets, strict=True)
         ],
-        flagged={finding.place for finding in checked.findings},
+        flagged={place for finding in checked.findings for place in finding.places},
     )
 
 
@@ -69,12 +70,15 @@ def _spread(finding: Finding, readings: Sequence[Reading]) -> Spread:
         twin = readings[place - 1].repeats
         shows = (twin, place) if twin else shows
     elif finding.fault is Fault.MISSING:
-        shows = _across(place, readings) or shows
+        shows = _across(finding)
+    elif finding.fault is Fault.SWAPPED:
+        shows = tuple(finding.places)[-WIDEST_VIEW:]
     return Spread(
         place=place,
         shows=shows,
-        title=f"Place {place}: {finding.fault.shown}",
+        title=f"{finding.where.capitalize()}: {finding.fault.shown}",
         reason=finding.reason,
+        where=finding.where,
         same=twin is not None,
     )
 
@@ -93,10 +97,10 @@ def _jumps(readings: Sequence[Reading]) -> list[Spread]:
     ]
 
 
-def _across(place: int, readings: Sequence[Reading]) -> tuple[int, ...]:
-    """From the last printed number to the place, because maps and graph sheets can lie between the two."""
-    numbered = [r.place for r in readings[: place - 1] if r.number is not None]
-    return (numbered[-1], *range(numbered[-1] + 1, place)[-2:], place) if numbered else ()
+def _across(finding: Finding) -> tuple[int, ...]:
+    """The page before the stretch, if there is one, then the last pages of it."""
+    first = finding.places[0]
+    return (*range(max(1, first - 1), first), *finding.places[-WIDEST_VIEW:])
 
 
 def _beside(place: int, count: int) -> tuple[int, ...]:

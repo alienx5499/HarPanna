@@ -78,6 +78,13 @@ def _scans(book: KnownBook, books: Sequence[KnownBook], random: Random) -> Itera
         spoiled = replace(sheets[place - 1], damage=damage)
         yield planted(damage.value, Fault.UNREADABLE, place, place, spoiled)
 
+    # Drawn last, so the scans above stay the same for a seed that was used before.
+    for count, place in enumerate(two([place for place in places if place + 1 in places]), start=1):
+        changed = (*sheets[: place - 1], sheets[place], sheets[place - 1], *sheets[place + 1 :])
+        yield Scan(
+            f"{book.document}-swapped-{count}", book.group, changed, (Known(Fault.SWAPPED, place + 1),)
+        )
+
 
 def _places(book: KnownBook) -> list[int]:
     return [

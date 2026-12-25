@@ -1,6 +1,7 @@
 """The rules that turn what was read in a scan into the places a person should look at."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 from itertools import pairwise
 from typing import NamedTuple
 
@@ -10,9 +11,9 @@ COVER_PAGES = 2
 """The cover pages are numbered but not scanned, so a whole book starts at page 3 or before."""
 GRAPH_PAGES = 4
 """A graph sheet is one picture in the scan, but the printed numbers count it as four pages."""
-ODD, LOST = 2, 3
-"""What an explanation costs. One odd thing, a misread or a graph sheet, is likelier than a lost page.
-Two odd things are not."""
+ODD, LOST, ONE_LOST = 2, 3, 1
+"""What an explanation costs. One odd thing, a misread or a graph sheet, is likelier than lost pages.
+Two odd things are not. A number that is just one too high for the page beside it is rarely a misread."""
 
 ANOTHER_HAND = 2.0
 """A page this many times as far from the rest of the book as is usual was written by someone else."""
@@ -48,8 +49,17 @@ def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
 
     What the reader could not tell is no proof for or against a page.
     """
-    missing = _missing_pages(_line(readings))
-    return _one_per_place([*_unreadable(readings), *_repeated(readings), *missing, *_another_hand(readings)])
+    mixed = _wrong_order(readings)
+    return _one_per_place(
+        [
+            *_upside_down(readings),
+            *_unreadable(readings),
+            *_repeated(readings),
+            *mixed,
+            *_missing_pages(_line(_put_in_order(readings, mixed))),
+            *_another_hand(readings),
+        ]
+    )
 
 
 def odd_steps(readings: Sequence[Reading]) -> list[tuple[Numbered, Numbered]]:
@@ -74,7 +84,28 @@ def _follows(before: Numbered, after: Numbered) -> bool:
 
 def _unreadable(readings: Sequence[Reading]) -> list[Finding]:
     reason = f"This page is {NOT_READABLE}."
-    return [Finding(r.place, Fault.UNREADABLE, reason) for r in readings if r.readable is False]
+    return [
+        Finding(r.place, Fault.UNREADABLE, reason)
+        for r in readings
+        if r.readable is False and not r.no_answer
+    ]
+
+
+def _upside_down(readings: Sequence[Reading]) -> list[Finding]:
+    """The number counts only between the numbers of the pages around it: a map has numbers of its own."""
+    numbers = _numbers(readings)
+    findings = []
+    for r in readings:
+        if r.number_from_below is None:
+            continue
+        before = [each for each in numbers if each.place < r.place][-1:]
+        after = [each for each in numbers if each.place > r.place][:1]
+        line = [*before, Numbered(r.place, r.number_from_below, unread=0), *after]
+        same_step = any(e.number - r.number_from_below == e.place - r.place for e in (*before, *after))
+        if same_step or (len(line) > 1 and all(_follows(one, other) for one, other in pairwise(line))):
+            reason = f"This page is upside down. After a half turn its page number is {r.number_from_below}."
+            findings.append(Finding(r.place, Fault.UNREADABLE, reason))
+    return findings
 
 
 def _repeated(readings: Sequence[Reading]) -> list[Finding]:
@@ -88,7 +119,59 @@ def _repeated(readings: Sequence[Reading]) -> list[Finding]:
 
 
 def _missing_pages(line: Sequence[Numbered]) -> list[Finding]:
-    return [Finding(after.place, Fault.MISSING, _jump(before, after)) for before, after in _jumps(line)]
+    """The gap is somewhere between the two numbers, so every page after the first of them is named."""
+    return [
+        Finding(after.place, Fault.MISSING, _jump(before, after), _stretch(before.place + 1, after.place))
+        for before, after in _jumps(line)
+    ]
+
+
+def _wrong_order(readings: Sequence[Reading]) -> list[Finding]:
+    """Neighbours that have all the numbers which belong at their places, but not in this order."""
+    numbers = _numbers(readings)
+    findings = []
+    start = 0
+    while start < len(numbers):
+        end = _end_of_mix(numbers, start)
+        if end:
+            mix = numbers[start:end]
+            seen = ", ".join(str(each.number) for each in mix)
+            reason = f"The printed page numbers follow each other as {seen}."
+            findings.append(Finding(mix[-1].place, Fault.SWAPPED, reason, mix[0].place))
+        start = end or start + 1
+    return findings
+
+
+def _end_of_mix(numbers: Sequence[Numbered], start: int) -> int | None:
+    """Where the shortest mixed-up run ends that begins here and fits between the numbers around it."""
+    for end in range(start + 2, len(numbers) + 1):
+        run = numbers[start:end]
+        if run[-1].place - run[0].place != len(run) - 1:
+            return None  # a page without a number is among them
+        least, most = min(each.number for each in run), max(each.number for each in run)
+        if run[0].number == least:
+            if not start or _follows(numbers[start - 1], run[0]):
+                return None  # it is where it belongs
+            continue
+        whole = most - least == len(run) - 1 == len({each.number for each in run}) - 1
+        fits_before = not start or _follows(numbers[start - 1], run[0]._replace(number=least))
+        fits_after = end == len(numbers) or _follows(run[-1]._replace(number=most), numbers[end])
+        if whole and fits_before and fits_after:
+            return end
+    return None
+
+
+def _put_in_order(readings: Sequence[Reading], mixed: Sequence[Finding]) -> list[Reading]:
+    """With the numbers sorted where they are mixed up, so that they do not look like a gap as well."""
+    number = {r.place: r.number for r in readings}
+    for finding in mixed:
+        found = sorted(n for place in finding.places if (n := number[place]) is not None)
+        number.update(zip(finding.places, found, strict=True))
+    return [replace(r, number=number[r.place]) for r in readings]
+
+
+def _stretch(first: int, last: int) -> int | None:
+    return first if first < last else None
 
 
 def _another_hand(readings: Sequence[Reading]) -> list[Finding]:
@@ -97,7 +180,7 @@ def _another_hand(readings: Sequence[Reading]) -> list[Finding]:
     return [
         Finding(r.place, Fault.FOREIGN, reason)
         for r in readings
-        if r.number is not None and r.strangeness is not None and r.strangeness > ANOTHER_HAND
+        if r.number is not None and not r.no_answer and (r.strangeness or 0) > ANOTHER_HAND
     ]
 
 
@@ -130,7 +213,12 @@ def _simplest(way: tuple[int, tuple[Numbered, ...]]) -> tuple[int, int]:
 
 
 def _cost(before: Numbered, after: Numbered) -> int:
-    return LOST if _lost(before, after) else ODD * _graphs(before, after)
+    if before != START and (after.place - before.place, after.number - before.number) == (1, 2):
+        return ONE_LOST
+    if _lost(before, after):
+        return LOST
+    # An extra booklet is one odd thing too, or it would excuse any low number that was misread.
+    return ODD if after.number <= before.number else ODD * _graphs(before, after)
 
 
 def _jumps(line: Sequence[Numbered]) -> list[tuple[Numbered, Numbered]]:

@@ -1,13 +1,16 @@
+from collections.abc import Callable
 from dataclasses import replace
 
 import pytest
 
-from pagereader.application.evaluation import ask_each, measure, rows
+from pagereader.application.evaluation import ask_each, measure, rows, speed
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import CheckedScan, Fault, Finding, Known, Scan, Sheet
 from pagereader.domain.cases import NOTHING, Case, Source, Verdict
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Damage, Pin, Region
+
+type PinsOf = Callable[..., dict[str, Pin]]
 
 
 class Always:
@@ -53,6 +56,14 @@ def test_a_group_named_all_is_not_counted_twice() -> None:
     assert [(row.group, row.score.total) for row in found] == [("all", 1), ("all", 1)]
 
 
+def test_the_speed_is_that_of_the_published_books_with_every_doubt(pins_of: PinsOf) -> None:
+    """The answer to everything is 7, so no page is called unreadable and no number is missing."""
+    book = Scan("book", "maths", (Sheet("book", 1), Sheet("book", 2)))
+    turned = replace(book, id="turned", sheets=(Sheet("book", 1), Sheet("book", 2, Damage.TURNED)))
+    timed = speed([book, turned], pins_of(book, turned), Always())
+    assert (timed.pages, timed.seconds) == (2, (2.0,) * 4)
+
+
 def checked(
     fault: Fault | None, place: int, *flagged: int, published: bool = False, document: str = "book"
 ) -> CheckedScan:
@@ -89,6 +100,15 @@ def test_a_flag_that_the_untouched_book_has_too_catches_nothing(
     tally = measure([checked(None, 0, 6), checked(Fault.MISSING, 5, *flagged)])
     assert tally.all_caught.right == caught
     assert tally.other_places == 0
+
+
+def test_a_gap_is_caught_anywhere_in_the_stretch_that_is_named() -> None:
+    good, short = checked(None, 0), checked(Fault.MISSING, 5)
+    for since, caught in ((5, True), (6, True), (7, False)):
+        found = replace(short, findings=(Finding(8, Fault.MISSING, "why", since - 1),))
+        tally = measure([good, found])
+        assert (tally.all_caught.right, tally.other_places) == (caught, not caught)
+    assert measure([good, replace(good, findings=found.findings)]).flagged_places == 3
 
 
 def test_a_page_that_was_flagged_before_it_was_blurred_is_not_caught() -> None:

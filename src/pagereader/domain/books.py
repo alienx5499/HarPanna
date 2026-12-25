@@ -17,7 +17,6 @@ class Fault(StrEnum):
     FOREIGN = "page from another book"
     UNREADABLE = "page unreadable"
     SWAPPED = "pages in the wrong order"
-    """Seen in a published book. The check has no rule for it, and the script does not plant it."""
 
     @property
     def shown(self) -> str:
@@ -85,6 +84,18 @@ class Finding:
     place: int
     fault: Fault
     reason: str
+    since: int | None = None
+    """The first place of a stretch, when nobody can say at which of its pages the fault is."""
+
+    @property
+    def places(self) -> range:
+        return range(self.since or self.place, self.place + 1)
+
+    @property
+    def where(self) -> str:
+        """What a person reads."""
+        first = self.places[0]
+        return f"place {first}" if first == self.place else f"places {first} to {self.place}"
 
 
 @dataclass(frozen=True)

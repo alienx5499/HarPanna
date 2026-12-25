@@ -83,7 +83,7 @@
 <section class="verdict">
 <p>{{ title }}</p>
 {% if findings %}
-<h1>Hold this book. {% if findings | length == 1 %}Check place {{ findings[0].place }}.{% else %}Check {{ findings | length }} places.{% endif %}</h1>
+<h1>Hold this book. {% if findings | length == 1 %}Check {{ findings[0].where }}.{% else %}Check {{ findings | length }} places.{% endif %}</h1>
 {% else %}
 <svg class="tick" viewBox="0 0 72 44" aria-hidden="true"><path d="M4 26 L20 40 L68 4"/></svg>
 <h1>This book can go to a marker.</h1>

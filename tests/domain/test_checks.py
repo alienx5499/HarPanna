@@ -57,6 +57,8 @@ def test_a_whole_book_passes(rules: Rules, numbers: list[int | None]) -> None:
         ([3, 4, 5, 8, 9], 4, "The page number jumps from 5 to 8, so at least 2 pages are missing."),
         ([3, 4, None, 7, 8], 4, "The page number jumps from 4 to 7, so at least 1 page is missing."),
         ([None, None, 5, 7, 8], 4, "The page number jumps from 5 to 7, so at least 1 page is missing."),
+        ([2, 4, 5, 6], 2, "The page number jumps from 2 to 4, so at least 1 page is missing."),
+        ([3, 4, 5, 6, 8], 5, "The page number jumps from 6 to 8, so at least 1 page is missing."),
         ([5, 6, 7], 1, "The first page number is 5, so at least 2 pages are missing."),
         ([3, 4, 5, 6, None, 4, 5], 6, "The page numbers start again at 4, so at least 2 pages are missing."),
     ],
@@ -64,7 +66,47 @@ def test_a_whole_book_passes(rules: Rules, numbers: list[int | None]) -> None:
 def test_a_jump_in_the_numbers_is_a_missing_page(
     rules: Rules, numbers: list[int | None], place: int, reason: str
 ) -> None:
-    assert rules(book(*numbers)) == (Finding(place, Fault.MISSING, reason),)
+    (one,) = rules(book(*numbers))
+    assert (one.place, one.fault, one.reason) == (place, Fault.MISSING, reason)
+
+
+@both
+def test_a_gap_beside_unread_pages_names_the_whole_stretch(rules: Rules) -> None:
+    (one,) = rules(book(3, 4, None, None, 8, 9))
+    assert (list(one.places), one.where) == ([3, 4, 5], "places 3 to 5")
+    (one,) = rules(book(3, 4, 6, 7))
+    assert (list(one.places), one.where) == ([3], "place 3")
+
+
+@pytest.mark.parametrize(
+    ("numbers", "places", "seen"),
+    [
+        ([3, 4, 6, 5, 7, 8], [3, 4], "6, 5"),
+        ([3, 4, 8, 7, 6, 5, 9], [3, 4, 5, 6], "8, 7, 6, 5"),
+        ([3, 4, 7, 5, 6, 8], [3, 4, 5], "7, 5, 6"),
+        ([3, 4, None, 7, 6, 8], [4, 5], "7, 6"),
+        ([4, 3, 5, 6], [1, 2], "4, 3"),
+        ([3, 4, 5, 7, 6], [4, 5], "7, 6"),
+    ],
+)
+def test_neighbours_in_the_wrong_order_are_one_finding(
+    numbers: list[int | None], places: list[int], seen: str
+) -> None:
+    (one,) = check(book(*numbers))
+    assert (list(one.places), one.fault) == (places, Fault.SWAPPED)
+    assert one.reason == f"The printed page numbers follow each other as {seen}."
+
+
+@pytest.mark.parametrize(
+    "numbers",
+    [
+        pytest.param([3, 4, 5, 4, 7, 8], id="6 read as 4"),
+        pytest.param([3, 4, 9, 8, 7, 8], id="two misread numbers that do not belong there"),
+        pytest.param([3, 4, 6, None, 5, 7, 8], id="a page without a number between them"),
+    ],
+)
+def test_numbers_that_do_not_belong_there_are_no_wrong_order(numbers: list[int | None]) -> None:
+    assert Fault.SWAPPED not in {fault for _, fault in found(check(book(*numbers)))}
 
 
 @both
@@ -76,8 +118,7 @@ def test_an_unread_page_is_not_both_a_graph_sheet_and_the_excuse_for_a_misread(r
 @pytest.mark.parametrize(
     ("numbers", "steps"),
     [
-        pytest.param([2, 4, 5, 6], [(1, 2)], id="the second page is lost"),
-        pytest.param([3, 4, 5, 6, 8], [(4, 5)], id="the page before the last is lost"),
+        pytest.param([3, 4, 5, 6, 9], [(4, 5)], id="two pages before the last are lost, or it is misread"),
         pytest.param([3, 4, None, 9, 10], [(2, 4)], id="graph sheet"),
         pytest.param([3, 32, 5, 32, 7], [], id="misread numbers"),
         pytest.param([3, 4, None, None, 5], [], id="map sheets"),
@@ -132,10 +173,38 @@ def test_any_reading_gives_ordered_findings_with_one_per_place(
 
 @given(st.integers(1, 3), st.integers(8, 40), st.data())
 def test_a_removed_page_is_found_once(first: int, pages: int, data: st.DataObject) -> None:
-    gone = data.draw(st.integers(3, pages - 3))
+    gone = data.draw(st.integers(1, pages - 2))
     numbers = [first + index for index in range(pages) if index != gone]
     for rules in (check, check_numbers):
         assert found(rules(book(*numbers))) == [(gone + 1, Fault.MISSING)]
+
+
+def test_a_map_or_graph_sheet_is_not_unreadable() -> None:
+    assert not check(book(3, 4, None, 5, p3={"readable": False, "no_answer": True}))
+    assert not check(book(3, 4, 5, 6, p3={"readable": False, "no_answer": True, "strangeness": 5.0}))
+    assert found(check(book(3, 4, None, 5, p3={"readable": False}))) == [(3, Fault.UNREADABLE)]
+
+
+@pytest.mark.parametrize(
+    ("numbers", "place", "number"),
+    [([3, 4, None, 6], 3, 5), ([None, 4, 5], 1, 3), ([3, 4, None], 3, 5), ([3, None, None, 6], 3, 5)],
+)
+def test_a_page_with_the_right_number_after_a_half_turn_is_upside_down(
+    numbers: list[int | None], place: int, number: int
+) -> None:
+    (one,) = check(book(*numbers, **{f"p{place}": {"number_from_below": number}}))
+    assert (one.place, one.fault) == (place, Fault.UNREADABLE)
+    assert one.reason == f"This page is upside down. After a half turn its page number is {number}."
+
+
+@pytest.mark.parametrize(
+    ("numbers", "number"),
+    [([3, 4, None, 6], 11), ([3, 4, None, 6], 4), ([3, 4, None, None], 9), ([None, None, None], 5)],
+)
+def test_another_number_after_a_half_turn_is_from_something_else(
+    numbers: list[int | None], number: int
+) -> None:
+    assert not check(book(*numbers, p3={"number_from_below": number}))
 
 
 def test_a_page_in_another_hand_is_from_another_book() -> None:
