@@ -3,13 +3,13 @@ from dataclasses import replace
 
 import pytest
 
-from pagereader.application.book_check import questions
+from pagereader.application.book_check import questions, shown
 from pagereader.application.new_book import check_new, draw_book, outcome, scanned, to_ask
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import CheckedScan, Fault, Finding, Reading, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Picture, Region, picture_key
-from pagereader.domain.questions import NUMBER, READABLE
+from pagereader.domain.questions import KIND, NUMBER, READABLE
 
 NUMBERED = Reading(1, number=3, readable=True)
 
@@ -31,7 +31,7 @@ class Suspicious:
 
     def ask(self, picture: str, question: Question) -> Answer:
         self.asked.append((picture, question))
-        text = {NUMBER: "90", READABLE: "No"}[question]
+        text = {NUMBER: "90", READABLE: "No", KIND: "writing"}[question]
         return Answer(text, (Token(text, 0.9),), seconds=1, stopped=True)
 
 
@@ -43,8 +43,9 @@ def test_a_book_with_something_on_every_page_is_asked_the_questions_of_the_evalu
     kept: list[Picture] = []
     scan = scanned("scan", 3)
     pins = draw_book(scan, drawn, kept.append)
-    assert to_ask(scan, pins) == questions([scan], pins)
-    assert {picture for picture, _ in to_ask(scan, pins)} == {picture.sha256 for picture in kept}
+    first, _ = to_ask(scan, pins)
+    assert first(Suspicious()) == questions([scan], pins)
+    assert {picture.sha256 for picture in kept} == {picture_key(view.regions) for view in shown([scan])}
 
 
 def test_nothing_is_asked_about_empty_paper_and_it_is_no_proof() -> None:
@@ -56,9 +57,10 @@ def test_nothing_is_asked_about_empty_paper_and_it_is_no_proof() -> None:
     kept: list[Picture] = []
     scan, reader = scanned("scan", 4), Suspicious()
     pins = draw_book(scan, draw, kept.append)
-    assert len(to_ask(scan, pins)) == len(kept) == 2 * 2
+    wanted = [each for questions in to_ask(scan, pins) for each in questions(Suspicious())]
+    assert (len(wanted), len(kept)) == (2 * 3, 2 * 3)
     checked = check_new(scan, pins, reader)
-    assert set(reader.asked) == set(to_ask(scan, pins))
+    assert set(reader.asked) == set(wanted)
     nothing = Reading(3, number=None, readable=None)
     assert checked.readings[2:] == (nothing, replace(nothing, place=4))
     assert {finding.place for finding in checked.findings} == {1, 2}
@@ -89,7 +91,7 @@ def test_every_page_that_cannot_be_drawn_is_named() -> None:
             raise CannotContinue(f"page {regions[0].page} is damaged")
         return drawn(regions)
 
-    with pytest.raises(CannotContinue, match=r"(?s)2 of 4 failed.*page 1 is damaged.*page 2 is damaged"):
+    with pytest.raises(CannotContinue, match=r"(?s)2 of 6 failed.*page 1 is damaged.*page 2 is damaged"):
         draw_book(scanned("scan", 2), draw, lambda _: None)
 
 

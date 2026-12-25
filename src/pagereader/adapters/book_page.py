@@ -106,10 +106,14 @@ def _beside(place: int, count: int) -> tuple[int, ...]:
 
 def _answers(reading: Reading) -> list[tuple[str, str]]:
     readable = {True: "Yes", False: "No", None: "Could not tell"}[reading.readable]
+    if reading.no_answer:
+        readable = "No answer is written on it"
     answers = [
         ("Printed number", "None seen" if reading.number is None else str(reading.number)),
         ("Sharp and the right way up", readable),
     ]
+    if reading.number_from_below is not None:
+        answers.append(("Printed number after a half turn", str(reading.number_from_below)))
     if reading.strangeness is not None:
         answers.append(("Handwriting differs", f"{reading.strangeness:.1f} times the usual"))
     return [*answers, ("Looks the same as", f"Place {reading.repeats}")] if reading.repeats else answers

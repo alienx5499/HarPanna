@@ -19,7 +19,7 @@ from pagereader.cli import main
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import Fault, Known, Scan, Sheet
 from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Damage, Pin, picture_key
-from pagereader.domain.questions import NUMBER, READABLE
+from pagereader.domain.questions import KIND, NUMBER, READABLE
 
 BOOK = tuple(Sheet("book", page) for page in range(1, 7))
 SCANS = [
@@ -47,6 +47,8 @@ class Truthful:
         text = "Yes"
         if question == NUMBER:
             text = str(pages[0] + 2)
+        elif question == KIND:
+            text = "writing"
         elif question == READABLE and Damage.TURNED in picture:
             text = "No"
         return Answer(text, (Token(text, 0.9),), seconds=1, stopped=True)
@@ -190,6 +192,16 @@ def test_a_stopped_live_run_continues_where_it_was(
     assert output.out == told.out
 
 
+def test_a_doubt_is_asked_about_in_the_same_run(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    turned = (*BOOK[:3], replace(BOOK[3], damage=Damage.TURNED), *BOOK[4:])
+    prepare_set(folder / "books", [SCANS[0], Scan("turned", "maths", turned, (Known(Fault.UNREADABLE, 4),))])
+    model = Truthful()
+    live_model(monkeypatch, model)
+    assert main(["check", "books", "--live", "--reader", "patram-4bit"]) == 0
+    assert [question for _, question in model.asked[NEEDED:]] == [NUMBER, READABLE, KIND]
+    assert main(["check", "books"]) == 0
+
+
 def test_a_live_run_without_the_pictures_does_not_start(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["check", "books", "--live", "--reader", "patram-4bit"]) == 1
     assert f"{NEEDED} pictures are not on this machine. Run `fetch`" in capsys.readouterr().err
@@ -202,7 +214,8 @@ def test_fetch_draws_every_view_of_the_scans(folder: Path, documents: Path) -> N
     save_scans(folder / "books", [Scan("book", "maths", (Sheet("book", 1),))])
     save_pins(folder / "books", {})
     assert main(["fetch", "books"]) == 0
-    assert list(load_pins(folder / "books")) == ["book/1 0-0.26", "book/1 0-1"]
+    assert list(load_pins(folder / "books")) == ["book/1 0-0.26", "book/1 0-1", "book/1 0-0.26 from below"]
+    # Nothing is written at the lower edge of this page.
     assert len(list((folder / "local" / "pictures").iterdir())) == 2
 
 
@@ -215,7 +228,7 @@ def test_fetch_takes_an_empty_page_of_a_book_as_it_is(folder: Path, documents: P
     save_pins(folder / "books", {})
     assert main(["fetch", "books"]) == 0
     pins = load_pins(folder / "books")
-    assert len(pins) == 2
+    assert len(pins) == 3
     assert all(pin.empty for pin in pins.values())
 
 

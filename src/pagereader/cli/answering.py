@@ -2,7 +2,7 @@
 
 import sys
 from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from datetime import timedelta
 from functools import partial
 from pathlib import Path
@@ -11,9 +11,8 @@ from ..adapters.answers import AnswerFile, Recorded, Recording, open_to_record
 from ..adapters.models import MODELS, open_model
 from ..adapters.page_streams import PageShape
 from ..adapters.tesseract import PageNumberOcr, check_version
-from ..application.book_check import ask_all
+from ..application.book_check import Asked, Round, ask_all
 from ..application.readers import Reader
-from ..domain.answers import Question
 from ..domain.errors import CannotContinue
 from .local import LOCAL, PICTURES
 
@@ -36,30 +35,37 @@ def recorded_readers(folder: Path) -> list[str]:
     return names
 
 
-def complete(name: str, wanted: Sequence[tuple[str, Question]], folder: Path, live: bool) -> Recorded:
-    """A recording with every wanted answer. When live, the missing ones are asked now."""
+def complete(name: str, rounds: Sequence[Round], folder: Path, live: bool) -> Recorded:
+    """A recording with every answer the rounds want. When live, the missing ones are asked now."""
     place = folder / "answers" / f"{name}.jsonl"
     file = open_to_record(place) if live else AnswerFile(place)
     recorded = Recorded(IDENTITIES[name], file)
-    missing = recorded.missing(wanted)
-    if missing and not live:
-        raise CannotContinue(
-            f"{len(missing)} of {len(wanted)} answers by {name} are missing from {place}. "
-            f"Add `--live --reader {name}` to record them. It asks only what is missing."
-        )
-    if live:
-        say(f"{len(wanted) - len(missing)} of {len(wanted)} answers by {name} are recorded in {place}.")
-        if not missing:
+    with ExitStack() as opened:
+        reader: Reader | None = None
+        for wanted in (questions(recorded) for questions in rounds):
+            missing = recorded.missing(wanted)
+            if missing and not live:
+                raise CannotContinue(
+                    f"{len(missing)} of {len(wanted)} answers by {name} are missing from {place}. "
+                    f"Add `--live --reader {name}` to record them. It asks only what is missing."
+                )
+            if live and wanted:
+                done = f"{len(wanted) - len(missing)} of {len(wanted)} answers"
+                say(f"{done} by {name} are recorded in {place}.")
+            if missing:
+                _all_drawn(missing)
+                reader = reader or opened.enter_context(_live(name))
+                ask_all(missing, Recording(reader, file), partial(_tell, of=len(missing)))
+        if live and not reader:
             say("Nothing is left to ask. Move that file away to ask everything again.")
-            return recorded
-        absent = {picture for picture, _ in missing if picture not in PICTURES}
-        if absent:
-            raise CannotContinue(
-                f"{len(absent)} pictures are not on this machine. Run `fetch` on this set first."
-            )
-        with _live(name) as reader:
-            ask_all(missing, Recording(reader, file), partial(_tell, of=len(missing)))
     return recorded
+
+
+def _all_drawn(wanted: Asked) -> None:
+    if absent := {picture for picture, _ in wanted if picture not in PICTURES}:
+        raise CannotContinue(
+            f"{len(absent)} pictures are not on this machine. Run `fetch` on this set first."
+        )
 
 
 @contextmanager

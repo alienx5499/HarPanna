@@ -15,7 +15,7 @@ from pagereader.cli import main
 from pagereader.domain.answers import Answer, Token
 from pagereader.domain.books import Fault, Known, Scan, Sheet
 from pagereader.domain.pages import Damage, Pin
-from pagereader.domain.questions import NUMBER, READABLE
+from pagereader.domain.questions import KIND, NUMBER, READABLE
 
 BOOK = tuple(Sheet("book", page) for page in range(1, 6))
 BLURRED = (*BOOK[:2], Sheet("book", 3, Damage.BLURRED), *BOOK[3:])
@@ -36,7 +36,8 @@ def test_each_way_of_checking_has_its_own_column(
     save_scans(Path("books"), SCANS)
     save_pins(Path("books"), pins)
     file = AnswerFile(Path("books", "answers", "patram-4bit.jsonl"))
-    for picture, question in questions(SCANS, pins):
+    blurred = [(pin.sha256, KIND) for key, pin in pins.items() if key.endswith("0-1 blurred")]
+    for picture, question in [*questions(SCANS, pins), *blurred]:
         text = "No" if question == READABLE and "blurred" in picture else "Yes"
         if question == NUMBER:
             text = str(int(picture.removeprefix("book_")[0]) + 2)

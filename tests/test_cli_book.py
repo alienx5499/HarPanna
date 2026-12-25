@@ -18,7 +18,7 @@ from pagereader.application.new_book import scanned
 from pagereader.cli import main
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.pages import Region
-from pagereader.domain.questions import NUMBER, READABLE
+from pagereader.domain.questions import KIND, NUMBER, READABLE
 
 HALF = 0.4
 """Writing down to this share of a page leaves its lower half empty."""
@@ -45,7 +45,7 @@ class Truthful:
             raise KeyboardInterrupt
         self.asked.append((picture, question))
         number = self.printed[self.shows[picture][0].page - 1]
-        text = {NUMBER: str(number or "none"), READABLE: "Yes"}[question]
+        text = {NUMBER: str(number or "none"), READABLE: "Yes", KIND: "writing"}[question]
         return Answer(text, (Token(text, 0.9),), seconds=1, stopped=True)
 
 

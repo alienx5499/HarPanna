@@ -1,11 +1,12 @@
-"""The two things asked about each page of a scan: what the reader sees, the question, and what it means."""
+"""What is asked about each page of a scan: what the reader sees, the question, and what the answer means."""
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import NamedTuple
 
 from .answers import Answer, Question
 from .books import Scan, Sheet
+from .handwriting import Hand, is_written
 from .pages import Region
 
 NUMBER = Question(
@@ -18,8 +19,12 @@ READABLE = Question(
     "teacher can read the handwriting? Answer yes or no.",
     limit=3,
 )
+KIND = Question(
+    "What is on this scanned page? Answer with one word: map, graph, writing or empty.",
+    limit=4,
+)
 
-LEAST_SURE = 0.5
+LEAST_SURE = 0.6
 """A yes or no less likely than this means "could not tell". Set while building, on pages already seen."""
 
 
@@ -32,10 +37,18 @@ class View:
 
 
 class PlaceViews(NamedTuple):
-    """Everything that is asked about one place in a scan."""
+    """Everything that can be asked about one place in a scan. The last two only when in doubt."""
 
     number: View
     readable: View
+    kind: View
+    number_from_below: View
+
+
+def in_doubt(place: PlaceViews, number: int | None, readable: bool | None) -> list[View]:
+    """What to ask next. A map or a graph sheet may be called unreadable, and an upside-down page readable."""
+    kind = [place.kind] if readable is False else []
+    return [*kind, place.number_from_below] if number is None else kind
 
 
 def views(scan: Scan) -> list[PlaceViews]:
@@ -44,6 +57,8 @@ def views(scan: Scan) -> list[PlaceViews]:
         PlaceViews(
             number=View((_band(sheet, 0, 0.26),), NUMBER),
             readable=View((_band(sheet, 0, 1),), READABLE),
+            kind=View((_band(sheet, 0, 1),), KIND),
+            number_from_below=View((replace(_band(sheet, 0, 0.26), from_below=True),), NUMBER),
         )
         for sheet in scan.sheets
     ]
@@ -53,6 +68,15 @@ def page_number(answer: Answer) -> int | None:
     """An answer book has fewer than 100 pages, so a longer number was read from something else."""
     found = re.fullmatch(r"([1-9][0-9]?)\.?", answer.text.strip())
     return int(found[1]) if found else None
+
+
+def has_no_answer(kind: Answer, hand: Hand | None) -> bool:
+    """A map, a graph sheet, or a page with a few marks. It is not unreadable: nobody wrote an answer on it.
+
+    A blurred page is called empty too, but it has no clear ink.
+    """
+    word = kind.text.strip(" .\n").casefold()
+    return word in ("map", "graph") or (word == "empty" and is_written(hand))
 
 
 def yes_or_no(answer: Answer) -> bool | None:

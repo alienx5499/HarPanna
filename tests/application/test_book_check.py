@@ -6,13 +6,13 @@ import pytest
 
 from pagereader.adapters.case_files import load_pins
 from pagereader.adapters.scan_files import load_scans
-from pagereader.application.book_check import NEARLY_THE_SAME, ask_all, questions, read_scan
+from pagereader.application.book_check import NEARLY_THE_SAME, ask_all, questions, read_scan, rounds
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import Reading, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.handwriting import NOTHING, TRAITS, Hand
 from pagereader.domain.pages import LOOK_WIDTH, Damage, Pin, likeness
-from pagereader.domain.questions import NUMBER, READABLE
+from pagereader.domain.questions import KIND, NUMBER, READABLE
 
 RECORDED = Path(__file__).parents[2] / "data" / "books-2018"
 type PinsOf = Callable[..., dict[str, Pin]]
@@ -28,11 +28,12 @@ class Scripted:
 
     def __init__(self, **said: tuple[str, float]) -> None:
         self.said = said
-        self.usual = {NUMBER: "5", READABLE: "Yes"}
-        self.names = {NUMBER: "number", READABLE: "readable"}
+        self.usual = {NUMBER: "5", READABLE: "Yes", KIND: "writing"}
+        self.names = {NUMBER: "number", READABLE: "readable", KIND: "kind"}
 
     def ask(self, picture: str, question: Question) -> Answer:
-        text, sure = self.said.get(self.names[question], (self.usual[question], 0.9))
+        name = "below" if picture.endswith("from below") else self.names[question]
+        text, sure = self.said.get(name, (self.usual[question], 0.9))
         return Answer(text, (Token(text, sure),), seconds=1, stopped=True)
 
 
@@ -48,7 +49,35 @@ def test_an_unsure_answer_is_no_proof(word: str, pins_of: PinsOf) -> None:
 
 
 def test_a_clear_no_makes_a_page_unreadable(pins_of: PinsOf) -> None:
-    assert not read_scan(SCAN, pins_of(SCAN), Scripted(readable=("No", 0.6)))[0].readable
+    assert not read_scan(SCAN, pins_of(SCAN), Scripted(readable=("No", 0.7)))[0].readable
+
+
+def test_a_map_that_is_called_unreadable_has_no_answer_on_it(pins_of: PinsOf) -> None:
+    said = read_scan(SCAN, pins_of(SCAN), Scripted(readable=("No", 0.9), kind=("map", 0.9)))[0]
+    assert (said.readable, said.no_answer) == (False, True)
+
+
+def test_a_page_without_a_number_is_looked_at_from_below(pins_of: PinsOf) -> None:
+    said = read_scan(SCAN, pins_of(SCAN), Scripted(number=("none", 0.9), below=("7", 0.9)))[0]
+    assert (said.number, said.number_from_below) == (None, 7)
+    assert read_scan(SCAN, pins_of(SCAN), Scripted(below=("7", 0.9)))[0].number_from_below is None
+
+
+def test_the_second_round_asks_only_where_the_first_leaves_a_doubt(pins_of: PinsOf) -> None:
+    pins = pins_of(SCAN)
+    first, second = rounds([SCAN, SCAN], pins)
+    assert first(Scripted()) == questions([SCAN], pins)
+    assert second(Scripted()) == []
+    unread = second(Scripted(number=("none", 0.9)))
+    assert unread == [(f"book_{page} 0-0.26 from below", NUMBER) for page in (1, 2, 3)]
+    assert second(Scripted(readable=("No", 0.9))) == [(f"book_{page} 0-1", KIND) for page in (1, 2, 3)]
+
+
+def test_no_second_question_is_asked_about_an_unused_page(pins_of: PinsOf) -> None:
+    pins = pins_of(SCAN)
+    pins["book/3 0-1"] = replace(pins["book/3 0-1"], look="", hand=NOTHING)
+    _, second = rounds([SCAN], pins)
+    assert len(second(Scripted(number=("none", 0.9)))) == 2
 
 
 def test_a_repeated_page_points_to_its_first_place(pins_of: PinsOf) -> None:

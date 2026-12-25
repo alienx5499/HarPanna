@@ -1,38 +1,73 @@
 """Reads a scanned book place by place: asks about each view and keeps what the answers mean."""
 
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from functools import cache
+from functools import cache, partial
 from time import monotonic
 
 from ..domain.answers import Answer, Question
 from ..domain.books import Reading, Scan
 from ..domain.handwriting import strangeness
 from ..domain.pages import Pin, likeness
-from ..domain.questions import View, page_number, views, yes_or_no
+from ..domain.questions import PlaceViews, View, has_no_answer, in_doubt, page_number, views, yes_or_no
 from .preparation import attempt_all, pinned
 from .readers import Reader
 
 NEARLY_THE_SAME = 0.92
-"""Different pages reach 0.908 at most. At 0.92, 2 of 454 mild rescans are missed, at 0.95 it was 49."""
+"""Different pages of the 60 building books reach 0.912 at most. At 0.92, 3 of 300 mild rescans are missed."""
+
+type Asked = list[tuple[str, Question]]
+"""Pictures by their hash, each with its question."""
+type Round = Callable[[Reader], Asked]
+"""What to ask, given a reader that has answered everything of the rounds before."""
 
 _likeness = cache(likeness)
 """The same two pages are compared again in every scan of their book."""
 
 
 def shown(scans: Iterable[Scan]) -> list[View]:
-    """Everything that is asked about. A page that is in many scans comes up many times."""
+    """Everything that can be asked about. A page that is in many scans comes up many times."""
     return [view for scan in scans for place in views(scan) for view in place]
 
 
-def questions(scans: Iterable[Scan], pins: Mapping[str, Pin]) -> list[tuple[str, Question]]:
-    """Each different picture with its question, once. Nothing is asked about empty paper."""
-    pictures = [(pinned(view.regions, pins), view.question) for view in shown(scans)]
+def questions(scans: Iterable[Scan], pins: Mapping[str, Pin]) -> Asked:
+    """What is asked about every page."""
+    return _once(
+        [view for scan in scans for each in views(scan) for view in (each.number, each.readable)], pins
+    )
+
+
+def rounds(scans: Sequence[Scan], pins: Mapping[str, Pin]) -> list[Round]:
+    """The questions about every page, then the ones that only some of the answers call for."""
+
+    def second(reader: Reader) -> Asked:
+        return _once(
+            [view for scan in scans for each in views(scan) for view in _doubts(each, pins, reader)], pins
+        )
+
+    return [lambda _: questions(scans, pins), second]
+
+
+def _once(asked: Iterable[View], pins: Mapping[str, Pin]) -> Asked:
+    """Each different picture with its question. Nothing is asked about empty paper."""
+    pictures = [(pinned(view.regions, pins), view.question) for view in asked]
     return list(dict.fromkeys((pin.sha256, question) for pin, question in pictures if not pin.empty))
 
 
-def ask_all(
-    wanted: Sequence[tuple[str, Question]], reader: Reader, tell: Callable[[int, float], None]
-) -> None:
+def _doubts(place: PlaceViews, pins: Mapping[str, Pin], reader: Reader) -> list[View]:
+    if pinned(place.readable.regions, pins).empty:
+        return []
+    number = _told(place.number, page_number, pins, reader)
+    return in_doubt(place, number, _told(place.readable, yes_or_no, pins, reader))
+
+
+def _told[T](
+    view: View, meaning: Callable[[Answer], T | None], pins: Mapping[str, Pin], reader: Reader
+) -> T | None:
+    pin = pinned(view.regions, pins)
+    return None if pin.empty else meaning(reader.ask(pin.sha256, view.question))
+
+
+def ask_all(wanted: Asked, reader: Reader, tell: Callable[[int, float], None]) -> None:
     """Ask everything, also after a failure. `tell` gets how many are done and the seconds still to go."""
     start = monotonic()
 
@@ -47,16 +82,13 @@ def ask_all(
 
 
 def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Reading, ...]:
-    """What the reader says about every place. An empty page is no copy of another empty page."""
-
-    def told[T](view: View, meaning: Callable[[Answer], T | None]) -> T | None:
-        pin = pinned(view.regions, pins)
-        return None if pin.empty else meaning(reader.ask(pin.sha256, view.question))
-
+    """What the reader says about every place."""
+    told = partial(_told, pins=pins, reader=reader)
     asked = views(scan)
     pages = [pinned(place.readable.regions, pins) for place in asked]
     looks = [page.look for page in pages]
     strange = strangeness([page.hand for page in pages])
+    doubts = [_doubts(place, pins, reader) for place in asked]
     return tuple(
         Reading(
             place=index + 1,
@@ -64,6 +96,15 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
             readable=told(place.readable, yes_or_no),
             repeats=_place_of_twin(looks[index], looks[:index]),
             strangeness=strange[index],
+            no_answer=(
+                place.kind in doubts[index]
+                and bool(told(place.kind, partial(has_no_answer, hand=pages[index].hand)))
+            ),
+            number_from_below=(
+                told(place.number_from_below, page_number)
+                if place.number_from_below in doubts[index]
+                else None
+            ),
         )
         for index, place in enumerate(asked)
     )

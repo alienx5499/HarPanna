@@ -3,13 +3,12 @@
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 
-from ..domain.answers import Question
 from ..domain.books import CheckedScan, Scan, Sheet
 from ..domain.checks import check
 from ..domain.errors import CannotContinue
 from ..domain.pages import Picture, Pin, Region
 from ..domain.questions import views
-from .book_check import questions, read_scan, shown
+from .book_check import Round, questions, read_scan, rounds, shown
 from .preparation import attempt_all, pinned, prepare_picture
 from .readers import Reader
 
@@ -25,18 +24,17 @@ def draw_book(
     """Draw and keep everything a reader is asked about. `draw` gives None where the paper is empty."""
     pins: dict[str, Pin] = {}
     prepare = partial(prepare_picture, pins=pins, kept=(), draw=draw, keep=keep, renew=False)
-    attempt_all([view.regions for view in shown([scan])], prepare)
+    attempt_all(list(dict.fromkeys(view.regions for view in shown([scan]))), prepare)
     return pins
 
 
-def to_ask(scan: Scan, pins: Mapping[str, Pin]) -> list[tuple[str, Question]]:
+def to_ask(scan: Scan, pins: Mapping[str, Pin]) -> list[Round]:
     """The questions of the evaluation."""
-    wanted = questions([scan], pins)
-    if not wanted:
+    if not questions([scan], pins):
         raise CannotContinue(
             f"There is nothing on any page of {scan.id}. Was the wrong side of the paper scanned?"
         )
-    return wanted
+    return rounds([scan], pins)
 
 
 def check_new(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> CheckedScan:

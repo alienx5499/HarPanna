@@ -13,7 +13,7 @@ from ..adapters.pictures import draw
 from ..adapters.result_table import as_text, tallies_as_text
 from ..adapters.results_page import results_page
 from ..adapters.scan_files import load_books, load_scans, save_scans
-from ..application.book_check import questions, read_scan, shown
+from ..application.book_check import read_scan, rounds, shown
 from ..application.evaluation import Outcome, Row, Tally, ask_each, measure, rows
 from ..application.preparation import attempt_all, pinned, prepare_picture
 from ..domain import checks
@@ -61,10 +61,9 @@ def plant_faults(options: argparse.Namespace) -> None:
 
 def check(options: argparse.Namespace) -> None:
     scans, pins = load_scans(options.set), load_pins(options.set)
-    wanted = questions(scans, pins)
     tallies: dict[tuple[str, str], Tally] = {}
     for name in _names(options):
-        reader = complete(name, wanted, options.set, options.live)
+        reader = complete(name, rounds(scans, pins), options.set, options.live)
         readings = [read_scan(scan, pins, reader) for scan in scans]
         for way, find in WAYS.items():
             pairs = zip(scans, readings, strict=True)
@@ -77,7 +76,7 @@ def show(options: argparse.Namespace) -> None:
     if scan is None:
         raise CannotContinue(f"{options.set / 'scans.jsonl'} has no scan {options.scan}.")
     pins, name = load_pins(options.set), _names(options)[0]
-    reader = complete(name, questions([scan], pins), options.set, live=False)
+    reader = complete(name, rounds([scan], pins), options.set, live=False)
     readings = read_scan(scan, pins, reader)
     checked = CheckedScan(scan, readings, checks.check(readings))
     write_screen(scan.id, book_page(scan.id, checked, DOCUMENTS, load_masks(options.set / "masks.json")))
@@ -100,7 +99,7 @@ def _results(options: argparse.Namespace) -> dict[str, list[Outcome]]:
     cases, pins = load_cases(options.set), load_pins(options.set)
     wanted = list(dict.fromkeys((pinned(case.regions, pins).sha256, case.question) for case in cases))
     return {
-        name: list(ask_each(cases, pins, complete(name, wanted, options.set, options.live)))
+        name: list(ask_each(cases, pins, complete(name, [lambda _: wanted], options.set, options.live)))
         for name in _names(options)
     }
 
