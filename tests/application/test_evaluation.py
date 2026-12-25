@@ -2,7 +2,7 @@ from dataclasses import replace
 
 import pytest
 
-from pagereader.application.evaluation import ask_each, measure, rows, speed
+from pagereader.application.evaluation import ask_each, case_rounds, measure, rows, speed
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import CheckedScan, Fault, Finding, Known, Scan, Sheet
 from pagereader.domain.cases import NOTHING, Case, Source, Verdict
@@ -32,6 +32,13 @@ def test_each_case_is_asked_and_judged() -> None:
     outcomes = list(ask_each(CASES, PINS, Always()))
     assert [o.verdict for o in outcomes] == [Verdict.RIGHT, Verdict.WRONG, Verdict.FALSE_ALARM]
     assert [o.picture for o in outcomes] == ["hash-m", "hash-m", "hash-h"]
+
+
+def test_cases_with_the_same_picture_and_question_are_asked_once() -> None:
+    question = Question("Which page?", 12)
+    assert [wanted(Always()) for wanted in case_rounds(CASES, PINS)] == [
+        [("hash-m", question), ("hash-h", question)]
+    ]
 
 
 def test_a_case_without_a_picture_stops_the_run() -> None:

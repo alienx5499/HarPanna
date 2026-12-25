@@ -32,11 +32,18 @@ class Spread:
 
 
 def book_page(
-    title: str, checked: CheckedScan, documents: Path, masks: Masks | None, notes: Sequence[str] = ()
+    title: str,
+    checked: CheckedScan,
+    documents: Path,
+    masks: Masks | None,
+    *,
+    published: bool,
+    notes: Sequence[str] = (),
 ) -> str:
     """One HTML file with everything inside. It holds page pictures, so it stays on this machine.
 
-    Without masks it is a new book. The screen then says that names are not covered.
+    Without masks nobody has looked for names, and the screen says that they are not covered.
+    `published` tells whether the documents are published ones, so that a fault can already be in the file.
     """
     sheets, readings = checked.scan.sheets, checked.readings
     if not sheets or [r.place for r in readings] != list(range(1, len(sheets) + 1)):
@@ -46,7 +53,7 @@ def book_page(
     return template("book_page.html").render(
         title=title,
         findings=[_spread(finding, readings) for finding in checked.findings],
-        published=masks is not None and checked.scan.as_published,
+        published=published and checked.scan.as_published,
         covered=masks is not None,
         notes=notes,
         jumps=[] if checked.findings else _jumps(readings),

@@ -7,7 +7,7 @@ from ..domain.cases import Case, Verdict, judge
 from ..domain.errors import CannotContinue
 from ..domain.pages import Pin
 from ..domain.scores import Score, Speed
-from .book_check import rounds
+from .book_check import Round, rounds
 from .preparation import pinned
 from .readers import Reader
 
@@ -55,6 +55,12 @@ class Tally:
         """All planted faults together."""
         scores = self.caught.values()
         return Score(sum(score.right for score in scores), sum(score.wrong for score in scores), 0)
+
+
+def case_rounds(cases: Iterable[Case], pins: Mapping[str, Pin]) -> list[Round]:
+    """Each different picture with its question, in one round: no answer here calls for another question."""
+    wanted = list(dict.fromkeys((pinned(case.regions, pins).sha256, case.question) for case in cases))
+    return [lambda _: wanted]
 
 
 def ask_each(cases: Iterable[Case], pins: Mapping[str, Pin], reader: Reader) -> Iterator[Outcome]:

@@ -13,19 +13,16 @@ from ..adapters.pictures import draw
 from ..adapters.result_table import as_text, speeds_as_text, tallies_as_text
 from ..adapters.results_page import results_page
 from ..adapters.scan_files import load_books, load_scans, save_scans
-from ..application.book_check import read_scan, rounds, shown
-from ..application.evaluation import Outcome, Row, Tally, ask_each, measure, rows, speed
-from ..application.preparation import attempt_all, pinned, prepare_picture
-from ..domain import checks
-from ..domain.books import CheckedScan
+from ..application.book_check import rounds, shown
+from ..application.checking import check_scan, compare_ways
+from ..application.evaluation import Outcome, Row, Tally, ask_each, case_rounds, rows
+from ..application.preparation import attempt_all, prepare_picture
 from ..domain.errors import CannotContinue
 from ..domain.pages import Region
 from ..domain.planting import plant
 from ..domain.scores import Speed
 from .answering import complete, recorded_readers
 from .local import DOCUMENTS, PICTURES, draw_unless_empty, write_screen
-
-WAYS = {"all signals": checks.check, "page numbers only": checks.check_numbers}
 
 
 def fetch(options: argparse.Namespace) -> None:
@@ -66,11 +63,8 @@ def check(options: argparse.Namespace) -> None:
     speeds: dict[str, Speed] = {}
     for name in _names(options):
         reader = complete(name, rounds(scans, pins), options.set, options.live)
-        readings = [read_scan(scan, pins, reader) for scan in scans]
-        speeds[name] = speed(scans, pins, reader)
-        for way, find in WAYS.items():
-            pairs = zip(scans, readings, strict=True)
-            tallies[name, way] = measure([CheckedScan(scan, read, find(read)) for scan, read in pairs])
+        speeds[name], found = compare_ways(scans, pins, reader)
+        tallies |= {(name, way): tally for way, tally in found.items()}
     print(tallies_as_text(tallies))
     print(f"\n{speeds_as_text(speeds, options.price_per_hour)}")
 
@@ -81,9 +75,9 @@ def show(options: argparse.Namespace) -> None:
         raise CannotContinue(f"{options.set / 'scans.jsonl'} has no scan {options.scan}.")
     pins, name = load_pins(options.set), _names(options)[0]
     reader = complete(name, rounds([scan], pins), options.set, live=False)
-    readings = read_scan(scan, pins, reader)
-    checked = CheckedScan(scan, readings, checks.check(readings))
-    write_screen(scan.id, book_page(scan.id, checked, DOCUMENTS, load_masks(options.set / "masks.json")))
+    checked = check_scan(scan, pins, reader)
+    masks = load_masks(options.set / "masks.json")
+    write_screen(scan.id, book_page(scan.id, checked, DOCUMENTS, masks, published=True))
 
 
 def evaluate(options: argparse.Namespace) -> None:
@@ -101,9 +95,9 @@ def report(options: argparse.Namespace) -> None:
 
 def _results(options: argparse.Namespace) -> dict[str, list[Outcome]]:
     cases, pins = load_cases(options.set), load_pins(options.set)
-    wanted = list(dict.fromkeys((pinned(case.regions, pins).sha256, case.question) for case in cases))
+    wanted = case_rounds(cases, pins)
     return {
-        name: list(ask_each(cases, pins, complete(name, [lambda _: wanted], options.set, options.live)))
+        name: list(ask_each(cases, pins, complete(name, wanted, options.set, options.live)))
         for name in _names(options)
     }
 

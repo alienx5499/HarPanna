@@ -1,16 +1,14 @@
-"""Checks one new book from the scanner with the questions, the reading and the rules of the evaluation."""
+"""What only a new book from the scanner needs before and after it is checked like one of the evaluation."""
 
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 
 from ..domain.books import CheckedScan, Scan, Sheet
-from ..domain.checks import check
 from ..domain.errors import CannotContinue
 from ..domain.pages import Picture, Pin, Region
 from ..domain.questions import views
-from .book_check import Round, questions, read_scan, rounds, shown
+from .book_check import Round, questions, rounds, shown
 from .preparation import attempt_all, pinned, prepare_picture
-from .readers import Reader
 
 
 def scanned(name: str, pages: int) -> Scan:
@@ -35,11 +33,6 @@ def to_ask(scan: Scan, pins: Mapping[str, Pin]) -> list[Round]:
             f"There is nothing on any page of {scan.id}. Was the wrong side of the paper scanned?"
         )
     return rounds([scan], pins)
-
-
-def check_new(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> CheckedScan:
-    readings = read_scan(scan, pins, reader)
-    return CheckedScan(scan, readings, check(readings))
 
 
 def outcome(checked: CheckedScan, pins: Mapping[str, Pin]) -> str:

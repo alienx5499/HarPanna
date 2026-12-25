@@ -4,7 +4,8 @@ from dataclasses import replace
 import pytest
 
 from pagereader.application.book_check import questions, shown
-from pagereader.application.new_book import check_new, draw_book, outcome, scanned, to_ask
+from pagereader.application.checking import check_scan
+from pagereader.application.new_book import draw_book, outcome, scanned, to_ask
 from pagereader.domain.books import CheckedScan, Fault, Finding, Reading, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Picture, Region, picture_key
@@ -48,7 +49,7 @@ def test_nothing_is_asked_about_empty_paper_and_it_is_no_proof() -> None:
     pins = draw_book(scan, draw, kept.append)
     wanted = [each for questions in to_ask(scan, pins) for each in questions(suspicious())]
     assert (len(wanted), len(kept)) == (2 * 3, 2 * 3)
-    checked = check_new(scan, pins, reader)
+    checked = check_scan(scan, pins, reader)
     assert set(reader.asked) == set(wanted)
     nothing = Reading(3, number=None, readable=None)
     assert checked.readings[2:] == (nothing, replace(nothing, place=4))
@@ -64,7 +65,7 @@ def test_a_page_that_is_there_twice_is_still_found_beside_empty_ones() -> None:
         return Picture(picture_key(regions), b"", first.look)
 
     scan = scanned("scan", 3)
-    checked = check_new(scan, draw_book(scan, draw, lambda _: None), suspicious())
+    checked = check_scan(scan, draw_book(scan, draw, lambda _: None), suspicious())
     assert [reading.repeats for reading in checked.readings] == [None, None, 2]
 
 

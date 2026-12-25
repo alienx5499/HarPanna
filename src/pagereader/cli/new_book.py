@@ -5,7 +5,8 @@ from functools import partial
 
 from ..adapters.book_file import take_in
 from ..adapters.book_page import book_page
-from ..application.new_book import check_new, draw_book, notes, outcome, scanned, to_ask
+from ..application.checking import check_scan
+from ..application.new_book import draw_book, notes, outcome, scanned, to_ask
 from ..domain.errors import CannotContinue
 from .answering import complete, say
 from .local import LOCAL, PICTURES, draw_unless_empty, write_screen
@@ -21,7 +22,7 @@ def check_book(options: argparse.Namespace) -> None:
         reader = complete(options.reader, to_ask(scan, pins), folder, live=True)
     except KeyboardInterrupt:
         raise CannotContinue("Stopped. Run the same command again to go on from here.") from None
-    checked = check_new(scan, pins, reader)
-    screen = book_page(scan.id, checked, folder, masks=None, notes=notes(checked, pins))
+    checked = check_scan(scan, pins, reader)
+    screen = book_page(scan.id, checked, folder, masks=None, published=False, notes=notes(checked, pins))
     print(outcome(checked, pins))
     write_screen(folder.name, screen)

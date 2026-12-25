@@ -19,7 +19,9 @@ def html(documents: Path, *readings: Reading, findings: tuple[Finding, ...] = ()
     """A page of a scan that is not the published file, because every sheet is page 1."""
     placed = tuple(replace(reading, place=place) for place, reading in enumerate(readings, start=1))
     scan = Scan("maths-1", "maths", tuple(Sheet("book", 1) for _ in placed))
-    return book_page("Maths <10>", CheckedScan(scan, placed, findings), documents, {"book": {}})
+    return book_page(
+        "Maths <10>", CheckedScan(scan, placed, findings), documents, {"book": {}}, published=True
+    )
 
 
 def test_a_good_book_can_go_to_a_marker(documents: Path) -> None:
@@ -94,12 +96,12 @@ def test_the_screen_is_light_only_and_no_picture_can_be_dragged(documents: Path)
 def test_a_reading_for_every_page_is_needed(documents: Path) -> None:
     scan = Scan("maths-1", "maths", (Sheet("book", 1), Sheet("book", 1)))
     with pytest.raises(CannotContinue, match="one reading for each of its 2 pages"):
-        book_page("Maths", CheckedScan(scan, (GOOD,), ()), documents, {"book": {}})
+        book_page("Maths", CheckedScan(scan, (GOOD,), ()), documents, {"book": {}}, published=True)
 
 
 def test_the_picture_inside_the_page_is_the_covered_one(documents: Path) -> None:
     checked = CheckedScan(Scan("maths-1", "maths", (Sheet("book", 1),)), (GOOD,), ())
-    page = book_page("Maths", checked, documents, {"book": {1: [(0, 0, 1, 0.2)]}})
+    page = book_page("Maths", checked, documents, {"book": {1: [(0, 0, 1, 0.2)]}}, published=True)
     pictures = re.findall(r"base64,([^\"]+)", page)
     assert len(pictures) == 1
     darkest = Image.open(BytesIO(b64decode(pictures[0]))).convert("L").getextrema()[0]
@@ -136,22 +138,25 @@ def test_a_fault_is_said_to_be_in_the_published_file_only_when_that_file_is_unch
     readings = tuple(replace(GOOD, place=place) for place in range(1, len(sheets) + 1))
     findings = (Finding(1, Fault.UNREADABLE, "Look."),) if found else ()
     checked = CheckedScan(Scan("book", "maths", sheets), readings, findings)
-    page = book_page("Maths", checked, documents, {"book": {}, "other": {}})
+    page = book_page("Maths", checked, documents, {"book": {}, "other": {}}, published=True)
     assert ("Any fault here is in that file" in page) is said
 
 
-@pytest.mark.parametrize("new", [False, True])
-def test_a_new_book_is_not_said_to_be_published_or_covered(documents: Path, new: bool) -> None:
+@pytest.mark.parametrize("covered", [False, True])
+@pytest.mark.parametrize("published", [False, True])
+def test_a_book_is_said_to_be_published_or_covered_only_when_it_is(
+    documents: Path, published: bool, covered: bool
+) -> None:
     finding = Finding(1, Fault.UNREADABLE, "Look.")
     checked = CheckedScan(Scan("book", "maths", (Sheet("book", 1),)), (GOOD,), (finding,))
-    page = book_page("Maths", checked, documents, None if new else {"book": {}})
-    assert ("This is the published PDF, unchanged." in page) is not new
-    assert ("Grey boxes cover names, roll numbers and signatures." in page) is not new
-    assert ("Names and roll numbers are not covered. Keep this file on this computer." in page) is new
+    page = book_page("Maths", checked, documents, {"book": {}} if covered else None, published=published)
+    assert ("This is the published PDF, unchanged." in page) is published
+    assert ("Grey boxes cover names, roll numbers and signatures." in page) is covered
+    assert ("Names and roll numbers are not covered. Keep this file on this computer." in page) is not covered
 
 
 def test_what_the_clerk_must_know_is_on_the_screen_too(documents: Path) -> None:
     checked = CheckedScan(Scan("new", "new", (Sheet("book", 1),)), (replace(GOOD, readable=None),), ())
-    page = book_page("New", checked, documents, None, notes=["No page number was read."])
+    page = book_page("New", checked, documents, None, published=False, notes=["No page number was read."])
     assert "No page number was read." in page
     assert re.search(r"Sharp and the right way up\s*(?:<[^>]+>\s*)+Could not tell", page)
