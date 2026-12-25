@@ -53,7 +53,7 @@ def notes(checked: CheckedScan, pins: Mapping[str, Pin]) -> list[str]:
     """What the check could not look at, so that nobody trusts it with more than it saw."""
     said = []
     if empty := _empty_places(checked.scan, pins):
-        said.append(f"Nothing is written at place {', '.join(map(str, empty))}.")
+        said.append(f"Little or nothing is written at place {', '.join(map(str, empty))}.")
     if all(reading.number is None for reading in checked.readings):
         said.append("No page number was read, so a missing page or one from another book would not be found.")
     return said

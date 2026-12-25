@@ -73,7 +73,7 @@ class Pin:
 
     @property
     def empty(self) -> bool:
-        """Nothing is written on the page."""
+        """Little or nothing is written on the page."""
         return self.hand is not None and self.hand.empty
 
 

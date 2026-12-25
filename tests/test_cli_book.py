@@ -160,7 +160,7 @@ def test_empty_paper_does_not_hold_a_book(
     reader = model(monkeypatch, Truthful(file, [3, 4, 5, None, None]))
     assert main(["check-book", str(file)]) == 0
     line, screen = capsys.readouterr().out.splitlines()
-    assert line == "This book can go to a marker. Nothing is written at place 4, 5."
+    assert line == "This book can go to a marker. Little or nothing is written at place 4, 5."
     assert len(reader.asked) == 3 * 2
     html = Path(screen).read_text()
     assert html.count("data:image/webp;base64,") == 5

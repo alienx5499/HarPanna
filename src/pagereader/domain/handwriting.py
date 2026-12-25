@@ -14,7 +14,9 @@ TRAITS = 40
 FEWEST = 5
 """With fewer written pages nobody can say what is usual for the book."""
 LITTLE_INK = 4_000
-"""Fewer places on the edge than this are no handwriting. The written page with the least of it has 17,211."""
+"""Fewer places on the edge than this are no handwriting. One full line of writing has about 7,000."""
+CLEAR_INK = 6_000
+"""A blurred page has less: at most 4,977 on 79 pages that were blurred to find this out."""
 
 
 @dataclass(frozen=True)
@@ -38,7 +40,7 @@ def strangeness(hands: Sequence[Hand | None]) -> list[float | None]:
 
     None for a page without handwriting, and for all pages when there is nothing to compare them with.
     """
-    written = [hand for hand in hands if is_written(hand)]
+    written = [hand for hand in hands if _is_written(hand)]
     if len(written) < FEWEST:
         return [None] * len(hands)
     traits = [_traits(hand.traits) for hand in written]
@@ -55,10 +57,10 @@ def strangeness(hands: Sequence[Hand | None]) -> list[float | None]:
     if not usual:
         return [None] * len(hands)
     told = iter(distances)
-    return [next(told) / usual if is_written(hand) else None for hand in hands]
+    return [next(told) / usual if _is_written(hand) else None for hand in hands]
 
 
-def is_written(hand: Hand | None) -> TypeIs[Hand]:
+def _is_written(hand: Hand | None) -> TypeIs[Hand]:
     return hand is not None and hand.ink >= LITTLE_INK
 
 

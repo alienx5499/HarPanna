@@ -2,7 +2,7 @@ import pytest
 
 from pagereader.domain.answers import Answer, Token
 from pagereader.domain.books import Scan, Sheet
-from pagereader.domain.handwriting import LITTLE_INK, Hand
+from pagereader.domain.handwriting import CLEAR_INK, Hand
 from pagereader.domain.pages import Damage, picture_key
 from pagereader.domain.questions import LEAST_SURE, has_no_answer, in_doubt, page_number, views, yes_or_no
 
@@ -36,10 +36,10 @@ def test_only_a_doubt_is_asked_about_again() -> None:
     [
         ("map", 0, True),
         ("Graph.", 0, True),
-        ("writing", LITTLE_INK, False),
-        ("", LITTLE_INK, False),
-        ("empty", LITTLE_INK, True),
-        ("empty", LITTLE_INK - 1, False),
+        ("writing", CLEAR_INK, False),
+        ("", CLEAR_INK, False),
+        ("empty", CLEAR_INK, True),
+        ("empty", CLEAR_INK - 1, False),
     ],
 )
 def test_a_page_without_an_answer_is_told_from_a_blurred_one(text: str, ink: int, nothing: bool) -> None:

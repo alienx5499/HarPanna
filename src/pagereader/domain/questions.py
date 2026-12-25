@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 from .answers import Answer, Question
 from .books import Scan, Sheet
-from .handwriting import Hand, is_written
+from .handwriting import CLEAR_INK, Hand
 from .pages import Region
 
 NUMBER = Question(
@@ -76,7 +76,7 @@ def has_no_answer(kind: Answer, hand: Hand | None) -> bool:
     A blurred page is called empty too, but it has no clear ink.
     """
     word = kind.text.strip(" .\n").casefold()
-    return word in ("map", "graph") or (word == "empty" and is_written(hand))
+    return word in ("map", "graph") or (word == "empty" and hand is not None and hand.ink >= CLEAR_INK)
 
 
 def yes_or_no(answer: Answer) -> bool | None:
