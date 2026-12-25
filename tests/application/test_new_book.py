@@ -63,7 +63,7 @@ def test_nothing_is_asked_about_empty_paper_and_it_is_no_proof() -> None:
     assert set(reader.asked) == set(wanted)
     nothing = Reading(3, number=None, readable=None)
     assert checked.readings[2:] == (nothing, replace(nothing, place=4))
-    assert {finding.place for finding in checked.findings} == {1, 2}
+    assert {place for finding in checked.findings for place in finding.places} == {1, 2}
     assert "Little or nothing is written at place 3, 4." in outcome(checked, pins)
 
 

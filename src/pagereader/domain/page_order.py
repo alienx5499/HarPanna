@@ -2,9 +2,10 @@
 
 from collections.abc import Sequence
 from dataclasses import replace
+from itertools import pairwise
 
 from .books import Fault, Finding, Reading
-from .page_numbers import Numbered, follows, numbered
+from .page_numbers import Numbered, explained, follows, lost, numbered
 
 
 def wrong_order(readings: Sequence[Reading]) -> list[Finding]:
@@ -20,23 +21,74 @@ def wrong_order(readings: Sequence[Reading]) -> list[Finding]:
             reason = f"The printed page numbers follow each other as {seen}."
             findings.append(Finding(mix[-1].place, Fault.SWAPPED, reason, mix[0].place))
         start = end or start + 1
-    known = {place for finding in findings for place in finding.places}
-    return [*findings, *(one for one in _beside_an_unread_page(numbers) if known.isdisjoint(one.places))]
+    return [*findings, *_changed_places(put_in_order(readings, findings))]
 
 
-def _beside_an_unread_page(numbers: Sequence[Numbered]) -> list[Finding]:
-    """Two neighbours that changed places, where only one of them has a number that was read."""
-    findings = []
-    for before, one, after in zip(numbers, numbers[1:], numbers[2:], strict=False):
-        step = before.number - before.place
-        if after.number - after.place != step:
-            continue
-        belongs_at = one.number - step
-        if abs(belongs_at - one.place) == 1 and before.place < belongs_at < after.place:
-            first, last = sorted((one.place, belongs_at))
-            reason = f"Page number {one.number} belongs at place {belongs_at}."
-            findings.append(Finding(last, Fault.SWAPPED, reason, first))
+def _changed_places(readings: Sequence[Reading]) -> list[Finding]:
+    """Two neighbours, where the numbers of the whole book are easier to explain once they change places."""
+    findings: list[Finding] = []
+    cost = explained(numbered(readings))[0]
+    while cost:
+        ways = []
+        for one, other in pairwise(readings):
+            if _in_step_at(other.place, one, readings) or _in_step_at(one.place, other, readings):
+                changed = put_in_order(readings, [_change(one, other)])
+                less, line = explained(numbered(changed))
+                if less < cost and _shown_by(line, one, other):
+                    ways.append((less, one.place, changed, _change(one, other)))
+        if not ways:
+            break
+        cost, _, readings, found = min(ways, key=lambda way: way[:2])
+        findings.append(found)
     return findings
+
+
+NEAR = 4
+"""So many pages on, a number still tells which one to expect. A map or a cover in between changes that."""
+
+
+def _in_step_at(place: int, page: Reading, readings: Sequence[Reading]) -> bool:
+    """Whether its number is the one to expect at that place, going by some other page nearby."""
+    return page.number is not None and any(
+        each.number is not None and each.number - each.place == page.number - place
+        for each in readings[max(0, page.place - 1 - NEAR) : page.place + NEAR]
+        if each.place != page.place
+    )
+
+
+def _shown_by(line: Sequence[Numbered], one: Reading, other: Reading) -> bool:
+    """Whether the numbers that are believed after the change leave no gap around the two.
+
+    One number alone can be misread, so it must be in step with the numbers before and after it. If it is
+    too low by one, which is the usual misread, the other page must have none.
+    """
+    moved = [index for index, each in enumerate(line) if each.place in (one.place, other.place)]
+    if not moved:
+        return False
+    around = line[max(0, moved[0] - 1) : moved[-1] + 2]
+    if len(moved) == 2:
+        return not any(lost(before, after) for before, after in pairwise(around))
+    in_step = (
+        len(around) == 3 and around[0].place > 1 and all(_next_in_line(*two) for two in pairwise(around))
+    )
+    return in_step and (line[moved[0]].place == other.place or one.number is None)
+
+
+def _next_in_line(before: Numbered, after: Numbered) -> bool:
+    """Whether every page between them counts, also across the start of an extra booklet."""
+    if after.number <= before.number:
+        return not lost(before, after)
+    return after.number - before.number == after.place - before.place
+
+
+def _change(one: Reading, other: Reading) -> Finding:
+    if one.number is not None and other.number == one.number - 1:
+        reason = f"The printed page numbers follow each other as {one.number}, {other.number}."
+    elif one.number is None:
+        reason = f"Page number {other.number} belongs at place {one.place}."
+    else:
+        reason = f"Page number {one.number} belongs at place {other.place}."
+    return Finding(other.place, Fault.SWAPPED, reason, one.place)
 
 
 def _end_of_mix(numbers: Sequence[Numbered], start: int) -> int | None:
@@ -63,7 +115,8 @@ def put_in_order(readings: Sequence[Reading], mixed: Sequence[Finding]) -> list[
     number = {r.place: r.number for r in readings}
     for finding in mixed:
         seen = [number[place] for place in finding.places]
-        read = sorted(n for n in seen if n is not None)
-        # Where one is not known there are only two, and they change places.
-        number.update(zip(finding.places, read if len(read) == len(seen) else reversed(seen), strict=True))
+        # Two change places, also where one is not known. Of more than two every number was read.
+        number.update(
+            zip(finding.places, seen[::-1] if len(seen) == 2 else sorted(filter(None, seen)), strict=True)
+        )
     return [replace(r, number=number[r.place]) for r in readings]

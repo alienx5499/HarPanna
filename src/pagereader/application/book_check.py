@@ -8,7 +8,16 @@ from ..domain.answers import Answer, Question
 from ..domain.books import Reading, Scan
 from ..domain.handwriting import strangeness
 from ..domain.pages import Pin, likeness
-from ..domain.questions import PlaceViews, View, has_no_answer, in_doubt, page_number, views, yes_or_no
+from ..domain.questions import (
+    PlaceViews,
+    View,
+    has_no_answer,
+    in_doubt,
+    is_empty,
+    page_number,
+    views,
+    yes_or_no,
+)
 from .preparation import attempt_all, pinned
 from .readers import Reader
 
@@ -98,6 +107,7 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
             strangeness=strange[index],
             sharp=pages[index].sharp,
             no_answer=place.kind in doubts[index] and bool(told(place.kind, has_no_answer)),
+            empty=place.kind in doubts[index] and bool(told(place.kind, is_empty)),
             number_from_below=(
                 told(place.number_from_below, page_number)
                 if place.number_from_below in doubts[index]

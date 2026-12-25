@@ -1,14 +1,12 @@
 """The rules that turn what was read in a scan into the places a person should look at."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 from itertools import pairwise
 
 from .books import NOT_READABLE, Fault, Finding, Reading
-from .page_numbers import START, Numbered, follows, likeliest_line, lost, numbered
+from .page_numbers import COVER, START, Numbered, follows, likeliest_line, lost, numbered, with_cover
 from .page_order import put_in_order, wrong_order
-
-ANOTHER_HAND = 2.0
-"""A page this many times as far from the rest of the book as is usual was written by someone else."""
 
 
 def check_numbers(readings: Sequence[Reading]) -> tuple[Finding, ...]:
@@ -29,19 +27,21 @@ def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
 
     What the reader could not tell is no proof for or against a page.
     """
-    mixed = wrong_order(readings)
+    counted = with_cover(readings)
+    mixed = wrong_order(counted)
     repeated = _repeated(readings)
-    line = likeliest_line(numbered(put_in_order(readings, mixed), copies={copy.place for copy in repeated}))
-    return _one_per_place(
+    line = likeliest_line(numbered(put_in_order(counted, mixed), copies={copy.place for copy in repeated}))
+    findings = _one_per_place(
         [
             *_upside_down(readings),
-            *_unreadable(readings),
+            *_unreadable(counted),
             *repeated,
             *mixed,
             *_missing_pages(line),
-            *_another_hand(readings),
+            *_another_hand(counted, line),
         ]
     )
+    return _joined(findings)
 
 
 def _unreadable(readings: Sequence[Reading]) -> list[Finding]:
@@ -58,7 +58,11 @@ def _unreadable(readings: Sequence[Reading]) -> list[Finding]:
 
 def _upside_down(readings: Sequence[Reading]) -> list[Finding]:
     """The number counts only if it belongs at its place: a map has numbers of its own."""
-    from_below = [Numbered(r.place, r.number_from_below) for r in readings if r.number_from_below is not None]
+    from_below = [
+        Numbered(r.place, r.number_from_below)
+        for r in readings
+        if r.number_from_below is not None and not (r.empty and r.sharp)
+    ]
     upright = numbered(readings)
     return [
         Finding(
@@ -111,14 +115,25 @@ def _stretch(first: int, last: int) -> int | None:
     return first if first < last else None
 
 
-def _another_hand(readings: Sequence[Reading]) -> list[Finding]:
+def _another_hand(readings: Sequence[Reading], line: Sequence[Numbered]) -> list[Finding]:
     """A map, a graph sheet and a cover have little handwriting and no page number, so they are left out."""
     reason = "The handwriting is not like the rest of the book."
+    unread = f"{reason} It may also lie the wrong way up, because no page number was seen."
+    counted = {place for before, after in pairwise(line) for place in _counted(before, after)}
     return [
-        Finding(r.place, Fault.FOREIGN, reason)
+        Finding(r.place, Fault.FOREIGN, reason if r.number is not None else unread)
         for r in readings
-        if r.number is not None and not r.no_answer and (r.strangeness or 0) > ANOTHER_HAND
+        if r.in_another_hand
+        and not r.no_answer
+        and (r.place, r.number) != COVER[:2]
+        and (r.number is not None or r.place in counted)
     ]
+
+
+def _counted(before: Numbered, after: Numbered) -> range:
+    """The places between two numbers, if each of them takes a number, so that no map or cover is there."""
+    all_count = after.number - before.number == after.place - before.place
+    return range(before.place + 1, after.place if all_count else 0)
 
 
 def _jump(before: Numbered, after: Numbered) -> str:
@@ -130,6 +145,19 @@ def _jump(before: Numbered, after: Numbered) -> str:
     else:
         seen = f"The page number jumps from {before.number} to {after.number}"
     return f"{seen}, so at least {gone} {'page is' if gone == 1 else 'pages are'} missing."
+
+
+def _joined(findings: Sequence[Finding]) -> tuple[Finding, ...]:
+    """Pages beside each other with the same fault for the same reason are one finding."""
+    joined: list[Finding] = []
+    for one in findings:
+        last = joined[-1] if joined else None
+        same = last and (last.fault, last.reason, last.place + 1) == (one.fault, one.reason, one.places[0])
+        if last and same:
+            joined[-1] = replace(one, since=last.places[0])
+        else:
+            joined.append(one)
+    return tuple(joined)
 
 
 def _one_per_place(findings: Sequence[Finding]) -> tuple[Finding, ...]:

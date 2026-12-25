@@ -275,7 +275,7 @@ def test_another_number_after_a_half_turn_is_from_something_else(
 
 
 def test_a_page_in_another_hand_is_from_another_book() -> None:
-    readings = book(3, 4, 5, 6, p1={"strangeness": 1.9}, p3={"strangeness": 2.1})
+    readings = book(3, 4, 5, 6, p1={"strangeness": 1.7}, p3={"strangeness": 1.9})
     assert check(readings) == (
         Finding(3, Fault.FOREIGN, "The handwriting is not like the rest of the book."),
     )
@@ -285,7 +285,7 @@ def test_a_page_in_another_hand_is_from_another_book() -> None:
 @pytest.mark.parametrize(
     ("changes", "faults"),
     [
-        pytest.param({"number": None}, [], id="a map or a cover"),
+        pytest.param({"number": None, "no_answer": True}, [], id="a map"),
         pytest.param({"readable": False}, [(3, Fault.UNREADABLE)], id="a blurred page"),
     ],
 )

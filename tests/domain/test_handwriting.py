@@ -22,6 +22,16 @@ def test_a_page_in_another_hand_stands_out() -> None:
     assert sorted(own)[len(own) // 2] == pytest.approx(1, abs=0.1)
 
 
+def test_both_sides_of_a_strangers_sheet_stand_out() -> None:
+    told = strangeness([*BOOK, hand(5), hand(5, spread=1)])
+    assert min(each or 0 for each in told[-2:]) > 1.8
+
+
+def test_a_few_pages_of_another_kind_are_no_stranger() -> None:
+    drawings = [hand(5, spread=page) for page in range(4)]
+    assert max(each or 0 for each in strangeness([*BOOK, *drawings])) < 1.8
+
+
 def test_a_page_with_little_ink_needs_a_bigger_difference() -> None:
     full, few = (strangeness([*BOOK, hand(5, ink)])[-1] or 0 for ink in (50_000, 5_000))
     assert few < full

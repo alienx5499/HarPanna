@@ -1,0 +1,113 @@
+"""Books as they were really read: numbers misread or not seen, covers, graph sheets and extra booklets."""
+
+from typing import Any
+
+import pytest
+
+from pagereader.domain.books import Fault, Finding, Reading
+from pagereader.domain.checks import check
+
+WRITTEN: dict[str, Any] = {"readable": True, "strangeness": 1.0}
+COVER: dict[str, Any] = {"readable": True, "strangeness": 3.0}
+STRANGE: dict[str, Any] = {"readable": True, "strangeness": 3.0}
+MAP: dict[str, Any] = {"readable": False, "strangeness": 3.0, "sharp": True, "no_answer": True}
+
+
+def found(numbers: list[int | None], **places: dict[str, Any]) -> list[tuple[list[int], Fault]]:
+    """Written pages with these numbers. `p3=MAP` puts something else at place 3."""
+    findings = check(
+        [
+            Reading(place, number, **places.get(f"p{place}", WRITTEN))
+            for place, number in enumerate(numbers, start=1)
+        ]
+    )
+    return [_short(finding) for finding in findings]
+
+
+def _short(finding: Finding) -> tuple[list[int], Fault]:
+    return list(finding.places), finding.fault
+
+
+def test_a_graph_sheet_does_not_hide_a_lost_page() -> None:
+    # Four sides of graph paper are pages 5 to 8. The next number is 10, so page 9 is gone.
+    assert found([3, 4, None, None, None, None, 10, 11]) == [([3, 4, 5, 6, 7], Fault.MISSING)]
+    assert found([3, 4, None, 9, 10]) == []
+
+
+@pytest.mark.parametrize(
+    ("numbers", "places"),
+    [
+        pytest.param([5, 6, 7, 8, None, 2, 3], None, id="a whole booklet"),
+        pytest.param([5, 6, 7, None, None, 2, 3], None, id="its last number was not read"),
+        pytest.param([5, 6, 7, None, 2, 3], [4, 5], id="page 8 or the next cover is gone"),
+    ],
+)
+def test_a_booklet_has_a_multiple_of_four_pages(numbers: list[int | None], places: list[int] | None) -> None:
+    before: list[int | None] = [3, 4]
+    shifted = [place + 2 for place in places or []]
+    assert found([*before, *numbers]) == ([(shifted, Fault.MISSING)] if places else [])
+
+
+def test_a_scanned_cover_is_page_1() -> None:
+    lost = [None, None, None, None, 6, 7, 8]
+    assert found(lost, p1=COVER) == [([2, 3, 4, 5], Fault.MISSING)]
+    assert found(lost) == []  # nobody can say whether the cover was scanned
+    assert found([None, 3, 4, 5], p1=COVER) == []  # its empty back was not scanned
+    assert found([9, 2, 3, 4], p1=COVER) == []  # a number on the cover that is no page number
+
+
+def test_a_cover_need_not_be_readable() -> None:
+    cover = {**COVER, "readable": False, "sharp": True}
+    assert found([None, 2, 3, 4], p1=cover) == []
+    # Before page 4 comes page 3, so this may be a written page that lies the wrong way.
+    assert ([1], Fault.UNREADABLE) in found([None, 4, 5, 6], p1=cover)
+
+
+def test_one_lost_page_shows_also_beside_an_unread_one() -> None:
+    assert found([3, 4, 5, None, 8, 9]) == [([4, 5], Fault.MISSING)]
+    assert found([3, 4, 5, None, 8]) == [([4, 5], Fault.MISSING)]
+
+
+def test_a_written_page_always_counts_so_a_low_number_is_misread() -> None:
+    assert found([3, 4, 39, 5, None, 8, 9]) == []  # 6 was read as 5
+    assert found([3, 4, None, 5, 6, 7], p3=MAP) == []
+
+
+@pytest.mark.parametrize(
+    ("numbers", "places"),
+    [
+        pytest.param([3, 4, 5, 6, 39, 8, 7, 9, 10], [6, 7], id="behind a misread number"),
+        pytest.param([3, 4, 6, 39, 7, 8], [3, 4], id="one of the two is misread"),
+        pytest.param([3, 4, 5, 6, 7, None, 8, 2, 3], [6, 7], id="at the end of a booklet"),
+        pytest.param([3, 4, 39, 5, 7, 8], None, id="too low by one is the usual misread"),
+    ],
+)
+def test_pages_that_changed_places_show_beside_misread_numbers(
+    numbers: list[int | None], places: list[int] | None
+) -> None:
+    assert found(numbers) == ([(places, Fault.SWAPPED)] if places else [])
+
+
+def test_a_strange_page_without_a_number_shows_if_the_numbers_count_it() -> None:
+    assert found([3, 4, None, 6, 7], p3=STRANGE) == [([3], Fault.FOREIGN)]
+    assert found([3, 4, None, 5, 6], p3=STRANGE) == []  # it takes no number, so it is a map
+    assert found([3, 4, 5, None], p4=STRANGE) == []
+
+
+def test_an_empty_page_may_lie_upside_down_but_a_written_one_may_not() -> None:
+    turned = {"readable": False, "sharp": True, "strangeness": None, "number_from_below": 5}
+    assert found([3, 4, None, 6], p3={**turned, "no_answer": True, "empty": True}) == []
+    assert found([3, 4, None, 6], p3=turned) == [([3], Fault.UNREADABLE)]
+    blurred = {**turned, "no_answer": True, "empty": True, "sharp": False}
+    assert found([3, 4, None, 6], p3=blurred) == [([3], Fault.UNREADABLE)]
+
+
+def test_the_same_fault_on_pages_beside_each_other_is_one_finding() -> None:
+    blurred = {"readable": False}
+    assert found([3, 4, None, None, None, 8], p3=blurred, p4=blurred, p5=blurred) == [
+        ([3, 4, 5], Fault.UNREADABLE)
+    ]
+    assert found([3, 4, 5, 6, 7], p2=blurred, p4=blurred) == [
+        ([2], Fault.UNREADABLE),
+        ([4], Fault.UNREADABLE),
+    ]

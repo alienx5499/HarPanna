@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from math import dist, sqrt
-from statistics import median
+from statistics import fmean, median
 from typing import TypeIs
 
 from .errors import CannotContinue
@@ -13,6 +13,9 @@ TRAITS = 40
 """How many numbers describe a hand."""
 FEWEST = 5
 """With fewer written pages nobody can say what is usual for the book."""
+MOST_ALIKE = slice(1, 3)
+"""A page is compared with the second and the third page most like it. A book has pages of many kinds, so
+its own page is always like a few others. The first does not count: a stranger's sheet has two sides."""
 LITTLE_INK = 4_000
 """Fewer places on the edge than this are no handwriting. One full line of writing has about 7,000."""
 
@@ -34,7 +37,7 @@ NOTHING = Hand("", ink=0, empty=True)
 
 
 def strangeness(hands: Sequence[Hand | None]) -> list[float | None]:
-    """How far each page is from the other pages of its book. 1 is usual for this book.
+    """How far each page is from the pages of its book that are most like it. 1 is usual for this book.
 
     None for a page without handwriting, and for all pages when there is nothing to compare them with.
     """
@@ -42,14 +45,12 @@ def strangeness(hands: Sequence[Hand | None]) -> list[float | None]:
     if len(written) < FEWEST:
         return [None] * len(hands)
     traits = [_traits(hand.traits) for hand in written]
-    total = [sum(column) for column in zip(*traits, strict=True)]
-    others = len(written) - 1
     usual_ink = median(hand.ink for hand in written)
     distances = [
         # Three lines of writing vary more than thirty, so they count for less.
-        dist(own, [(all_ - one) / others for all_, one in zip(total, own, strict=True)])
+        fmean(sorted(dist(own, other) for at, other in enumerate(traits) if at != place)[MOST_ALIKE])
         * sqrt(hand.ink / usual_ink)
-        for own, hand in zip(traits, written, strict=True)
+        for place, (own, hand) in enumerate(zip(traits, written, strict=True))
     ]
     usual = median(distances)
     if not usual:

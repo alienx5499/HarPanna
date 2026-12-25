@@ -1,6 +1,7 @@
 """What the printed page numbers of a book say about its pages, when some are misread or not there."""
 
 from collections.abc import Collection, Sequence
+from dataclasses import replace
 from itertools import pairwise
 from typing import NamedTuple
 
@@ -10,6 +11,8 @@ COVER_PAGES = 2
 """The cover pages are numbered but not scanned, so a whole book starts at page 3 or before."""
 GRAPH_PAGES = 4
 """A graph sheet is one picture in the scan, but the printed numbers count it as four pages."""
+SHEET_PAGES = 4
+"""A booklet is made of folded sheets, so its number of pages is a multiple of this."""
 ODD, LOST, ONE_LOST = 2, 3, 1
 """What an explanation costs. One odd thing, a misread or a graph sheet, is likelier than lost pages.
 Two odd things are not. A number that is just one too high for the page beside it is rarely a misread."""
@@ -24,9 +27,12 @@ class Numbered(NamedTuple):
     """How many places before it have no number."""
     copies: int = 0
     """How many places before it hold a page that is in the book a second time."""
+    uncounted: int = 0
+    """How many places before it hold a page that often has no number, like a map."""
 
 
 START = Numbered(place=0, number=0)
+COVER = Numbered(place=1, number=1)
 
 
 def follows(before: Numbered, after: Numbered) -> bool:
@@ -34,17 +40,31 @@ def follows(before: Numbered, after: Numbered) -> bool:
     return 0 < after.number - before.number <= after.place - before.place
 
 
+def with_cover(readings: Sequence[Reading]) -> list[Reading]:
+    """A scanned cover is page 1, though no number is printed on it.
+
+    If page 3 comes right after it, the empty back of the cover was not scanned, and nothing is missing.
+    """
+    if not readings or readings[0].strangeness is None or not readings[0].may_be_uncounted:
+        return [*readings]
+    first, *rest = readings
+    if (first.number or 0) in range(1, COVER_PAGES + 2) or (rest and rest[0].number == COVER_PAGES + 1):
+        return [*readings]
+    return [replace(first, number=COVER.number), *rest]
+
+
 def numbered(readings: Sequence[Reading], copies: Collection[int] = ()) -> list[Numbered]:
     """The places with a number. A copy takes up a place but is no page of its own, so it is left out."""
     numbers: list[Numbered] = []
-    unread = doubled = 0
+    unread = doubled = uncounted = 0
     for reading in readings:
         if reading.place in copies:
             doubled += 1
         elif reading.number is None:
             unread += 1
         else:
-            numbers.append(Numbered(reading.place, reading.number, unread, doubled))
+            numbers.append(Numbered(reading.place, reading.number, unread, doubled, uncounted))
+        uncounted += reading.may_be_uncounted and (reading.place, reading.number) != COVER[:2]
     return numbers
 
 
@@ -65,7 +85,15 @@ def odd_steps(readings: Sequence[Reading]) -> list[tuple[Numbered, Numbered]]:
 
 def likeliest_line(numbers: Sequence[Numbered]) -> tuple[Numbered, ...]:
     """The numbers left when the whole book is explained at the lowest cost. The others are out of place."""
-    best: list[tuple[int, tuple[Numbered, ...]]] = [(0, (START,))]
+    return explained(numbers)[1]
+
+
+def explained(numbers: Sequence[Numbered]) -> tuple[int, tuple[Numbered, ...]]:
+    """The lowest cost at which the whole book can be explained, and the numbers that are then believed."""
+    start = START
+    if numbers and numbers[0][:2] == COVER[:2]:  # nothing before it can be lost
+        start, numbers = numbers[0], numbers[1:]
+    best: list[tuple[int, tuple[Numbered, ...]]] = [(0, (start,))]
     for index, number in enumerate(numbers):
         ways = [
             (cost + ODD * (index - end) + _cost(line[-1], number), (*line, number))
@@ -73,7 +101,7 @@ def likeliest_line(numbers: Sequence[Numbered]) -> tuple[Numbered, ...]:
         ]
         best.append(min(ways, key=_simplest))
     ends = [(cost + ODD * (len(numbers) - end), line) for end, (cost, line) in enumerate(best)]
-    return min(ends, key=_simplest)[1]
+    return min(ends, key=_simplest)
 
 
 def _simplest(way: tuple[int, tuple[Numbered, ...]]) -> tuple[int, int]:
@@ -83,12 +111,11 @@ def _simplest(way: tuple[int, tuple[Numbered, ...]]) -> tuple[int, int]:
 
 
 def _cost(before: Numbered, after: Numbered) -> int:
-    if before != START and not _between(before, after) and after.number - before.number == 2:
-        return ONE_LOST
-    if lost(before, after):
-        return LOST
+    if missing := lost(before, after):
+        return ONE_LOST if missing == 1 and before != START and after.number > before.number else LOST
     if follows(before, after):
-        return 0
+        too_few = _between(before, after) - (after.number - before.number - 1)
+        return ODD if too_few > after.uncounted - before.uncounted else 0
     # An extra booklet is one odd thing too, or it would excuse any low number that was misread.
     return ODD if after.number <= before.number else ODD * _graphs(before, after)
 
@@ -104,12 +131,14 @@ def lost(before: Numbered, after: Numbered) -> int:
     if before == START:
         return max(0, after.number - 1 - COVER_PAGES - between)
     if after.number <= before.number:
-        return max(0, after.number - 1 - between)  # An extra booklet starts again at 1.
+        own = after.number - 1  # An extra booklet starts again at 1, after the last page of the one before.
+        return own - between if own > between else -(before.number + between - own) % SHEET_PAGES
     graphs = _graphs(before, after)
     # Every other page between them takes one number, or none if it is a map or was scanned twice.
     return max(0, after.number - before.number - 1 - GRAPH_PAGES * graphs - (between - graphs))
 
 
 def _graphs(before: Numbered, after: Numbered) -> int:
-    """How many of the unread places between two numbers can be graph sheets."""
-    return min(after.unread - before.unread, max(0, after.number - before.number - 1) // GRAPH_PAGES)
+    """How many of the unread places between two numbers must be graph sheets, if nothing is lost."""
+    too_many = after.number - before.number - 1 - _between(before, after)
+    return min(after.unread - before.unread, max(0, too_many) // (GRAPH_PAGES - 1))

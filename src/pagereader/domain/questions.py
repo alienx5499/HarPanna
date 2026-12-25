@@ -74,6 +74,11 @@ def has_no_answer(kind: Answer) -> bool:
     return kind.text.strip(" .\n").casefold() in ("map", "graph", "empty")
 
 
+def is_empty(kind: Answer) -> bool:
+    """Nobody marks an empty page, so it does not matter which way up it lies."""
+    return kind.text.strip(" .\n").casefold() == "empty"
+
+
 def yes_or_no(answer: Answer) -> bool | None:
     """The first word decides, when the reader was sure enough of it."""
     word = re.match(r"\W*(\w*)", answer.text)

@@ -71,7 +71,7 @@ def _spread(finding: Finding, readings: Sequence[Reading]) -> Spread:
         shows = (twin, place) if twin else shows
     elif finding.fault is Fault.MISSING:
         shows = _across(finding)
-    elif finding.fault is Fault.SWAPPED:
+    elif finding.since:
         shows = tuple(finding.places)[-WIDEST_VIEW:]
     return Spread(
         place=place,
