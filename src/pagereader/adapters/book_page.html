@@ -174,7 +174,11 @@
 
   document.addEventListener("click", (event) => {
     const button = event.target.closest("[data-place]");
-    if (button) show(button);
+    if (!button) return;
+    show(button);
+    // On a phone the large pages are above the small ones, out of sight.
+    const top = sheets.getBoundingClientRect().top;
+    if (top < 0 || top > innerHeight) sheets.scrollIntoView();
   });
   document.addEventListener("keydown", (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;

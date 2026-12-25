@@ -70,14 +70,14 @@ def _all_drawn(wanted: Asked) -> None:
 
 @contextmanager
 def _live(name: str) -> Iterator[Reader]:
-    if name in MODELS:
-        with open_model(MODELS[name], LOCAL / "models" / name, PICTURES) as model:
-            yield model
+    if name == "tesseract":
+        check_version()
+        yield PageNumberOcr(PICTURES)
     elif name == "page-shape":
         yield PageShape(PICTURES)
     else:
-        check_version()
-        yield PageNumberOcr(PICTURES)
+        with open_model(MODELS[name], LOCAL / "models" / name, PICTURES) as model:
+            yield model
 
 
 def _tell(done: int, seconds_left: float, of: int) -> None:
