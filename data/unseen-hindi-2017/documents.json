@@ -1,0 +1,22 @@
+{
+ "2017-10-002-hindi-a.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2017/10/10_hindi_002.pdf",
+  "bytes": 2541789,
+  "sha256": "cce2eed4df6fee5424e81e9a527008b5ab3a602cd9b9347cd0b862d56becf74f"
+ },
+ "2017-10-085-hindi-b.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2017/10/10_hindi_085.pdf",
+  "bytes": 4245313,
+  "sha256": "21fd4b6f0e3f4a55d928063c4ce1b49ac97b021a5a3d82aacc5e6b3d5d12dee7"
+ },
+ "2017-12-302-hindi-core.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2017/12/12_hindi%20core_302.pdf",
+  "bytes": 4345235,
+  "sha256": "a00c7291403a96d9d50af3942d2136ce65f7e74e02eb2287b2ac3a40b2810bb9"
+ },
+ "2017-12-002-hindi-elective.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2017/12/12_hindi_002.pdf",
+  "bytes": 4806956,
+  "sha256": "0c4aabe6237ffabee93dcb5a6c7de8df61a1a19293a4a4baeac0436a4448c39b"
+ }
+}

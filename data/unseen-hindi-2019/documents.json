@@ -1,0 +1,26 @@
+{
+ "2019-10-002-hindi-a-upright.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/10/002_HINDI-A.pdf",
+  "bytes": 5065681,
+  "sha256": "07264a6260f4654c3170b05317da5f8d59def718e1c8995ab1d6b9679b5cc302",
+  "turns": [270,90,270,90,270,90,270,90,270,90,270,90,270,90,270,90,270,90,270,90,270,90,270,90]
+ },
+ "2019-10-085-hindi-b-upright.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/10/085_HINDI-B.pdf",
+  "bytes": 3961309,
+  "sha256": "3ca79f7652df2592e8840fa450ccf295be0a8305b1f12e1626d2d6afe3c7d738",
+  "turns": [0,0,0,90,0,0,0,0,180,0,0,0,0,0,0,0,0,0,0,0,0,0,180,90]
+ },
+ "2019-12-002-hindi-elective-upright.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/002_HINDI_ELEC.pdf",
+  "bytes": 4028157,
+  "sha256": "eb491f6301ef1c372c2750ef76b8d1707ed553b12c3b04f919df4bf4706f0234",
+  "turns": [270,90,270,90,270,90,270,90,270,90,270,90,270,90,270,90,270,90]
+ },
+ "2019-12-302-hindi-core-upright.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/302_HINDI_CORE.pdf",
+  "bytes": 4503176,
+  "sha256": "4e8c3bfe846e7ad6cf9cec0e81a7b243ec9870393d6af7f66b98f28b07400d2a",
+  "turns": [270,90,270,90,270,90,270,90,270,90,270,90,270,90,270,90,270,90,270,90,270,90]
+ }
+}

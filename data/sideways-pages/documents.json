@@ -1,0 +1,112 @@
+{
+ "2019-10-002-hindi-a.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/10/002_HINDI-A.pdf",
+  "bytes": 5065681,
+  "sha256": "07264a6260f4654c3170b05317da5f8d59def718e1c8995ab1d6b9679b5cc302"
+ },
+ "2019-10-041-maths.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/10/041_MATHS.pdf",
+  "bytes": 5777383,
+  "sha256": "61701c39fa1525cf2e3da06e3882a66893c29717a915b5725c172fc61fceebc5"
+ },
+ "2019-10-085-hindi-b.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/10/085_HINDI-B.pdf",
+  "bytes": 3961309,
+  "sha256": "3ca79f7652df2592e8840fa450ccf295be0a8305b1f12e1626d2d6afe3c7d738"
+ },
+ "2019-10-086-science.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/10/086_SCIENCE.pdf",
+  "bytes": 6754238,
+  "sha256": "cf3c8a33fd439c4af398f3206cf5701d28e85d9a3febcb62ac66029b24893862"
+ },
+ "2019-10-087-social-science.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/10/087_SOCIAL-SCIENCE.pdf",
+  "bytes": 4806850,
+  "sha256": "3916f5ac4214797efb653942a49e96eb8b00529734057e25b11411bc85bb0d7c"
+ },
+ "2019-10-101-english.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/10/101_ENGLISH-COMM.pdf",
+  "bytes": 3180470,
+  "sha256": "15f6a4f20ceb66ecbc0bf9966e9b7a084ad25580ba09cbf4e4ece417e4a431d8"
+ },
+ "2019-10-184-english-ll.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/10/184_ENGLISH-LL.pdf",
+  "bytes": 3526262,
+  "sha256": "3115fb683b8a67fd474d425d96d4cd3badd355ffadf723e75102f8fcc3c42e3b"
+ },
+ "2019-12-001-english-elective.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/001_ENGLISH_ELEC.pdf",
+  "bytes": 3759223,
+  "sha256": "ff5d35c1581aa461bd9c7e0057648e2d62950109b6931d0caefea9950ac63b04"
+ },
+ "2019-12-002-hindi-elective.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/002_HINDI_ELEC.pdf",
+  "bytes": 4028157,
+  "sha256": "eb491f6301ef1c372c2750ef76b8d1707ed553b12c3b04f919df4bf4706f0234"
+ },
+ "2019-12-027-history.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/027_HISTORY.pdf",
+  "bytes": 5724747,
+  "sha256": "8958ea504297e4baf8f0532dff0c323a45d38885987e973e7696ad5950616639"
+ },
+ "2019-12-028-political-science.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/028_POLITICAL_SC.pdf",
+  "bytes": 5368939,
+  "sha256": "7b484154264459bdc0ea74c430ef054ddb78bc6efd63314137c1be4e25c44380"
+ },
+ "2019-12-029-geography.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/029_GEOGRAPHY.pdf",
+  "bytes": 5520636,
+  "sha256": "f38f20138865f8c9662183e1966a10dc8312fe2b3e5deff98944569b5794bb13"
+ },
+ "2019-12-030-economics.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/030_ECONOMICS.pdf",
+  "bytes": 4795526,
+  "sha256": "c7c714e79bd67cd1e437d57d830bbb91c3ec7276775ff8e0622f81ce163f7e50"
+ },
+ "2019-12-037-psychology.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/037_Psychology.pdf",
+  "bytes": 5795723,
+  "sha256": "ee0d4ba312dd699070a0513563498cd80ef1ec9ec7232896ec49cc65bc4a771b"
+ },
+ "2019-12-041-maths.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/041_MATHS.pdf",
+  "bytes": 6236931,
+  "sha256": "738003f41c257b6181e08ae5a2b385fb7862377916872920158b5f21885b2b81"
+ },
+ "2019-12-043-chemistry.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/043_CHEMISTRY.pdf",
+  "bytes": 5436785,
+  "sha256": "9378ca65e8f8cdda6ce39a7b86cc76fbc2c2acdce1311663b678bd17d603ed3e"
+ },
+ "2019-12-044-biology.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/044_BIOLOGY.pdf",
+  "bytes": 3753069,
+  "sha256": "cd6c5a2d434065a44f830b4fc6e48f1336a17f7fa82680983477474cab401806"
+ },
+ "2019-12-054-business-studies.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/054_BUSINESS_STUDIES.pdf",
+  "bytes": 7776699,
+  "sha256": "847ca6341c86c14111bcf70cb3ca1d30debac0a43764f89cf43d6a851252e194"
+ },
+ "2019-12-042-physics.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/12_042.pdf",
+  "bytes": 7958582,
+  "sha256": "153b718471883e8f23dfcd91fbf1404cb9aae9c6904208a0fd2d84bb38772602"
+ },
+ "2019-12-055-accountancy.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/12_055_Accountancy.pdf",
+  "bytes": 6492474,
+  "sha256": "a3e6a4ff4576f63b0bf924d2c576823a37ea19506b2b07afa45f374432e3eecb"
+ },
+ "2019-12-301-english-core.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/301_ENGLISH_CORE.pdf",
+  "bytes": 3770813,
+  "sha256": "e6148367bb9e63b38b89e5ada9225e80e813c2c7f828a219c48176db2c16cde4"
+ },
+ "2019-12-302-hindi-core.pdf": {
+  "url": "https://www.cbse.gov.in/curric~1/model2019/12/302_HINDI_CORE.pdf",
+  "bytes": 4503176,
+  "sha256": "4e8c3bfe846e7ad6cf9cec0e81a7b243ec9870393d6af7f66b98f28b07400d2a"
+ }
+}
