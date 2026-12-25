@@ -25,6 +25,8 @@ class Document:
     name: str
     url: str
     sha256: str
+    turns: tuple[int, ...] = ()
+    """Degrees clockwise for each page, for a document that was published lying on its side."""
 
 
 @dataclass(frozen=True)

@@ -1,14 +1,18 @@
 import sys
 from collections.abc import Iterator
+from dataclasses import replace
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from io import BytesIO
 from pathlib import Path
 from threading import Thread
 
 import pytest
+from PIL import Image
 
 from pagereader.adapters import documents
 from pagereader.adapters.documents import download
+from pagereader.adapters.pictures import open_pdf
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Document
 
@@ -16,6 +20,7 @@ CONTENT = b"%PDF a book"
 
 
 class Site(HTTPServer):
+    content = CONTENT
     failures = 0
     requests = 0
 
@@ -27,7 +32,7 @@ class Page(BaseHTTPRequestHandler):
         self.server.requests += 1
         self.send_response(503 if self.server.requests <= self.server.failures else 200)
         self.end_headers()
-        self.wfile.write(CONTENT)
+        self.wfile.write(self.server.content)
 
     def log_message(self, format: str, *args: object) -> None:
         pass
@@ -96,3 +101,42 @@ def test_the_missing_package_is_named_before_the_download(
     with pytest.raises(CannotContinue, match="--with pyarrow"):
         download(table(site), tmp_path, pause=0)
     assert site.requests == 0
+
+
+@pytest.fixture
+def sideways(site: Site) -> Document:
+    """Two tall pages. The black corner is at the top left once a page is upright."""
+    pages = [Image.new("RGB", (100, 200), "white") for _ in range(2)]
+    pages[0].paste("black", (90, 0, 100, 10))
+    pages[1].paste("black", (0, 190, 10, 200))
+    file = BytesIO()
+    pages[0].save(file, "PDF", save_all=True, append_images=pages[1:])
+    site.content = file.getvalue()
+    return replace(book(site, site.content), turns=(270, 90))
+
+
+def test_a_book_on_its_side_is_turned_and_downloaded_once(
+    site: Site, tmp_path: Path, sideways: Document
+) -> None:
+    download(sideways, tmp_path, pause=0)
+    download(sideways, tmp_path, pause=0)
+    assert site.requests == 1
+    assert (tmp_path / "book.as-published.pdf").read_bytes() == site.content
+    with open_pdf(tmp_path / "book.pdf") as upright:
+        for page in upright:
+            image = page.render().to_pil().convert("L")
+            assert image.width == 2 * image.height
+            assert image.getpixel((2, 2)) < 60 < 200 < image.getpixel((image.width - 3, image.height - 3))
+
+
+def test_a_turned_book_that_was_removed_comes_back(site: Site, tmp_path: Path, sideways: Document) -> None:
+    download(sideways, tmp_path, pause=0)
+    (tmp_path / "book.pdf").unlink()
+    download(sideways, tmp_path, pause=0)
+    assert (tmp_path / "book.pdf").exists()
+
+
+def test_every_page_needs_its_turn(tmp_path: Path, sideways: Document) -> None:
+    with pytest.raises(CannotContinue, match=r"2 pages, but 1 turns"):
+        download(replace(sideways, turns=(90,)), tmp_path, pause=0)
+    assert not list(tmp_path.iterdir())

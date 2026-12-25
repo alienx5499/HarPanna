@@ -16,7 +16,10 @@ from .json_lines import read_each, replace_file
 
 def load_documents(folder: Path) -> list[Document]:
     entries = json.loads((folder / "documents.json").read_text(encoding="utf-8"))
-    return [Document(Path(file).stem, entry["url"], entry["sha256"]) for file, entry in entries.items()]
+    return [
+        Document(Path(file).stem, entry["url"], entry["sha256"], tuple(entry.get("turns", ())))
+        for file, entry in entries.items()
+    ]
 
 
 def load_cases(folder: Path) -> list[Case]:
