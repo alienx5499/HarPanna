@@ -9,8 +9,8 @@ from typing import TypeIs
 
 from .errors import CannotContinue
 
-DIRECTIONS = 24
-PAIRS = DIRECTIONS**2
+TRAITS = 40
+"""How many numbers describe a hand."""
 FEWEST = 5
 """With fewer written pages nobody can say what is usual for the book."""
 LITTLE_INK = 4_000
@@ -19,17 +19,17 @@ LITTLE_INK = 4_000
 
 @dataclass(frozen=True)
 class Hand:
-    """How the edge of the ink turns on one page, which depends on the writer more than on the words."""
+    """What the shape of the strokes on one page tells of its writer."""
 
-    turns: str
-    """For each pair of directions, a few pixels apart, how often it occurs: its root, two hex digits each."""
+    traits: str
+    """Each as two hex digits. They differ much between writers and little between pages of one writer."""
     ink: int
     """How many places on the edge were measured."""
     empty: bool = False
     """The paper itself is sharp and nothing is written on it. A blurred page shows no ink either."""
 
 
-NOTHING = Hand("00" * PAIRS, ink=0, empty=True)
+NOTHING = Hand("", ink=0, empty=True)
 """The hand on empty paper."""
 
 
@@ -38,32 +38,32 @@ def strangeness(hands: Sequence[Hand | None]) -> list[float | None]:
 
     None for a page without handwriting, and for all pages when there is nothing to compare them with.
     """
-    written = [hand for hand in hands if _is_written(hand)]
+    written = [hand for hand in hands if is_written(hand)]
     if len(written) < FEWEST:
         return [None] * len(hands)
-    shares = [_shares(hand.turns) for hand in written]
-    total = [sum(column) for column in zip(*shares, strict=True)]
+    traits = [_traits(hand.traits) for hand in written]
+    total = [sum(column) for column in zip(*traits, strict=True)]
     others = len(written) - 1
     usual_ink = median(hand.ink for hand in written)
     distances = [
         # Three lines of writing vary more than thirty, so they count for less.
         dist(own, [(all_ - one) / others for all_, one in zip(total, own, strict=True)])
         * sqrt(hand.ink / usual_ink)
-        for own, hand in zip(shares, written, strict=True)
+        for own, hand in zip(traits, written, strict=True)
     ]
     usual = median(distances)
     if not usual:
         return [None] * len(hands)
     told = iter(distances)
-    return [next(told) / usual if _is_written(hand) else None for hand in hands]
+    return [next(told) / usual if is_written(hand) else None for hand in hands]
 
 
-def _is_written(hand: Hand | None) -> TypeIs[Hand]:
+def is_written(hand: Hand | None) -> TypeIs[Hand]:
     return hand is not None and hand.ink >= LITTLE_INK
 
 
 @lru_cache(maxsize=512)  # more pages than one book has
-def _shares(turns: str) -> tuple[int, ...]:
-    if len(turns) != 2 * PAIRS:
-        raise CannotContinue(f"A hand has {len(turns)} digits, not {2 * PAIRS}. Pin it again.")
-    return tuple(bytes.fromhex(turns))
+def _traits(traits: str) -> tuple[int, ...]:
+    if len(traits) != 2 * TRAITS:
+        raise CannotContinue(f"A hand has {len(traits)} digits, not {2 * TRAITS}. Pin it again.")
+    return tuple(bytes.fromhex(traits))

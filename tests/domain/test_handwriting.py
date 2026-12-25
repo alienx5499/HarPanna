@@ -1,14 +1,14 @@
 import pytest
 
 from pagereader.domain.errors import CannotContinue
-from pagereader.domain.handwriting import FEWEST, LITTLE_INK, NOTHING, PAIRS, Hand, strangeness
+from pagereader.domain.handwriting import FEWEST, LITTLE_INK, NOTHING, TRAITS, Hand, strangeness
 
 
-def hand(pair: int, ink: int = 50_000, spread: int = 0) -> Hand:
-    """Ink that mostly turns one way, with a little of another turn so that no two pages are equal."""
-    shares = [0] * PAIRS
-    shares[pair], shares[-1 - spread] = 200, 20
-    return Hand(bytes(shares).hex(), ink)
+def hand(trait: int, ink: int = 50_000, spread: int = 0) -> Hand:
+    """A hand with one strong trait, and a little of another one so that no two pages are equal."""
+    traits = [0] * TRAITS
+    traits[trait], traits[-1 - spread] = 200, 20
+    return Hand(bytes(traits).hex(), ink)
 
 
 BOOK = [hand(0, spread=page) for page in range(8)]

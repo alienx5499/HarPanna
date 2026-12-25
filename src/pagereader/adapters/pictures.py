@@ -5,10 +5,10 @@ from math import nextafter
 from pathlib import Path
 
 import pypdfium2
-from PIL import Image, ImageFilter, ImageOps, ImageStat
+from PIL import Image, ImageFilter, ImageStat
 
 from ..domain.errors import CannotContinue
-from ..domain.pages import LOOK_HEIGHT, LOOK_WIDTH, PAGE_WIDTH, Damage, Picture, Region, picture_key
+from ..domain.pages import PAGE_WIDTH, Damage, Picture, Region, picture_key
 from .handwriting import measure
 
 FAINTEST = 60
@@ -36,19 +36,12 @@ def draw(regions: Sequence[Region], documents: Path, *, even_blank: bool = False
         top += part.height + GAP
     file = BytesIO()
     image.save(file, "PNG")
-    whole_page = [region.band for region in regions] == [(0, 1)]
-    return Picture(pixel_hash(image), file.getvalue(), look(image), measure(image) if whole_page else None)
+    look, hand = measure(image) if [region.band for region in regions] == [(0, 1)] else ("", None)
+    return Picture(pixel_hash(image), file.getvalue(), look, hand)
 
 
 def pixel_hash(image: Image.Image) -> str:
     return sha256(f"{image.mode} {image.size} ".encode() + image.tobytes()).hexdigest()
-
-
-def look(image: Image.Image) -> str:
-    small = image.convert("L").resize((LOOK_WIDTH, LOOK_HEIGHT), Image.Resampling.BOX)
-    # Smoothed, because a line of writing that moves by half a pixel would change the copy too much.
-    even = ImageOps.autocontrast(small.filter(ImageFilter.GaussianBlur(1)))
-    return "".join(f"{grey >> 4:x}" for grey in even.tobytes())
 
 
 def open_pdf(file: Path) -> pypdfium2.PdfDocument:

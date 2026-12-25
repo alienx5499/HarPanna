@@ -1,13 +1,12 @@
-from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 
 import pytest
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image
 
-from pagereader.adapters.pictures import PictureFolder, draw, look
+from pagereader.adapters.pictures import PictureFolder, draw
 from pagereader.domain.errors import CannotContinue
-from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Damage, Picture, Region, likeness
+from pagereader.domain.pages import Damage, Picture, Region
 
 TOP = Region("book", 1, (0, 0.25))
 
@@ -93,19 +92,7 @@ def test_a_picture_that_was_never_kept_is_a_loud_error(tmp_path: Path) -> None:
         PictureFolder(tmp_path).file("0" * 64)
 
 
-def test_a_page_scanned_again_looks_the_same_and_another_page_does_not() -> None:
-    first, other = (Image.new("L", (1200, 1600), "white") for _ in range(2))
-    for line in range(20):
-        ImageDraw.Draw(first).text((90, 80 * line), "written " * (3 + line % 4), "black", font_size=50)
-        ImageDraw.Draw(other).text((90, 80 * line), "written " * (3 + line % 3), "black", font_size=50)
-    again = ImageChops.offset(first, 12, 9).point(lambda grey: grey * 9 // 10 + 10)
-    assert len(look(first)) == LOOK_WIDTH * LOOK_HEIGHT
-    assert likeness(look(first), look(again)) > 0.95
-    assert likeness(look(first), look(other)) < 0.9
-
-
-def test_a_look_that_is_made_in_another_way_must_be_pinned_again() -> None:
-    page = Image.linear_gradient("L").resize((1200, 1600))
-    ImageDraw.Draw(page).rectangle((200, 300, 900, 500), fill="black")
-    # `fetch` keeps the pins of pictures it has. If this fails, run `fetch --renew` on every set of scans.
-    assert sha256(look(page).encode()).hexdigest()[:16] == "c56706a67d9a5693"
+def test_only_a_whole_page_has_a_look_and_a_hand(documents: Path) -> None:
+    strip = draw([TOP], documents)
+    assert (strip.look, strip.hand) == ("", None)
+    assert draw([Region("book", 1)], documents).hand is not None

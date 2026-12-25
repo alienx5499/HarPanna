@@ -62,7 +62,7 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
             place=index + 1,
             number=told(place.number, page_number),
             readable=told(place.readable, yes_or_no),
-            repeats=None if pages[index].empty else _place_of_twin(looks[index], looks[:index]),
+            repeats=_place_of_twin(looks[index], looks[:index]),
             strangeness=strange[index],
         )
         for index, place in enumerate(asked)
@@ -70,6 +70,9 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
 
 
 def _place_of_twin(look: str, earlier: Sequence[str]) -> int | None:
-    alike = [(_likeness(look, other), place) for place, other in enumerate(earlier, start=1)]
+    """A page without writing is no copy of another one."""
+    alike = [
+        (_likeness(look, other), place) for place, other in enumerate(earlier, start=1) if look and other
+    ]
     best = max(alike, default=(0, 0))
     return best[1] if best[0] >= NEARLY_THE_SAME else None

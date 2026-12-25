@@ -10,7 +10,7 @@ from pagereader.application.book_check import NEARLY_THE_SAME, ask_all, question
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import Reading, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
-from pagereader.domain.handwriting import NOTHING, PAIRS, Hand
+from pagereader.domain.handwriting import NOTHING, TRAITS, Hand
 from pagereader.domain.pages import LOOK_WIDTH, Damage, Pin, likeness
 from pagereader.domain.questions import NUMBER, READABLE
 
@@ -137,7 +137,7 @@ def test_the_hand_of_each_page_is_compared_with_its_book(pins_of: PinsOf) -> Non
     six = Scan("six", "maths", tuple(Sheet("book", page) for page in range(1, 7)))
     pins = pins_of(six)
     for page in range(1, 7):
-        shares = bytearray(PAIRS)
+        shares = bytearray(TRAITS)
         shares[0 if page != 4 else 9], shares[20 + page] = 200, 20
         key = f"book/{page} 0-1"
         pins[key] = replace(pins[key], hand=Hand(shares.hex(), 50_000))
@@ -155,7 +155,7 @@ def test_unused_pages_at_the_end_are_neither_unreadable_nor_repeated(pins_of: Pi
     """Both look the same, and a reader calls them not readable. Their printed numbers still count."""
     pins = pins_of(SCAN)
     for page in (2, 3):
-        pins[f"book/{page} 0-1"] = replace(pins["book/2 0-1"], hand=NOTHING)
+        pins[f"book/{page} 0-1"] = replace(pins["book/2 0-1"], look="", hand=NOTHING)
     said = read_scan(SCAN, pins, Scripted(readable=("No", 0.9)))
     assert [(r.number, r.readable, r.repeats) for r in said[1:]] == [(5, None, None)] * 2
     assert said[0].readable is False

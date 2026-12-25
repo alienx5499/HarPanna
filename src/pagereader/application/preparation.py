@@ -2,9 +2,9 @@ from collections.abc import Callable, Container, Mapping, MutableMapping, Sequen
 
 from ..domain.errors import CannotContinue
 from ..domain.handwriting import NOTHING
-from ..domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Picture, Pin, Region, picture_key
+from ..domain.pages import Picture, Pin, Region, picture_key
 
-EMPTY = Pin("empty paper", "0" * (LOOK_WIDTH * LOOK_HEIGHT), NOTHING)
+EMPTY = Pin("empty paper", hand=NOTHING)
 """Stands for every view with nothing on the paper. No picture of it is kept and no reader is asked."""
 
 

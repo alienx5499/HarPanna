@@ -66,7 +66,8 @@ class Pin:
     """What is recorded of a picture, so answers and repeated pages are found without the picture itself."""
 
     sha256: str
-    look: str
+    look: str = ""
+    """A small copy of the ink: one hex digit per pixel, row by row. Only for a whole page with writing."""
     hand: Hand | None = None
     """Only for a whole page."""
 
@@ -83,7 +84,6 @@ class Picture:
     sha256: str
     png: bytes
     look: str
-    """A small grey copy: one hex digit per pixel, row by row."""
     hand: Hand | None = None
 
     @property
