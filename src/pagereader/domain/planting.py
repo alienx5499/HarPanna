@@ -51,10 +51,13 @@ def _scans(book: KnownBook, books: Sequence[KnownBook], random: Random) -> Itera
     sheets = tuple(Sheet(book.document, page) for page in range(1, len(book.pages) + 1))
     places = _places(book)
 
-    def two(choices: Sequence[int]) -> list[int]:
-        if len(choices) < 2:
+    def enough[Choice](choices: list[Choice], least: int = 2) -> list[Choice]:
+        if len(choices) < least:
             raise CannotContinue(f"{book.document} has too few pages to plant every fault in. Leave it out.")
-        return random.sample(choices, 2)
+        return choices
+
+    def two(choices: list[int]) -> list[int]:
+        return random.sample(enough(choices), 2)
 
     def planted(name: str, fault: Fault, shows: int, place: int, *instead: Sheet) -> Scan:
         changed = (*sheets[: place - 1], *instead, *sheets[place:])
@@ -67,7 +70,7 @@ def _scans(book: KnownBook, books: Sequence[KnownBook], random: Random) -> Itera
 
     place = random.choice(places)
     yield planted("repeated-next", Fault.REPEATED, place + 1, place, sheets[place - 1], sheets[place - 1])
-    first, later = random.choice([(a, b) for a in places for b in places if b > a + 1])
+    first, later = random.choice(enough([(a, b) for a in places for b in places if b > a + 1], least=1))
     yield planted("repeated-later", Fault.REPEATED, later, later, sheets[first - 1])
 
     strangers = {place: _same_number(book, place, books) for place in places}

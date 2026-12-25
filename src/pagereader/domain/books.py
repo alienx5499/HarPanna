@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
+from .errors import CannotContinue
 from .pages import Damage
 
 NOT_READABLE = "blurred or not the right way up"
@@ -53,6 +54,10 @@ class Scan:
     group: str
     sheets: tuple[Sheet, ...]
     faults: tuple[Known, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not self.sheets:
+            raise CannotContinue(f"{self.id} has no pages. Scan the book again or leave it out.")
 
     @property
     def as_published(self) -> bool:

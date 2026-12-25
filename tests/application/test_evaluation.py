@@ -164,6 +164,11 @@ def test_each_real_fault_of_a_book_is_counted() -> None:
     assert (tally.real.right, tally.real.wrong, tally.other_places) == (2, 1, 0)
 
 
+def test_a_scan_without_pages_is_refused() -> None:
+    with pytest.raises(CannotContinue, match="book has no pages"):
+        Scan("book", "maths", ())
+
+
 def test_a_set_without_good_books_is_refused() -> None:
     with pytest.raises(CannotContinue, match="no good book"):
         measure([checked(Fault.MISSING, 5, published=True)])

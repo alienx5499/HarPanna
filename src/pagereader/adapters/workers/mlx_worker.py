@@ -3,7 +3,7 @@
 import os
 import sys
 
-from serve import Ask, end_tokens, serve
+from serve import Ask, end_tokens, given_tokens, serve
 
 
 def load() -> Ask:
@@ -19,7 +19,7 @@ def load() -> Ask:
     def ask(
         picture: str, question: str, limit: int, given: str | None
     ) -> tuple[str, list[tuple[str, float]], bool]:
-        forced = processor.tokenizer.encode(given, add_special_tokens=False) if given else []
+        forced = given_tokens(processor.tokenizer, given)
         inputs, cache = mlx_inputs(prepare(processor, question, [picture])), None
         ids: list[int] = []
         tokens: list[tuple[str, float]] = []

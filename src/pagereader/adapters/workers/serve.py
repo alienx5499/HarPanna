@@ -9,7 +9,7 @@ import sys
 import time
 from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol
+from typing import Any, Protocol
 
 
 class Ask(Protocol):
@@ -32,6 +32,16 @@ def serve(load: Callable[[], Ask]) -> None:
         except Exception as error:
             reply = {"error": f"{type(error).__name__}: {error}"}
         print(json.dumps(reply), file=replies, flush=True)
+
+
+def given_tokens(tokenizer: Any, given: str | None) -> list[int]:
+    """The given answer as the model reads it. Without one, the model answers by itself."""
+    if not given:
+        return []
+    tokens: list[int] = tokenizer.encode(given, add_special_tokens=False)
+    if not tokens:
+        raise ValueError(f"the given answer {given!r} has no tokens for this model")
+    return tokens
 
 
 def end_tokens(folder: str) -> set[int]:

@@ -3,7 +3,7 @@
 import sys
 from typing import Any
 
-from serve import Ask, end_tokens, serve
+from serve import Ask, end_tokens, given_tokens, serve
 
 
 def load() -> Ask:
@@ -30,8 +30,7 @@ def load() -> Ask:
         }
         start = inputs["input_ids"].shape[1]
         settings: dict[str, Any] = {"max_new_tokens": limit}
-        if given:
-            forced = tokenizer.encode(given, add_special_tokens=False)
+        if forced := given_tokens(tokenizer, given):
             settings = {
                 "max_new_tokens": len(forced),
                 "prefix_allowed_tokens_fn": lambda _, ids: [forced[len(ids) - start]],

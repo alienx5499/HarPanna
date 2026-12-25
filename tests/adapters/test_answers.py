@@ -83,6 +83,20 @@ def test_half_a_line_from_a_stopped_run_is_asked_again(tmp_path: Path) -> None:
     assert len(AnswerFile(file).answers) == 2
 
 
+def test_a_whole_last_line_without_its_line_break_is_kept(tmp_path: Path) -> None:
+    file = tmp_path / "model.jsonl"
+    live = Recording(Live(), open_to_record(file))
+    for picture in ("one", "two"):
+        live.ask(picture, QUESTION)
+    before = file.read_bytes()
+    file.write_bytes(before[:-1])
+    recorded = open_to_record(file)
+    assert [picture for _, picture, _ in recorded.answers] == ["one", "two"]
+    Recording(Live(), recorded).ask("three", QUESTION)
+    assert file.read_bytes().startswith(before)
+    assert len(AnswerFile(file).answers) == 3
+
+
 @pytest.mark.parametrize("odd", ["\u2028", "\u2029", "\x85", "\x0c", "\r", "\n"])
 def test_a_line_break_inside_an_answer_does_not_split_its_line(odd: str, tmp_path: Path) -> None:
     file = tmp_path / "model.jsonl"

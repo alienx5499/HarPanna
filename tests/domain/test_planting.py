@@ -124,3 +124,8 @@ def test_the_ends_other_sheets_and_the_real_faults_are_left_alone(seed: int) -> 
 def test_a_book_without_a_partner_in_its_group_is_refused() -> None:
     with pytest.raises(CannotContinue, match=r"wars has too few pages.*Leave it out"):
         plant([BOOKS[0], BOOKS[1], BOOKS[3]], seed=1)
+
+
+def test_a_book_with_only_two_neighbours_to_plant_in_is_refused() -> None:
+    with pytest.raises(CannotContinue, match=r"short has too few pages.*Leave it out"):
+        plant([book("short", "maths", *[W] * 4), BOOKS[0], BOOKS[1]], seed=1)

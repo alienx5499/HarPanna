@@ -7,6 +7,7 @@ from io import BytesIO
 from pathlib import Path
 from types import ModuleType
 
+import numpy as np
 import pypdfium2
 from PIL import Image
 
@@ -61,11 +62,20 @@ class PageShape:
         start = time.perf_counter()
         # Both pages are drawn equally wide, so the same shape means the same height.
         with Image.open(self._pictures.file(picture)) as image:
-            edge = [image.getpixel((0, row)) for row in range(image.height)]
-        above = edge.index((255, 0, 0)) - LINE_TOP
-        below = len(edge) - GAP - above
+            above = _line_between(image) - LINE_TOP
+            below = image.height - GAP - above
         text = SAME if above == below else NEW
         return Answer(text, (), round(time.perf_counter() - start, 3), stopped=True)
+
+
+def _line_between(joined: Image.Image) -> int:
+    """The first row of the red line. A red mark in the margin does not go from edge to edge."""
+    red = (255, 0, 0)
+    edge = np.asarray(joined.crop((0, 0, 1, joined.height)))[:, 0]
+    for row in np.flatnonzero((edge == red).all(axis=1)).tolist():
+        if joined.crop((0, row, joined.width, row + 1)).getcolors(1) == [(joined.width, red)]:
+            return row
+    raise CannotContinue("This picture has no red line, so it does not show two pages.")
 
 
 def breaks_as_text(results: Mapping[str, Sequence[Outcome]]) -> str:

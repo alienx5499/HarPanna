@@ -14,6 +14,8 @@ from .pictures import PictureFolder
 
 # The model folders bring their own code, so they run without a network where the system can block it.
 NO_NETWORK = ("sandbox-exec", "-p", "(version 1)(allow default)(deny network*)")
+LAST_ANSWER = 120
+"""Seconds a model gets to finish at the end. The slowest recorded answer took 10."""
 
 
 @dataclass(frozen=True)
@@ -66,7 +68,11 @@ class ModelReader:
         return self
 
     def __exit__(self, *_: object) -> None:
-        self._process.communicate()
+        try:
+            self._process.communicate(timeout=LAST_ANSWER)
+        except subprocess.TimeoutExpired:  # every answer was already taken, so nothing is lost
+            self._process.kill()
+            self._process.communicate()
 
     def ask(self, picture: str, question: Question) -> Answer:
         request = {

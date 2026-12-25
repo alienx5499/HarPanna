@@ -1,6 +1,7 @@
 """The real worker processes and their real loops, with stand-ins for the GPU libraries and the models."""
 
 import sys
+import time
 from collections.abc import Iterator
 from hashlib import sha256
 from io import BytesIO
@@ -9,6 +10,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
+from pagereader.adapters import models
 from pagereader.adapters.models import MODELS, Model, ModelReader, open_model
 from pagereader.adapters.pictures import PictureFolder
 from pagereader.domain.answers import Question, Token
@@ -33,7 +35,7 @@ from mlx.core import Row
 print("a library that prints must not break the protocol", flush=True)
 class Tokenizer:
     def decode(self, ids, skip_special_tokens=False): return "".join(map(str, ids))
-    def encode(self, text, add_special_tokens): return [int(digit) for digit in text]
+    def encode(self, text, add_special_tokens): return [int(digit) for digit in text.strip()]
 class Processor: tokenizer = Tokenizer()
 class PatramMLX:
     def __init__(self, folder): self.after = {None: (4, 0.75), 4: (2, 0.5), 2: (0, 0.9)}
@@ -73,7 +75,7 @@ from torch import Tensor
 print("a library that prints must not break the protocol", flush=True)
 class Tokenizer:
     def decode(self, ids, skip_special_tokens=False): return "".join(map(str, ids))
-    def encode(self, text, add_special_tokens): return [int(digit) for digit in text]
+    def encode(self, text, add_special_tokens): return [int(digit) for digit in text.strip()]
     def apply_chat_template(self, chat, **_): return chat[0]["content"][1]["text"]
 class Processor:
     tokenizer = Tokenizer()
@@ -138,6 +140,12 @@ def test_a_given_answer_is_scored_token_by_token(reader: ModelReader) -> None:
     assert answer.tokens == (Token("4", 0.75), Token("3", 0.125))
 
 
+def test_a_given_answer_that_is_no_token_for_the_model_is_refused(reader: ModelReader) -> None:
+    with pytest.raises(CannotContinue, match="' ' has no tokens"):
+        reader.ask("p", Question("Which page?", 12, given=" "))
+    assert reader.ask("p", Question("Which page?", 12)).text == "42"
+
+
 def test_a_failed_question_says_why_and_the_reader_goes_on(reader: ModelReader) -> None:
     with pytest.raises(CannotContinue, match="no such page"):
         reader.ask("p", Question("crash", 12))
@@ -152,6 +160,16 @@ def test_a_model_that_dies_is_a_loud_error(tmp_path: Path) -> None:
         pytest.raises(CannotContinue, match="stopped"),
     ):
         broken.ask("p", Question("Which page?", 12))
+
+
+def test_a_model_that_hangs_at_the_end_is_stopped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(models, "LAST_ANSWER", 0.1)
+    start = time.monotonic()
+    with ModelReader(
+        "test@1", [sys.executable, "-c", "import time; time.sleep(60)"], PictureFolder(tmp_path)
+    ):
+        pass
+    assert time.monotonic() - start < 10
 
 
 def test_a_missing_or_different_model_is_refused(tmp_path: Path) -> None:

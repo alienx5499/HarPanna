@@ -38,10 +38,23 @@ class AnswerFile:
 def open_to_record(file: Path) -> AnswerFile:
     """A run that died while writing leaves half a line. It is cut off, so that question is asked again."""
     if file.exists():
-        whole_lines = file.read_bytes().rfind(b"\n") + 1
+        content = file.read_bytes()
+        last = content.rfind(b"\n") + 1
         with file.open("r+b") as lines:
-            lines.truncate(whole_lines)
+            if _is_whole(content[last:]):  # only its line break is gone, as some editors leave it
+                lines.seek(len(content))
+                lines.write(b"\n")
+            else:
+                lines.truncate(last)
     return AnswerFile(file)
+
+
+def _is_whole(line: bytes) -> bool:
+    try:
+        json.loads(line)
+    except ValueError:
+        return False
+    return True
 
 
 class Recorded:

@@ -14,7 +14,7 @@ from pagereader.application.preparation import pinned
 from pagereader.domain.answers import Answer, Question
 from pagereader.domain.cases import NOTHING, Case, Source, Verdict
 from pagereader.domain.page_streams import NEW, SAME, SAME_DOCUMENT, pairs
-from pagereader.domain.pages import Region
+from pagereader.domain.pages import Picture, Region
 
 RECORDED = Path(__file__).parents[2] / "data" / "page-streams"
 
@@ -63,6 +63,17 @@ def test_the_shape_of_both_pages_is_read_from_the_picture(
     folder = PictureFolder(tmp_path / "pictures")
     folder.keep(picture)
     assert PageShape(folder).ask(picture.sha256, SAME_DOCUMENT).text == answer
+
+
+def test_a_red_mark_in_the_margin_is_not_the_line_between_the_pages(tmp_path: Path) -> None:
+    picture = BytesIO()
+    joined = Image.new("RGB", (1200, 820), "white")
+    joined.paste("red", (0, 406, 1200, 414))
+    joined.paste("red", (0, 100, 30, 110))
+    joined.save(picture, "PNG")
+    folder = PictureFolder(tmp_path)
+    folder.keep(Picture("marked", picture.getvalue(), ""))
+    assert PageShape(folder).ask("marked", SAME_DOCUMENT).text == SAME
 
 
 def outcome(case: Case, said: str) -> Outcome:
