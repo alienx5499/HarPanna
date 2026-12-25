@@ -22,7 +22,7 @@ from ..domain.errors import CannotContinue
 from ..domain.pages import Region
 from ..domain.planting import plant
 from .answering import complete, recorded_readers
-from .local import DOCUMENTS, PICTURES, write_screen
+from .local import DOCUMENTS, PICTURES, draw_unless_empty, write_screen
 
 WAYS = {"all signals": checks.check, "page numbers only": checks.check_numbers}
 
@@ -34,7 +34,7 @@ def fetch(options: argparse.Namespace) -> None:
         prepare_picture,
         pins=pins,
         kept=PICTURES,
-        draw=partial(draw, documents=DOCUMENTS),
+        draw=partial(draw_unless_empty if _has_scans(options.set) else draw, documents=DOCUMENTS),
         keep=PICTURES.keep,
         renew=options.renew,
     )
@@ -46,9 +46,13 @@ def fetch(options: argparse.Namespace) -> None:
 
 def _drawn(folder: Path) -> list[tuple[Region, ...]]:
     """What must be drawn for a set: the views of its scans, or the regions of its cases."""
-    if (folder / "scans.jsonl").exists():
+    if _has_scans(folder):
         return [view.regions for view in shown(load_scans(folder))]
     return [case.regions for case in load_cases(folder)]
+
+
+def _has_scans(folder: Path) -> bool:
+    return (folder / "scans.jsonl").exists()
 
 
 def plant_faults(options: argparse.Namespace) -> None:
@@ -57,7 +61,7 @@ def plant_faults(options: argparse.Namespace) -> None:
 
 def check(options: argparse.Namespace) -> None:
     scans, pins = load_scans(options.set), load_pins(options.set)
-    wanted = partial(questions, scans, pins)
+    wanted = questions(scans, pins)
     tallies: dict[tuple[str, str], Tally] = {}
     for name in _names(options):
         reader = complete(name, wanted, options.set, options.live)
@@ -73,7 +77,7 @@ def show(options: argparse.Namespace) -> None:
     if scan is None:
         raise CannotContinue(f"{options.set / 'scans.jsonl'} has no scan {options.scan}.")
     pins, name = load_pins(options.set), _names(options)[0]
-    reader = complete(name, partial(questions, [scan], pins), options.set, live=False)
+    reader = complete(name, questions([scan], pins), options.set, live=False)
     readings = read_scan(scan, pins, reader)
     checked = CheckedScan(scan, readings, checks.check(readings))
     write_screen(scan.id, book_page(scan.id, checked, DOCUMENTS, load_masks(options.set / "masks.json")))
@@ -96,7 +100,7 @@ def _results(options: argparse.Namespace) -> dict[str, list[Outcome]]:
     cases, pins = load_cases(options.set), load_pins(options.set)
     wanted = list(dict.fromkeys((pinned(case.regions, pins).sha256, case.question) for case in cases))
     return {
-        name: list(ask_each(cases, pins, complete(name, lambda _: wanted, options.set, options.live)))
+        name: list(ask_each(cases, pins, complete(name, wanted, options.set, options.live)))
         for name in _names(options)
     }
 

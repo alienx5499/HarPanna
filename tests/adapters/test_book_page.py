@@ -12,7 +12,7 @@ from pagereader.domain.books import CheckedScan, Fault, Finding, Reading, Scan, 
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Damage
 
-GOOD = Reading(place=1, number=None, starts_answer=None, carries_on=None, readable=True)
+GOOD = Reading(place=1, number=None, readable=True)
 
 
 def html(documents: Path, *readings: Reading, findings: tuple[Finding, ...] = ()) -> str:
@@ -54,18 +54,11 @@ def test_several_findings_are_all_listed(documents: Path) -> None:
     assert 'data-place="1" data-shows="1 2" data-found' in page
 
 
-@pytest.mark.parametrize(
-    ("carries_on", "reason"),
-    [(True, "but the writing carries on into place 4."), (None, "No other reading shows a fault here.")],
-)
-def test_a_number_jump_that_passed_is_explained(
-    documents: Path, carries_on: bool | None, reason: str
-) -> None:
-    after = replace(GOOD, number=27, carries_on=carries_on)
-    page = html(documents, replace(GOOD, number=21), GOOD, GOOD, after)
+def test_a_number_jump_that_passed_is_explained(documents: Path) -> None:
+    page = html(documents, replace(GOOD, number=21), GOOD, GOOD, replace(GOOD, number=27))
     assert "Printed 21 to 27" in page
     assert 'data-shows="2 3 4"' in page
-    assert reason in page
+    assert "No other reading shows a fault here." in page
 
 
 @pytest.mark.parametrize("numbers", [(3, None, 5, None, 6), (3, 4, 32, 6, 32, 8, 9)])
@@ -77,10 +70,8 @@ def test_a_page_without_a_number_or_with_a_misread_one_is_no_jump(
 
 
 def test_what_could_not_be_told_is_not_shown_as_a_no(documents: Path) -> None:
-    page = html(documents, GOOD, replace(GOOD, starts_answer=False, readable=False))
-    assert page.count("<dd>Not known</dd>") == 2  # starts at place 1, carries on at place 2
-    assert page.count("<dd>No</dd>") == 2
-    assert "<dd>First page</dd>" in page
+    page = html(documents, replace(GOOD, readable=None), replace(GOOD, readable=False))
+    assert (page.count("<dd>Could not tell</dd>"), page.count("<dd>No</dd>")) == (1, 1)
 
 
 def test_the_page_needs_nothing_else_and_escapes_its_title(documents: Path) -> None:

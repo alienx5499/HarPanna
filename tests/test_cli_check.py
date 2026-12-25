@@ -19,17 +19,15 @@ from pagereader.cli import main
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import Fault, Planted, Scan, Sheet
 from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Damage, Pin, picture_key
-from pagereader.domain.questions import CARRIES_ON, NUMBER, READABLE, STARTS_ANSWER
+from pagereader.domain.questions import NUMBER, READABLE
 
 BOOK = tuple(Sheet("book", page) for page in range(1, 7))
 SCANS = [
     Scan("book", "maths", BOOK),
     Scan("book-missing", "maths", BOOK[:3] + BOOK[4:], Planted(Fault.MISSING, 4)),
 ]
-AT_ONCE = 6 * 2
+NEEDED = 6 * 2
 """The number of each page and whether it can be read."""
-NEEDED = AT_ONCE + 3 + 1 + 1
-"""Every second join, the new join where the page is gone, and whether a new answer starts there."""
 
 
 class Truthful:
@@ -49,11 +47,7 @@ class Truthful:
         text = "Yes"
         if question == NUMBER:
             text = str(pages[0] + 2)
-        elif (
-            question == STARTS_ANSWER
-            or (question == CARRIES_ON and pages[1] != pages[0] + 1)
-            or (question == READABLE and Damage.TURNED in picture)
-        ):
+        elif question == READABLE and Damage.TURNED in picture:
             text = "No"
         return Answer(text, (Token(text, 0.9),), seconds=1, stopped=True)
 
@@ -131,11 +125,11 @@ def test_missing_answers_are_counted_and_fail_the_run(
     answers: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     lines = answers.read_text().splitlines(keepends=True)
-    answers.write_text("".join(lines[3:]))  # all three of the first page, one of which the rules cannot use
+    answers.write_text("".join(lines[2:]))
     assert main(["check", "books"]) == 1
     output = capsys.readouterr()
     assert output.out == ""
-    assert f"2 of {NEEDED - 1} answers by patram-4bit are missing" in output.err
+    assert f"2 of {NEEDED} answers by patram-4bit are missing" in output.err
     assert "Add `--live --reader patram-4bit`" in output.err
 
 
@@ -176,17 +170,17 @@ def test_a_stopped_live_run_continues_where_it_was(
     folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     command = ["check", "books", "--live", "--reader", "patram-4bit"]
-    first, second, third = Truthful(patience=13), Truthful(), Truthful()
+    first, second, third = Truthful(patience=9), Truthful(), Truthful()
     live_model(monkeypatch, first)
     with pytest.raises(KeyboardInterrupt):
         main(command)
     live_model(monkeypatch, second)
     assert main(command) == 0
-    assert (len(first.asked), len(second.asked)) == (13, NEEDED - 13)
+    assert (len(first.asked), len(second.asked)) == (9, NEEDED - 9)
     assert len({*first.asked, *second.asked}) == NEEDED
     told = capsys.readouterr()
-    assert f"13 of {NEEDED - 1} answers by patram-4bit are recorded in" in told.err
-    assert told.err.index("3 of 3 asked, 0:00:00 left") < told.err.index("1 of 1 asked, 0:00:00 left")
+    assert f"9 of {NEEDED} answers by patram-4bit are recorded in" in told.err
+    assert "3 of 3 asked, 0:00:00 left" in told.err
 
     live_model(monkeypatch, third)
     assert main(command) == 0
@@ -198,7 +192,7 @@ def test_a_stopped_live_run_continues_where_it_was(
 
 def test_a_live_run_without_the_pictures_does_not_start(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["check", "books", "--live", "--reader", "patram-4bit"]) == 1
-    assert f"{AT_ONCE} pictures are not on this machine. Run `fetch`" in capsys.readouterr().err
+    assert f"{NEEDED} pictures are not on this machine. Run `fetch`" in capsys.readouterr().err
 
 
 def test_fetch_draws_every_view_of_the_scans(folder: Path, documents: Path) -> None:
@@ -208,8 +202,21 @@ def test_fetch_draws_every_view_of_the_scans(folder: Path, documents: Path) -> N
     save_scans(folder / "books", [Scan("book", "maths", (Sheet("book", 1),))])
     save_pins(folder / "books", {})
     assert main(["fetch", "books"]) == 0
-    assert list(load_pins(folder / "books")) == ["book/1 0-0.26", "book/1 0-0.34", "book/1 0-1"]
-    assert len(list((folder / "local" / "pictures").iterdir())) == 3
+    assert list(load_pins(folder / "books")) == ["book/1 0-0.26", "book/1 0-1"]
+    assert len(list((folder / "local" / "pictures").iterdir())) == 2
+
+
+def test_fetch_takes_an_empty_page_of_a_book_as_it_is(folder: Path, documents: Path) -> None:
+    """Page 2 of the book has nothing on it."""
+    (folder / "local").mkdir()
+    documents.rename(folder / "local" / "documents")
+    (folder / "books" / "documents.json").write_text("{}")
+    save_scans(folder / "books", [Scan("book", "maths", (Sheet("book", 2),))])
+    save_pins(folder / "books", {})
+    assert main(["fetch", "books"]) == 0
+    pins = load_pins(folder / "books")
+    assert len(pins) == 2
+    assert all(pin.empty for pin in pins.values())
 
 
 def test_show_writes_the_screen_of_one_scan(

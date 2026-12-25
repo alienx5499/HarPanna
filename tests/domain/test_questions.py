@@ -3,7 +3,7 @@ import pytest
 from pagereader.domain.answers import Answer, Token
 from pagereader.domain.books import Scan, Sheet
 from pagereader.domain.pages import Damage, picture_key
-from pagereader.domain.questions import CARRIES_ON, LEAST_SURE, page_number, views, yes_or_no
+from pagereader.domain.questions import LEAST_SURE, page_number, views, yes_or_no
 
 
 def said(text: str, *sure: float) -> Answer:
@@ -12,12 +12,8 @@ def said(text: str, *sure: float) -> Answer:
 
 def test_a_place_is_shown_as_tested() -> None:
     first, second = views(Scan("s", "maths", (Sheet("book", 4), Sheet("other", 5, Damage.TURNED))))
-    assert first.carries_on is None
-    assert [picture_key(view.regions) for view in first] == ["book/4 0-0.26", "book/4 0-0.34", "book/4 0-1"]
-    assert second.carries_on is not None
-    assert second.carries_on.question == CARRIES_ON
-    assert picture_key(second.carries_on.regions) == "book/4 0.5-1 + other/5 0.04-0.54 turned"
-    assert all(view.regions[-1].damage is Damage.TURNED for view in second)
+    assert [picture_key(view.regions) for view in first] == ["book/4 0-0.26", "book/4 0-1"]
+    assert [picture_key(view.regions) for view in second] == ["other/5 0-0.26 turned", "other/5 0-1 turned"]
 
 
 @pytest.mark.parametrize(

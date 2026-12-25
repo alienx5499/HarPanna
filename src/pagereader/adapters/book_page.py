@@ -27,7 +27,7 @@ class Spread:
     title: str
     reason: str
     same: bool = False
-    """The pages are two copies, so there is no join between them to look at."""
+    """The pages are two copies."""
 
 
 def book_page(
@@ -86,12 +86,8 @@ def _jumps(readings: Sequence[Reading]) -> list[Spread]:
             place=after.place,
             shows=tuple(range(before.place, after.place + 1))[-WIDEST_VIEW:],
             title=f"Printed {before.number} to {after.number}",
-            reason=f"The printed numbers go from {before.number} to {after.number}"
-            + (
-                f", but the writing carries on into place {after.place}."
-                if readings[after.place - 1].carries_on
-                else ". No other reading shows a fault here."
-            ),
+            reason=f"The printed numbers go from {before.number} to {after.number}. "
+            "No other reading shows a fault here.",
         )
         for before, after in odd_steps(readings)
     ]
@@ -109,21 +105,13 @@ def _beside(place: int, count: int) -> tuple[int, ...]:
 
 
 def _answers(reading: Reading) -> list[tuple[str, str]]:
-    def said(answer: bool | None, unsaid: str = "Could not tell") -> str:
-        return unsaid if answer is None else "Yes" if answer else "No"
-
-    not_known = "Not known"  # not asked where it could not hold the book, or the reader could not tell
+    readable = {True: "Yes", False: "No", None: "Could not tell"}[reading.readable]
     answers = [
         ("Printed number", "None seen" if reading.number is None else str(reading.number)),
-        ("Starts a new answer", said(reading.starts_answer, not_known)),
-        (
-            "Carries on from the page before",
-            "First page" if reading.place == 1 else said(reading.carries_on, not_known),
-        ),
-        ("Sharp and the right way up", said(reading.readable)),
+        ("Sharp and the right way up", readable),
     ]
     if reading.strangeness is not None:
-        answers.append(("Handwriting", f"{reading.strangeness:.1f} times as far from the rest as usual"))
+        answers.append(("Handwriting differs", f"{reading.strangeness:.1f} times the usual"))
     return [*answers, ("Looks the same as", f"Place {reading.repeats}")] if reading.repeats else answers
 
 

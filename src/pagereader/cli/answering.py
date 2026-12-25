@@ -1,7 +1,7 @@
 """Gets the answers a command needs, from their recording or from a live reader, and tells how far it is."""
 
 import sys
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import timedelta
 from functools import partial
@@ -36,17 +36,11 @@ def recorded_readers(folder: Path) -> list[str]:
     return names
 
 
-def complete(
-    name: str, needed: Callable[[Reader], Sequence[tuple[str, Question]]], folder: Path, live: bool
-) -> Recorded:
-    """A recording with every needed answer. When live, the missing ones are asked now.
-
-    `needed` lists the questions again after each round, because an answer can lead to another question.
-    """
+def complete(name: str, wanted: Sequence[tuple[str, Question]], folder: Path, live: bool) -> Recorded:
+    """A recording with every wanted answer. When live, the missing ones are asked now."""
     place = folder / "answers" / f"{name}.jsonl"
     file = open_to_record(place) if live else AnswerFile(place)
     recorded = Recorded(IDENTITIES[name], file)
-    wanted = needed(recorded)
     missing = recorded.missing(wanted)
     if missing and not live:
         raise CannotContinue(
@@ -64,9 +58,7 @@ def complete(
                 f"{len(absent)} pictures are not on this machine. Run `fetch` on this set first."
             )
         with _live(name) as reader:
-            while missing:
-                ask_all(missing, Recording(reader, file), partial(_tell, of=len(missing)))
-                missing = recorded.missing(needed(recorded))
+            ask_all(missing, Recording(reader, file), partial(_tell, of=len(missing)))
     return recorded
 
 

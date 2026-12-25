@@ -36,7 +36,7 @@
 
   /* Equal heights whatever the paper: each page grows with its own width to height ratio. */
   .stage { min-height: calc(100dvh - 25rem); }
-  .sheets { display: flex; max-width: calc((100dvh - 28rem) * var(--ratios, 2.6) + 2.5rem); }
+  .sheets { display: flex; gap: 2.5rem; max-width: calc((100dvh - 28rem) * var(--ratios, 2.6) + 2.5rem); }
   figure { flex: var(--ratio) 1 0; min-width: 0; }
   /* A printed number that does not fit wraps out of sight. The row of small pages shows it too. */
   figcaption { height: 2.25rem; line-height: 1.5rem; overflow: hidden; }
@@ -46,22 +46,11 @@
   .hold .sheets.found { --thread: var(--red); }
   .found .chosen img, .same img { outline: 4px solid var(--thread); }
 
-  /* The join: from the last line of one page, up, to the first line of the next. */
-  .join { flex: 0 0 2.5rem; margin-top: 2.25rem; display: flex; }
-  .join::before, .join::after { content: ""; flex: 1; border: 0 solid var(--thread); }
-  .join::before { border-bottom-width: 4px; }
-  .join::after { border-top-width: 4px; }
-  .join.yes::after { border-left-width: 4px; }
-  .join.unknown::after { border-left: 4px dotted var(--thread); }
-  .same .join { visibility: hidden; }
-
   .book { grid-column: 1 / -1; border-top: 1px solid var(--rule); padding-top: .75rem; }
   .book header { display: flex; justify-content: space-between; gap: 2rem; margin-bottom: .75rem; }
   .book header p { color: var(--quiet); }
-  .book ol { display: grid; grid-template-columns: repeat({{ [13, (pages | length + 1) // 2] | max }}, minmax(0, 1fr)); row-gap: .6rem; }
-  .book li { position: relative; padding: 9px 6px 0; }
-  .book li::before { content: ""; position: absolute; top: 0; left: 6px; right: 6px; border-top: 4px solid var(--ink); }
-  .book li.yes::before { left: -6px; }
+  .book ol { display: grid; grid-template-columns: repeat({{ [13, (pages | length + 1) // 2] | max }}, minmax(0, 1fr)); row-gap: .6rem; margin: 0 -6px; }
+  .book li { padding: 0 6px; }
   .book button { display: block; width: 100%; line-height: 1.3; }
   .book img { display: block; width: 100%; height: auto; aspect-ratio: 1.29; object-fit: cover; object-position: top; }
   .book li span { display: block; white-space: nowrap; font-size: .9375rem; padding-top: .15rem; }
@@ -79,12 +68,9 @@
     .readings { order: 3; padding-top: 0; margin: 0; }
     .book { order: 4; }
     h1 { font-size: 2.1rem; }
-    .sheets { flex-direction: column; max-width: none; }
+    .sheets { flex-direction: column; gap: 1.5rem; max-width: none; }
     figure { flex: none; }
     figure img { aspect-ratio: auto; }
-    .join { flex: none; height: 1.5rem; margin: 0; justify-content: center; }
-    .join::before { display: none; }
-    .join::after { flex: none; border-top: 0; }
     .book header { display: block; }
     .book ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .book .hint { display: none; }
@@ -134,13 +120,13 @@
 <section class="stage" aria-label="Pages side by side"><div class="sheets"></div></section>
 <section class="book">
 <header><h2>All {{ pages | length }} pages in order, with their printed numbers</h2>
-<p>The line above joins pages where the writing carries on.{% if covered %} Grey boxes cover names, roll numbers and signatures.{% endif %}
+<p>{% if covered %}Grey boxes cover names, roll numbers and signatures.{% endif %}
 
 <span class="hint">Turn pages with the left and right arrow keys.</span></p></header>
 <ol>
 {% for page in pages %}
 {% set place, number = page.reading.place, page.reading.number %}
-<li class="{{ {true: 'yes', false: 'no', none: 'unknown'}[page.reading.carries_on] }}{{ ' flagged' if place in flagged }}">
+<li{% if place in flagged %} class="flagged"{% endif %}>
 <button data-place="{{ place }}" data-shows="{{ page.shows | join(' ') }}" aria-label="Place {{ place }}, {{ 'no printed number seen' if number is none else 'printed number %d' % number }}{{ ', check this page' if place in flagged }}">
 <img src="data:image/webp;base64,{{ page.picture.data }}" width="{{ page.picture.width }}" height="{{ page.picture.height }}" alt="">
 <span{% if number is none %} class="none"{% endif %}>{{ "none" if number is none else number }}</span></button></li>
@@ -169,12 +155,6 @@
     return figure;
   }
 
-  function join(number) {
-    const line = document.createElement("div");
-    line.className = `join ${book[number - 1].parentElement.classList[0]}`;
-    return line;
-  }
-
   function show(button) {
     place = Number(button.dataset.place);
     const numbers = button.dataset.shows.split(" ").map(Number);
@@ -183,7 +163,7 @@
     sheets.classList.toggle("found", "found" in button.dataset);
     sheets.classList.toggle("same", "same" in button.dataset);
     sheets.style.setProperty("--ratios", figures.reduce((sum, each) => sum + Number(each.style.getPropertyValue("--ratio")), 0));
-    sheets.replaceChildren(...figures.flatMap((figure, i) => (i ? [join(numbers[i]), figure] : [figure])));
+    sheets.replaceChildren(...figures);
     for (const each of document.querySelectorAll("[data-readings]")) each.hidden = Number(each.dataset.readings) !== place;
     for (const each of document.querySelectorAll("[data-place]")) {
       if (each === button || each === book[place - 1]) each.setAttribute("aria-current", "true");

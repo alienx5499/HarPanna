@@ -1,7 +1,11 @@
 from collections.abc import Callable, Container, Mapping, MutableMapping, Sequence
 
 from ..domain.errors import CannotContinue
-from ..domain.pages import Picture, Pin, Region, picture_key
+from ..domain.handwriting import NOTHING
+from ..domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Picture, Pin, Region, picture_key
+
+EMPTY = Pin("empty paper", "0" * (LOOK_WIDTH * LOOK_HEIGHT), NOTHING)
+"""Stands for every view with nothing on the paper. No picture of it is kept and no reader is asked."""
 
 
 def attempt_all[Item](items: Sequence[Item], action: Callable[[Item], None]) -> None:
@@ -27,20 +31,25 @@ def prepare_picture(
     regions: Sequence[Region],
     pins: MutableMapping[str, Pin],
     kept: Container[str],
-    draw: Callable[[Sequence[Region]], Picture],
+    draw: Callable[[Sequence[Region]], Picture | None],
     keep: Callable[[Picture], None],
     renew: bool,
 ) -> None:
-    """Draw and keep a picture, and pin it. Recorded answers are found by its hash."""
+    """Draw and keep a picture, and pin it. Recorded answers are found by its hash.
+
+    `draw` gives None where the paper is empty.
+    """
     key = picture_key(regions)
     recorded = pins.get(key)
-    if recorded and recorded.sha256 in kept and not renew:
+    if recorded and (recorded == EMPTY or recorded.sha256 in kept) and not renew:
         return
     picture = draw(regions)
-    if recorded and recorded.sha256 != picture.sha256 and not renew:
+    pin = picture.pin if picture else EMPTY
+    if recorded and recorded.sha256 != pin.sha256 and not renew:
         raise CannotContinue(
             f"{key}: this machine draws a different picture than the recorded one. "
             "Use `fetch --renew`, then `evaluate --live` for every reader."
         )
-    keep(picture)
-    pins[key] = picture.pin
+    if picture:
+        keep(picture)
+    pins[key] = pin

@@ -1,6 +1,6 @@
 """The rules that turn what was read in a scan into the places a person should look at."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from itertools import pairwise
 from typing import NamedTuple
 
@@ -40,45 +40,16 @@ def check_numbers(readings: Sequence[Reading]) -> tuple[Finding, ...]:
         for r in readings
         if r.number in first and r.place not in fitting
     ]
-    missing = [Finding(after.place, Fault.MISSING, _jump(before, after)) for before, after in _jumps(line)]
-    return _one_per_place(repeated + missing)
+    return _one_per_place([*repeated, *_missing_pages(line)])
 
 
 def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
-    """Weighs the numbers, the writing, the hand and the look of the pages against each other.
+    """Weighs the numbers, the handwriting and the look of the pages against each other.
 
     What the reader could not tell is no proof for or against a page.
     """
-    findings = _explained(readings)
-    return _one_per_place([*findings, *_foreign(readings, {finding.place for finding in findings})])
-
-
-def _explained(readings: Sequence[Reading]) -> tuple[Finding, ...]:
-    """What is found without asking how the pages join. A break beside one of these is explained by it."""
-    return _one_per_place(
-        [*_unreadable(readings), *_repeated(readings), *_missing_pages(readings), *_another_hand(readings)]
-    )
-
-
-def joins_to_ask(readings: Sequence[Reading]) -> set[int]:
-    """The places where `check` can still use whether the writing carries on, with what is known so far.
-
-    Ask, fill in the answers and call it again until nothing new comes. A break away from a jump counts only
-    beside another one, so every second join is asked first, and the others only beside a break.
-    """
-    asked = {
-        r.place
-        for before, after in _jumps(_line(readings))
-        for r in readings
-        if before.place < r.place <= after.place
-    }
-    broken = {r.place for r in readings if r.carries_on is False}
-    explained = {finding.place for finding in _explained(readings)}
-    for three in _threes(readings):
-        if _may_be_foreign(three, explained):
-            first, second = sorted((three[1].place, three[2].place), key=lambda place: place % 2)
-            asked |= {first, second} if first in broken else {first}
-    return asked
+    missing = _missing_pages(_line(readings))
+    return _one_per_place([*_unreadable(readings), *_repeated(readings), *missing, *_another_hand(readings)])
 
 
 def odd_steps(readings: Sequence[Reading]) -> list[tuple[Numbered, Numbered]]:
@@ -116,16 +87,8 @@ def _repeated(readings: Sequence[Reading]) -> list[Finding]:
     ]
 
 
-def _missing_pages(readings: Sequence[Reading]) -> list[Finding]:
-    """Jumps in the numbers, each at the join where the writing breaks off, if one does."""
-    findings = []
-    for before, after in _jumps(_line(readings)):
-        across = [r for r in readings if before.place < r.place <= after.place]
-        if _lost(before, after) >= GRAPH_PAGES and all(r.carries_on for r in across):
-            continue  # Only a graph sheet was left out: no writing is lost.
-        broken = [r.place for r in across if r.carries_on is False and r.starts_answer is False]
-        findings.append(Finding((broken or [after.place])[0], Fault.MISSING, _jump(before, after)))
-    return findings
+def _missing_pages(line: Sequence[Numbered]) -> list[Finding]:
+    return [Finding(after.place, Fault.MISSING, _jump(before, after)) for before, after in _jumps(line)]
 
 
 def _another_hand(readings: Sequence[Reading]) -> list[Finding]:
@@ -136,34 +99,6 @@ def _another_hand(readings: Sequence[Reading]) -> list[Finding]:
         for r in readings
         if r.number is not None and r.strangeness is not None and r.strangeness > ANOTHER_HAND
     ]
-
-
-def _foreign(readings: Sequence[Reading], explained: set[int]) -> list[Finding]:
-    """Pages whose writing fits neither neighbour, when a new answer does not explain both breaks."""
-    reason = "The writing does not carry on from the page before, nor into the next page."
-    findings: list[Finding] = []
-    for three in _threes(readings):
-        _, page, following = three
-        if (
-            _may_be_foreign(three, explained)
-            and page.carries_on is following.carries_on is False
-            and False in (page.starts_answer, following.starts_answer)
-        ):
-            explained = explained | {page.place}
-            findings.append(Finding(page.place, Fault.FOREIGN, reason))
-    return findings
-
-
-def _threes(readings: Sequence[Reading]) -> Iterator[tuple[Reading, Reading, Reading]]:
-    """Each page with the one before it and the one after it."""
-    return zip(readings, readings[1:], readings[2:], strict=False)
-
-
-def _may_be_foreign(three: tuple[Reading, Reading, Reading], explained: set[int]) -> bool:
-    """A graph sheet, a map and a cover have no number, and no writing runs through them, so all three pages
-    need one. A break beside a page that already has a finding is explained by that finding.
-    """
-    return not explained & {r.place for r in three} and all(r.number is not None for r in three)
 
 
 def _numbers(readings: Sequence[Reading]) -> list[Numbered]:

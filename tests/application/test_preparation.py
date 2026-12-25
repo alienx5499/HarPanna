@@ -2,7 +2,7 @@ from collections.abc import Sequence
 
 import pytest
 
-from pagereader.application.preparation import attempt_all, prepare_picture
+from pagereader.application.preparation import EMPTY, attempt_all, prepare_picture
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Picture, Pin, Region
 
@@ -49,3 +49,22 @@ def test_a_picture_that_differs_from_its_pin_is_refused() -> None:
             REGIONS, {KEY: Pin("older", "")}, kept, draw, lambda picture: kept.add(picture.sha256), False
         )
     assert not kept
+
+
+def test_empty_paper_is_pinned_without_a_picture_and_not_drawn_again() -> None:
+    drawn: list[Sequence[Region]] = []
+
+    def nothing(regions: Sequence[Region]) -> None:
+        drawn.append(regions)
+
+    pins: dict[str, Pin] = {}
+    for _ in range(2):
+        prepare_picture(REGIONS, pins, (), nothing, lambda _: pytest.fail("kept a picture"), False)
+    assert pins == {KEY: EMPTY}
+    assert EMPTY.empty
+    assert len(drawn) == 1
+
+
+def test_a_page_that_was_recorded_and_is_now_empty_is_refused() -> None:
+    with pytest.raises(CannotContinue, match="--renew"):
+        prepare_picture(REGIONS, {KEY: Pin("older", "")}, (), lambda _: None, lambda _: None, False)

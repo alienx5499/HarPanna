@@ -18,7 +18,7 @@ from pagereader.application.new_book import scanned
 from pagereader.cli import main
 from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.pages import Region
-from pagereader.domain.questions import CARRIES_ON, NUMBER, READABLE, STARTS_ANSWER
+from pagereader.domain.questions import NUMBER, READABLE
 
 HALF = 0.4
 """Writing down to this share of a page leaves its lower half empty."""
@@ -44,14 +44,8 @@ class Truthful:
         if len(self.asked) == self.patience:
             raise KeyboardInterrupt
         self.asked.append((picture, question))
-        numbers = [self.printed[region.page - 1] for region in self.shows[picture]]
-        follows = None not in numbers and numbers[-1] == (numbers[0] or 0) + 1
-        text = {
-            NUMBER: str(numbers[0] or "none"),
-            STARTS_ANSWER: "No",
-            CARRIES_ON: "Yes" if follows else "No",
-            READABLE: "Yes",
-        }[question]
+        number = self.printed[self.shows[picture][0].page - 1]
+        text = {NUMBER: str(number or "none"), READABLE: "Yes"}[question]
         return Answer(text, (Token(text, 0.9),), seconds=1, stopped=True)
 
 
@@ -153,8 +147,8 @@ def test_a_stopped_check_goes_on_where_it_was(
     second = model(monkeypatch, Truthful(file, [3, 4, 5]))
     assert main(command) == 0
     assert "4 of 6 answers by patram-4bit are recorded" in (told := capsys.readouterr().err)
-    assert told.index("2 of 2 asked, 0:00:00 left") < told.index("1 of 1 asked, 0:00:00 left")
-    assert (len(first.asked), len(second.asked)) == (4, 3)  # the join of page 2, and none for page 3
+    assert "2 of 2 asked, 0:00:00 left" in told
+    assert (len(first.asked), len(second.asked)) == (4, 2)
     assert not set(first.asked) & set(second.asked)
 
 
@@ -167,7 +161,7 @@ def test_empty_paper_does_not_hold_a_book(
     assert main(["check-book", str(file)]) == 0
     line, screen = capsys.readouterr().out.splitlines()
     assert line == "This book can go to a marker. Nothing is written at place 4, 5."
-    assert len(reader.asked) == 3 * 2 + 1
+    assert len(reader.asked) == 3 * 2
     html = Path(screen).read_text()
     assert html.count("data:image/webp;base64,") == 5
     assert "Looks the same as" not in html

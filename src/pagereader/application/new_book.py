@@ -1,20 +1,17 @@
 """Checks one new book from the scanner with the questions, the reading and the rules of the evaluation."""
 
 from collections.abc import Callable, Mapping, Sequence
+from functools import partial
 
-from ..domain.answers import Answer, Question
+from ..domain.answers import Question
 from ..domain.books import CheckedScan, Scan, Sheet
 from ..domain.checks import check
 from ..domain.errors import CannotContinue
-from ..domain.handwriting import NOTHING
-from ..domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Picture, Pin, Region, picture_key
+from ..domain.pages import Picture, Pin, Region
 from ..domain.questions import views
-from .book_check import NOT_ASKED, questions, read_scan, shown
-from .preparation import attempt_all, pinned
+from .book_check import questions, read_scan, shown
+from .preparation import attempt_all, pinned, prepare_picture
 from .readers import Reader
-
-EMPTY = Pin("empty paper", "0" * (LOOK_WIDTH * LOOK_HEIGHT), NOTHING)
-"""Stands for every view with nothing on the paper. No picture of it is kept and no reader is asked."""
 
 
 def scanned(name: str, pages: int) -> Scan:
@@ -27,21 +24,14 @@ def draw_book(
 ) -> dict[str, Pin]:
     """Draw and keep everything a reader is asked about. `draw` gives None where the paper is empty."""
     pins: dict[str, Pin] = {}
-
-    def prepare(regions: Sequence[Region]) -> None:
-        picture = draw(regions)
-        if picture:
-            keep(picture)
-        pins[picture_key(regions)] = picture.pin if picture else EMPTY
-
+    prepare = partial(prepare_picture, pins=pins, kept=(), draw=draw, keep=keep, renew=False)
     attempt_all([view.regions for view in shown([scan])], prepare)
     return pins
 
 
-def to_ask(scan: Scan, pins: Mapping[str, Pin], answered: Reader | None = None) -> list[tuple[str, Question]]:
-    """The questions of the evaluation, except those about empty paper."""
-    asked = questions([scan], pins, answered and _SkipsEmpty(answered))
-    wanted = [each for each in asked if each[0] != EMPTY.sha256]
+def to_ask(scan: Scan, pins: Mapping[str, Pin]) -> list[tuple[str, Question]]:
+    """The questions of the evaluation."""
+    wanted = questions([scan], pins)
     if not wanted:
         raise CannotContinue(
             f"There is nothing on any page of {scan.id}. Was the wrong side of the paper scanned?"
@@ -50,7 +40,7 @@ def to_ask(scan: Scan, pins: Mapping[str, Pin], answered: Reader | None = None) 
 
 
 def check_new(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> CheckedScan:
-    readings = read_scan(scan, pins, _SkipsEmpty(reader))
+    readings = read_scan(scan, pins, reader)
     return CheckedScan(scan, readings, check(readings))
 
 
@@ -69,15 +59,6 @@ def notes(checked: CheckedScan, pins: Mapping[str, Pin]) -> list[str]:
     if all(reading.number is None for reading in checked.readings):
         said.append("No page number was read, so a missing page or one from another book would not be found.")
     return said
-
-
-class _SkipsEmpty:
-    def __init__(self, reader: Reader) -> None:
-        self.identity = reader.identity
-        self._reader = reader
-
-    def ask(self, picture: str, question: Question) -> Answer:
-        return NOT_ASKED if picture == EMPTY.sha256 else self._reader.ask(picture, question)
 
 
 def _empty_places(scan: Scan, pins: Mapping[str, Pin]) -> list[int]:

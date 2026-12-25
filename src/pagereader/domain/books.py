@@ -60,17 +60,11 @@ class Scan:
 
 @dataclass(frozen=True)
 class Reading:
-    """What was read at one place in a scan. None means the reader could not tell, or was not asked
-    because the rules could not use the answer.
-    """
+    """What was read at one place in a scan. None: the reader could not tell, or nothing is there."""
 
     place: int
     number: int | None
     """The printed page number."""
-    starts_answer: bool | None
-    """The first written line starts a new answer."""
-    carries_on: bool | None
-    """The writing carries on from the page before. None at the first place."""
     readable: bool | None
     repeats: int | None = None
     """An earlier place whose picture is nearly the same."""
