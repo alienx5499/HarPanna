@@ -78,7 +78,7 @@ def test_the_published_score_stands_beside_calling_every_page_new() -> None:
 
 
 def test_another_set_has_no_such_score() -> None:
-    case = Case("a", "maths", (Region("maths", 1),), Question("Which page?", 12), NOTHING, Source.EYE)
+    case = Case("a", "maths", (Region("maths", 1),), Question("Which page?", 12), NOTHING, Source.LABEL)
     assert breaks_as_text({"model": [outcome(case, NOTHING)]}) == ""
 
 

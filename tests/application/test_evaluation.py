@@ -20,7 +20,7 @@ class Always:
 
 
 def case(name: str, group: str, page: int, truth: str) -> Case:
-    return Case(name, group, (Region(group, page),), Question("Which page?", 12), truth, Source.EYE)
+    return Case(name, group, (Region(group, page),), Question("Which page?", 12), truth, Source.LABEL)
 
 
 CASES = [case("a", "maths", 1, "7"), case("b", "maths", 1, "8"), case("c", "history", 1, NOTHING)]

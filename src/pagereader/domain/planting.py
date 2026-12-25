@@ -1,4 +1,4 @@
-"""Known bad books, made from published ones whose pages a person has read."""
+"""Known bad books, made from published ones whose page numbers were read beforehand."""
 
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
@@ -23,7 +23,7 @@ class Kind(StrEnum):
 
 @dataclass(frozen=True)
 class KnownPage:
-    """What a person saw on a page. The number is None where the scan shows none that can be read."""
+    """What is on a page. The number is None where the scan shows none that can be read."""
 
     number: int | None
     kind: Kind

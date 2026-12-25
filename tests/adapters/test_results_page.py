@@ -10,7 +10,7 @@ from pagereader.domain.pages import Picture, Region
 
 def outcome(name: str, verdict: Verdict) -> Outcome:
     question = Question("Which <page>?", 12)
-    case = Case(name, "maths", (Region("maths", 1),), question, "7", Source.EYE)
+    case = Case(name, "maths", (Region("maths", 1),), question, "7", Source.LABEL)
     return Outcome(case, f"picture-{name}", Answer("<8>", (Token("<8>", 0.5),), 1.0, True), verdict)
 
 
@@ -26,7 +26,7 @@ def page(folder: Path) -> str:
 def test_every_failure_is_shown_with_its_question_answer_and_truth(tmp_path: Path) -> None:
     html = page(tmp_path)
     assert html.count("<article") == 2
-    for text in ("Which &lt;page&gt;?", "&lt;8&gt;", "read by eye", "50%"):
+    for text in ("Which &lt;page&gt;?", "&lt;8&gt;", "read by Claude", "50%"):
         assert text in html
     assert "<8>" not in html
 

@@ -12,7 +12,7 @@ class Source(StrEnum):
     """Where the truth of a case came from."""
 
     PLANTED = "planted by a script"
-    EYE = "read by eye"
+    LABEL = "read by Claude"
 
 
 class Verdict(StrEnum):

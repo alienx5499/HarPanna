@@ -1,4 +1,4 @@
-"""The files about whole books: pages.json, read by eye, and scans.jsonl, made from it."""
+"""The files about whole books: pages.json, read by Claude, and scans.jsonl, made from it."""
 
 import json
 from collections.abc import Iterable

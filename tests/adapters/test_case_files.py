@@ -14,21 +14,23 @@ RECORDED = Path(__file__).parents[2] / "data" / "page-numbers-2018"
 
 LINE = (
     '{"id": "a", "group": "maths", "regions": [["maths", 1, [0, 0.26]], ["maths", 2, [0, 1]]], '
-    '"question": "Which page?", "limit": 12, "truth": "7", "source": "read by eye"}\n'
+    '"question": "Which page?", "limit": 12, "truth": "7", "source": "read by Claude"}\n'
 )
 
 
 def test_a_case_is_read_from_its_line(tmp_path: Path) -> None:
     (tmp_path / "cases.jsonl").write_text(LINE)
     regions = (Region("maths", 1, (0, 0.26)), Region("maths", 2))
-    assert load_cases(tmp_path) == [Case("a", "maths", regions, Question("Which page?", 12), "7", Source.EYE)]
+    assert load_cases(tmp_path) == [
+        Case("a", "maths", regions, Question("Which page?", 12), "7", Source.LABEL)
+    ]
 
 
 @pytest.mark.parametrize(
     ("text", "message"),
     [
         (LINE + LINE, "line 2.*twice"),
-        (LINE.replace("read by eye", "a guess"), "line 1.*a guess"),
+        (LINE.replace("read by Claude", "a guess"), "line 1.*a guess"),
         (LINE.replace('"truth"', '"thruth"'), "line 1"),
         ("", "no cases"),
     ],
