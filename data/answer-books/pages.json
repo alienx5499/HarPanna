@@ -196,7 +196,7 @@
  },
  "12-028_political_sc": {
   "group": "humanities",
-  "real_fault": {"fault": "page unreadable", "place": 26, "seen": "Printed page 27 lies on its side."},
+  "real_faults": [{"fault": "page unreadable", "place": 26, "seen": "Printed page 27 lies on its side."}],
   "pages": [
    [3, "written"],
    [4, "written"],
@@ -233,7 +233,7 @@
  },
  "12-029_geography": {
   "group": "humanities",
-  "real_fault": {"fault": "page missing", "place": 27, "seen": "Printed page 26 is not in the file. A map lies over it on PDF page 25, and page 27 starts at point 2 of an answer."},
+  "real_faults": [{"fault": "page missing", "place": 27, "seen": "Printed page 26 is not in the file. A map lies over it on PDF page 25, and page 27 starts at point 2 of an answer."}],
   "pages": [
    [null, "written"],
    [3, "written"],
@@ -479,7 +479,7 @@
  },
  "12-12_055_accountancy": {
   "group": "commerce",
-  "real_fault": {"fault": "page repeated", "place": 14, "seen": "PDF pages 13 and 14 are both printed page 15."},
+  "real_faults": [{"fault": "page repeated", "place": 14, "seen": "PDF pages 13 and 14 are both printed page 15."}],
   "pages": [
    [3, "written"],
    [4, "written"],

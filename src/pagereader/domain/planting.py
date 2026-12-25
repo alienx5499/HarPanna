@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from random import Random
 
-from .books import Fault, Planted, Scan, Sheet
+from .books import Fault, Known, Scan, Sheet
 from .errors import CannotContinue
 from .pages import Damage
 
@@ -18,6 +18,7 @@ class Kind(StrEnum):
     GRAPH = "graph"
     MAP = "map"
     COVER = "booklet cover"
+    EMPTY = "empty"
 
 
 @dataclass(frozen=True)
@@ -30,12 +31,12 @@ class KnownPage:
 
 @dataclass(frozen=True)
 class KnownBook:
-    """A published book with all its pages in order, and the fault it already had, if any."""
+    """A published book with all its pages in order, and the faults it already had."""
 
     document: str
     group: str
     pages: tuple[KnownPage, ...]
-    real_fault: Planted | None = None
+    real_faults: tuple[Known, ...] = ()
 
 
 def plant(books: Sequence[KnownBook], seed: int) -> list[Scan]:
@@ -57,9 +58,9 @@ def _scans(book: KnownBook, books: Sequence[KnownBook], random: Random) -> Itera
 
     def planted(name: str, fault: Fault, shows: int, place: int, *instead: Sheet) -> Scan:
         changed = (*sheets[: place - 1], *instead, *sheets[place:])
-        return Scan(f"{book.document}-{name}", book.group, changed, Planted(fault, shows))
+        return Scan(f"{book.document}-{name}", book.group, changed, (Known(fault, shows),))
 
-    yield Scan(book.document, book.group, sheets, book.real_fault)
+    yield Scan(book.document, book.group, sheets, book.real_faults)
 
     for count, place in enumerate(two(places), start=1):
         yield planted(f"missing-{count}", Fault.MISSING, place, place)
@@ -79,13 +80,12 @@ def _scans(book: KnownBook, books: Sequence[KnownBook], random: Random) -> Itera
 
 
 def _places(book: KnownBook) -> list[int]:
-    real = book.real_fault
     return [
         place
         for place, page in enumerate(book.pages, start=1)
         if 1 < place < len(book.pages)
         and page.kind is Kind.WRITTEN
-        and not (real and abs(place - real.place) <= APART)
+        and all(abs(place - real.place) > APART for real in book.real_faults)
     ]
 
 

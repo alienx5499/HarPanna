@@ -1,8 +1,10 @@
+from dataclasses import replace
+
 import pytest
 
 from pagereader.application.evaluation import ask_each, measure, rows
 from pagereader.domain.answers import Answer, Question, Token
-from pagereader.domain.books import CheckedScan, Fault, Finding, Planted, Scan, Sheet
+from pagereader.domain.books import CheckedScan, Fault, Finding, Known, Scan, Sheet
 from pagereader.domain.cases import NOTHING, Case, Source, Verdict
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Damage, Pin, Region
@@ -55,9 +57,9 @@ def checked(
     fault: Fault | None, place: int, *flagged: int, published: bool = False, document: str = "book"
 ) -> CheckedScan:
     """A book of ten pages. Unless it is `published`, a fault takes out the page at its place."""
-    planted = Planted(fault, place) if fault else None
+    faults = (Known(fault, place),) if fault else ()
     pages = (page for page in range(1, 11) if published or not fault or page != place)
-    scan = Scan("scan", "maths", tuple(Sheet(document, page) for page in pages), planted)
+    scan = Scan("scan", "maths", tuple(Sheet(document, page) for page in pages), faults)
     return CheckedScan(scan, (), tuple(Finding(place, Fault.FOREIGN, "why") for place in flagged))
 
 
@@ -92,7 +94,7 @@ def test_a_flag_that_the_untouched_book_has_too_catches_nothing(
 def test_a_page_that_was_flagged_before_it_was_blurred_is_not_caught() -> None:
     good = checked(None, 0, 5)
     sheets = (*good.scan.sheets[:4], Sheet("book", 5, Damage.BLURRED), *good.scan.sheets[5:])
-    blurred = Scan("blurred", "maths", sheets, Planted(Fault.UNREADABLE, 5))
+    blurred = Scan("blurred", "maths", sheets, (Known(Fault.UNREADABLE, 5),))
     assert measure([good, CheckedScan(blurred, (), good.findings)]).all_caught.right == 0
 
 
@@ -123,6 +125,15 @@ def test_flags_away_from_the_fault_are_counted_in_every_scan_with_a_fault() -> N
     planted = checked(Fault.MISSING, 5, 2, 4, 5, 7, 7, 8)
     tally = measure([good, real, planted])
     assert (tally.other_places, tally.faulty_pages) == (1 + 2, 10 + 9)
+
+
+def test_each_real_fault_of_a_book_is_counted() -> None:
+    first = checked(Fault.REPEATED, 3, 3, 9, published=True)
+    known = (*first.scan.faults, Known(Fault.MISSING, 6), Known(Fault.SWAPPED, 10))
+    both = replace(first, scan=replace(first.scan, faults=known))
+    tally = measure([checked(None, 0, document="good"), both])
+    # Place 9 is the first of the two pages that are in the wrong order.
+    assert (tally.real.right, tally.real.wrong, tally.other_places) == (2, 1, 0)
 
 
 def test_a_set_without_good_books_is_refused() -> None:

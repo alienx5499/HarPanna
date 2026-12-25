@@ -13,7 +13,7 @@ from pagereader.adapters.scan_files import save_scans
 from pagereader.application.book_check import questions
 from pagereader.cli import main
 from pagereader.domain.answers import Answer, Token
-from pagereader.domain.books import Fault, Planted, Scan, Sheet
+from pagereader.domain.books import Fault, Known, Scan, Sheet
 from pagereader.domain.pages import Damage, Pin
 from pagereader.domain.questions import NUMBER, READABLE
 
@@ -21,7 +21,7 @@ BOOK = tuple(Sheet("book", page) for page in range(1, 6))
 BLURRED = (*BOOK[:2], Sheet("book", 3, Damage.BLURRED), *BOOK[3:])
 SCANS = [
     Scan("book", "maths", BOOK),
-    Scan("book-blurred", "maths", BLURRED, Planted(Fault.UNREADABLE, 3)),
+    Scan("book-blurred", "maths", BLURRED, (Known(Fault.UNREADABLE, 3),)),
 ]
 
 

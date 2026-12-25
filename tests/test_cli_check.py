@@ -17,14 +17,14 @@ from pagereader.adapters.scan_files import save_scans
 from pagereader.application.book_check import ask_all, questions, shown
 from pagereader.cli import main
 from pagereader.domain.answers import Answer, Question, Token
-from pagereader.domain.books import Fault, Planted, Scan, Sheet
+from pagereader.domain.books import Fault, Known, Scan, Sheet
 from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Damage, Pin, picture_key
 from pagereader.domain.questions import NUMBER, READABLE
 
 BOOK = tuple(Sheet("book", page) for page in range(1, 7))
 SCANS = [
     Scan("book", "maths", BOOK),
-    Scan("book-missing", "maths", BOOK[:3] + BOOK[4:], Planted(Fault.MISSING, 4)),
+    Scan("book-missing", "maths", BOOK[:3] + BOOK[4:], (Known(Fault.MISSING, 4),)),
 ]
 NEEDED = 6 * 2
 """The number of each page and whether it can be read."""
@@ -112,7 +112,7 @@ def test_the_two_ways_of_checking_stand_in_their_own_columns(
 ) -> None:
     """A page upside down has its right number here, so the numbers alone cannot show it."""
     turned = (*BOOK[:3], replace(BOOK[3], damage=Damage.TURNED), *BOOK[4:])
-    prepare_set(folder / "books", [SCANS[0], Scan("turned", "maths", turned, Planted(Fault.UNREADABLE, 4))])
+    prepare_set(folder / "books", [SCANS[0], Scan("turned", "maths", turned, (Known(Fault.UNREADABLE, 4),))])
     live_model(monkeypatch, Truthful())
     assert main(["check", "books", "--live", "--reader", "patram-4bit"]) == 0
     lines = [re.split(r"  +", line) for line in capsys.readouterr().out.splitlines()]

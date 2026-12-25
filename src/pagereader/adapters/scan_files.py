@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from ..domain.books import Fault, Planted, Scan, Sheet
+from ..domain.books import Fault, Known, Scan, Sheet
 from ..domain.errors import CannotContinue
 from ..domain.pages import Damage
 from ..domain.planting import Kind, KnownBook, KnownPage
@@ -22,7 +22,9 @@ def load_books(folder: Path) -> list[KnownBook]:
                 document=document,
                 group=entry["group"],
                 pages=tuple(KnownPage(number, Kind(kind)) for number, kind in entry["pages"]),
-                real_fault=_planted(entry.get("real_fault")),
+                real_faults=tuple(
+                    Known(Fault(real["fault"]), real["place"]) for real in entry.get("real_faults", ())
+                ),
             )
             for document, entry in entries.items()
         ]
@@ -42,7 +44,7 @@ def _entry(scan: Scan) -> dict[str, Any]:
     return {
         "id": scan.id,
         "group": scan.group,
-        **({"fault": scan.planted.fault, "place": scan.planted.place} if scan.planted else {}),
+        **({"faults": [[known.fault, known.place] for known in scan.faults]} if scan.faults else {}),
         "sheets": [[s.document, s.page, *([s.damage] if s.damage else [])] for s in scan.sheets],
     }
 
@@ -52,8 +54,5 @@ def _parsed(entry: dict[str, Any]) -> Scan:
         Sheet(document, page, *(Damage(name) for name in damage))
         for document, page, *damage in entry["sheets"]
     )
-    return Scan(entry["id"], entry["group"], sheets, _planted(entry if "fault" in entry else None))
-
-
-def _planted(entry: dict[str, Any] | None) -> Planted | None:
-    return Planted(Fault(entry["fault"]), entry["place"]) if entry else None
+    faults = tuple(Known(Fault(name), place) for name, place in entry.get("faults", ()))
+    return Scan(entry["id"], entry["group"], sheets, faults)

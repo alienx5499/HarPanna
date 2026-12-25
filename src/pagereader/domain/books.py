@@ -16,6 +16,8 @@ class Fault(StrEnum):
     REPEATED = "page repeated"
     FOREIGN = "page from another book"
     UNREADABLE = "page unreadable"
+    SWAPPED = "pages in the wrong order"
+    """Seen in a published book. The check has no rule for it, and the script does not plant it."""
 
     @property
     def shown(self) -> str:
@@ -33,7 +35,7 @@ class Sheet:
 
 
 @dataclass(frozen=True)
-class Planted:
+class Known:
     """A known fault, planted by a script or already in the published book, and the place where it shows."""
 
     fault: Fault
@@ -42,12 +44,12 @@ class Planted:
 
 @dataclass(frozen=True)
 class Scan:
-    """A book as it came off the scanner. Places count from 1. `planted` is None without a known fault."""
+    """A book as it came off the scanner. Places count from 1. A good book has no known fault."""
 
     id: str
     group: str
     sheets: tuple[Sheet, ...]
-    planted: Planted | None = None
+    faults: tuple[Known, ...] = ()
 
     @property
     def as_published(self) -> bool:

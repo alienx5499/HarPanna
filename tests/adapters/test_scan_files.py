@@ -5,7 +5,7 @@ import pytest
 
 from pagereader.adapters.case_files import load_documents
 from pagereader.adapters.scan_files import load_books, load_scans, save_scans
-from pagereader.domain.books import Fault, Planted, Scan, Sheet
+from pagereader.domain.books import Fault, Known, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Damage
 from pagereader.domain.planting import Kind
@@ -16,7 +16,7 @@ RECORDED = Path(__file__).parents[2] / "data" / "answer-books"
 def test_scans_survive_saving(tmp_path: Path) -> None:
     scans = [
         Scan("maths", "sums", (Sheet("maths", 1), Sheet("maths", 2))),
-        Scan("maths-blurred", "sums", (Sheet("maths", 1, Damage.BLURRED),), Planted(Fault.UNREADABLE, 1)),
+        Scan("maths-blurred", "sums", (Sheet("maths", 1, Damage.BLURRED),), (Known(Fault.UNREADABLE, 1),)),
     ]
     save_scans(tmp_path, scans)
     assert load_scans(tmp_path) == scans
@@ -37,8 +37,8 @@ def test_the_recorded_page_table_covers_every_document() -> None:
     assert [book.document for book in books] == [document.name for document in load_documents(RECORDED)]
     kinds = Counter(page.kind for book in books for page in book.pages)
     assert kinds == {Kind.WRITTEN: 442, Kind.GRAPH: 2, Kind.MAP: 5, Kind.COVER: 5}
-    assert {book.document: book.real_fault for book in books if book.real_fault} == {
-        "12-028_political_sc": Planted(Fault.UNREADABLE, 26),
-        "12-029_geography": Planted(Fault.MISSING, 27),
-        "12-12_055_accountancy": Planted(Fault.REPEATED, 14),
+    assert {book.document: book.real_faults for book in books if book.real_faults} == {
+        "12-028_political_sc": (Known(Fault.UNREADABLE, 26),),
+        "12-029_geography": (Known(Fault.MISSING, 27),),
+        "12-12_055_accountancy": (Known(Fault.REPEATED, 14),),
     }
