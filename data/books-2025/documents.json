@@ -1,0 +1,87 @@
+{
+ "2025-10-english.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/X/English.zip",
+  "bytes": 9207631,
+  "sha256": "1ffff577ba453315bbf727389f9e2d3f81b32c21fe6196a112bdecc84a371ded"
+ },
+ "2025-10-math-basic.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/X/Math_Basic.zip",
+  "bytes": 11067619,
+  "sha256": "737bdaf40567b5423ec5757c4b97e6fee4fbf8db2a1d402422cb52dd192685c7"
+ },
+ "2025-10-math-stand.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/X/Math_Stand.zip",
+  "bytes": 13462821,
+  "sha256": "37ffd113dd4daf76d4e7e09fcb8c04dad34a88874c6f19f4e32585d12bdcdb83"
+ },
+ "2025-10-science.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/X/Science.zip",
+  "bytes": 12786839,
+  "sha256": "62a7eca33d3475ad67d3cd51eecaac4488ee385ca86d5af11a9bc4be05996ebe"
+ },
+ "2025-10-social-science.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/X/Social_Science.zip",
+  "bytes": 10606420,
+  "sha256": "7739f4c03c0b36b72cbb29b65c387de2b57dfd1324820e3c12a0f46f22705f42"
+ },
+ "2025-12-accountancy.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/Accountancy.zip",
+  "bytes": 9653771,
+  "sha256": "1884d299ad178d6b111c60947e654a5ed5e225e8a48754736757f7466faaa7e2"
+ },
+ "2025-12-biology.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/Biology.zip",
+  "bytes": 10155114,
+  "sha256": "f454af899f04b5095a5bc3ccd1281224b3d889ee0b9971b875300170c43cc004"
+ },
+ "2025-12-business-studies.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/Business_Studies.zip",
+  "bytes": 10125719,
+  "sha256": "649d8a7e0f12f5615f1e68f2e1bd69a18bec5a3a2c7651a5e027d831256e2f56"
+ },
+ "2025-12-chemistry.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/Chemistry.zip",
+  "bytes": 12143365,
+  "sha256": "8020d07424adf47fa67ca2f9c46b5c054cc52eb7aff8d2272b050dd37f1a8c83"
+ },
+ "2025-12-economics.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/Economics.zip",
+  "bytes": 12355881,
+  "sha256": "940957b2bd037581d463c241200ba207adc15ac9e45258b379635142bbb60470"
+ },
+ "2025-12-english-core.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/English_Core.zip",
+  "bytes": 12346749,
+  "sha256": "804bd2cbec8ff526ff07ce865fe6a47b30e54ca50f144e15a36281451d7379d5"
+ },
+ "2025-12-english-elective.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/English_Elective.zip",
+  "bytes": 10154651,
+  "sha256": "83974003cdbff072a833ff3e0ca02af1b3d488f9a87408c66365a3f3e301a236"
+ },
+ "2025-12-geography.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/Geography.zip",
+  "bytes": 15400031,
+  "sha256": "521eba3effd9835fb6f107a01aa6b028000dea31d54c3f4a776afbe9099e15f5"
+ },
+ "2025-12-history.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/History.zip",
+  "bytes": 16170163,
+  "sha256": "fbaa9a0a64bf6bba56cc5fe9b2cbc1d06ad1b2a5769b0dd3f08da908bda61c81"
+ },
+ "2025-12-mathematics.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/Mathematics.zip",
+  "bytes": 13250554,
+  "sha256": "f1124c7cc611d7adb43a057945b3532dc8f209df1a77e37b91d04e0a456c0867"
+ },
+ "2025-12-physics.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/Physics.zip",
+  "bytes": 11011347,
+  "sha256": "5ccb914dcf34d83a197dd3510498a0e919340a659cae5d28ff0cf03bfb9fceba"
+ },
+ "2025-12-political-science.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/Political_Science.zip",
+  "bytes": 15995937,
+  "sha256": "e786b1d0822dd1bae80b6539db051d83d9abe8bc2e95c01a4dcd7287cd09c3a3"
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "2025-10-hindi-a.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/X/Hindi_A.zip",
+  "bytes": 8968399,
+  "sha256": "11a274ff65c1c55ecc58cae03bdeb93b5eebe104cdb61e0f67dadd437c410a28"
+ },
+ "2025-10-hindi-b.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/X/Hindi_B.zip",
+  "bytes": 8580146,
+  "sha256": "4a7b5d553935cae957caaa5362a7d8421f687c5bf0ca9a1bc1c95de9bee49617"
+ },
+ "2025-12-hindi-core.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/Hindi_Core.zip",
+  "bytes": 6944981,
+  "sha256": "175854b415e657da5cf9fc4dd43c90c644d27796df4d1ccac8df0c5872e8c203"
+ },
+ "2025-12-hindi-elective.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2025/XII/Hindi_Elective.zip",
+  "bytes": 12999375,
+  "sha256": "aad88f7a774516d246fa647d8e6729f7a708f9d1932673268c6ffd2ddcd38260"
+ }
+}
