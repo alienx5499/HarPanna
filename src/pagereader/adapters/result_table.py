@@ -2,21 +2,11 @@ from collections.abc import Mapping, Sequence
 
 from ..application.evaluation import Row, Tally
 from ..domain.books import Fault
-from ..domain.scores import Score
+from ..domain.scores import Score, Speed
 
-HEADINGS = (
-    "Reader",
-    "Group",
-    "Cases",
-    "Right",
-    "Wrong",
-    "False alarms",
-    "Right, 95% interval",
-    "Seconds p50",
-    "Seconds p95",
-    "Pages a minute",
-    "Cost of 1,000 pages",
-)
+SPEED = ("Seconds p50", "Seconds p95", "Pages a minute", "Cost of 1,000 pages")
+"""The seconds are for one answer. A page needs two answers, and a third one when there is a doubt."""
+HEADINGS = ("Reader", "Group", "Cases", "Right", "Wrong", "False alarms", "Right, 95% interval", *SPEED)
 
 NOTE = """Ranges are 95% intervals. They treat all scans as independent, but several planted scans come from
 each book, so the true ranges are wider.
@@ -29,22 +19,37 @@ Places flagged there that are not part of either are counted as other places."""
 
 def cells(row: Row, price_per_hour: float | None) -> list[str]:
     low, high = row.score.interval
-    cost = "no price given"
-    if price_per_hour is not None:
-        cost = f"{row.speed.cost_per_1000_pages(price_per_hour):.2f}"
     return [
         row.reader,
         row.group,
         *(str(n) for n in (row.score.total, row.score.right, row.score.wrong, row.score.false_alarms)),
         f"{low:.1%} to {high:.1%}",
-        *(f"{row.speed.percentile(percent):.2f}" for percent in (50, 95)),
-        f"{row.speed.pages_per_minute:.1f}",
+        *_speed_cells(row.speed, price_per_hour),
+    ]
+
+
+def _speed_cells(speed: Speed, price_per_hour: float | None) -> list[str]:
+    cost = "no price given"
+    if price_per_hour is not None:
+        cost = f"{speed.cost_per_1000_pages(price_per_hour):.2f}"
+    return [
+        *(f"{speed.percentile(percent):.2f}" for percent in (50, 95)),
+        f"{speed.pages_per_minute:.1f}",
         cost,
     ]
 
 
 def as_text(rows: Sequence[Row], price_per_hour: float | None) -> str:
     return _aligned([HEADINGS, *(cells(row, price_per_hour) for row in rows)])
+
+
+def speeds_as_text(speeds: Mapping[str, Speed], price_per_hour: float | None) -> str:
+    """One line for each reader, for all it was asked about the published books."""
+    lines = [
+        [name, str(speed.pages), str(len(speed.seconds)), *_speed_cells(speed, price_per_hour)]
+        for name, speed in speeds.items()
+    ]
+    return _aligned([("Reader", "Pages", "Answers", *SPEED), *lines])
 
 
 def tallies_as_text(tallies: Mapping[tuple[str, str], Tally]) -> str:

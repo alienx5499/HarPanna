@@ -64,6 +64,7 @@ def _parser() -> argparse.ArgumentParser:
     page.set_defaults(command=report, live=False)
     for command in (table, page):
         command.add_argument("--reader", action="append", choices=IDENTITIES, help="default: all recorded")
+    for command in (books, table, page):
         command.add_argument(
             "--price-per-hour", type=float, help="price of the machine the answers were recorded on"
         )

@@ -1,4 +1,4 @@
-from pagereader.adapters.result_table import as_text, cells, tallies_as_text
+from pagereader.adapters.result_table import as_text, cells, speeds_as_text, tallies_as_text
 from pagereader.application.evaluation import Row, Tally
 from pagereader.domain.books import Fault
 from pagereader.domain.scores import Score, Speed
@@ -14,6 +14,12 @@ def test_cells_show_the_interval_speed_and_cost() -> None:
 
 def test_cost_is_left_open_without_a_price() -> None:
     assert cells(ROW, price_per_hour=None)[-1] == "no price given"
+
+
+def test_the_speed_counts_pages_and_not_answers() -> None:
+    lines = speeds_as_text({"model": Speed(2, (1.0, 2.0, 1.0, 2.0))}, price_per_hour=3.6).splitlines()
+    cells_of = {line.split()[0]: line.split() for line in lines}
+    assert cells_of["model"] == ["model", "2", "4", "1.50", "2.00", "20.0", "3.00"]
 
 
 def test_columns_line_up_as_text() -> None:

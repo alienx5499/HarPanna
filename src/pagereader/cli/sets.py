@@ -10,17 +10,18 @@ from ..adapters.documents import download
 from ..adapters.masking import load_masks
 from ..adapters.page_streams import breaks_as_text
 from ..adapters.pictures import draw
-from ..adapters.result_table import as_text, tallies_as_text
+from ..adapters.result_table import as_text, speeds_as_text, tallies_as_text
 from ..adapters.results_page import results_page
 from ..adapters.scan_files import load_books, load_scans, save_scans
 from ..application.book_check import read_scan, rounds, shown
-from ..application.evaluation import Outcome, Row, Tally, ask_each, measure, rows
+from ..application.evaluation import Outcome, Row, Tally, ask_each, measure, rows, speed
 from ..application.preparation import attempt_all, pinned, prepare_picture
 from ..domain import checks
 from ..domain.books import CheckedScan
 from ..domain.errors import CannotContinue
 from ..domain.pages import Region
 from ..domain.planting import plant
+from ..domain.scores import Speed
 from .answering import complete, recorded_readers
 from .local import DOCUMENTS, PICTURES, draw_unless_empty, write_screen
 
@@ -62,13 +63,16 @@ def plant_faults(options: argparse.Namespace) -> None:
 def check(options: argparse.Namespace) -> None:
     scans, pins = load_scans(options.set), load_pins(options.set)
     tallies: dict[tuple[str, str], Tally] = {}
+    speeds: dict[str, Speed] = {}
     for name in _names(options):
         reader = complete(name, rounds(scans, pins), options.set, options.live)
         readings = [read_scan(scan, pins, reader) for scan in scans]
+        speeds[name] = speed(scans, pins, reader)
         for way, find in WAYS.items():
             pairs = zip(scans, readings, strict=True)
             tallies[name, way] = measure([CheckedScan(scan, read, find(read)) for scan, read in pairs])
     print(tallies_as_text(tallies))
+    print(f"\n{speeds_as_text(speeds, options.price_per_hour)}")
 
 
 def show(options: argparse.Namespace) -> None:
