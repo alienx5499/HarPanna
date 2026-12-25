@@ -104,11 +104,19 @@ def test_a_flag_that_the_untouched_book_has_too_catches_nothing(
 
 def test_a_gap_is_caught_anywhere_in_the_stretch_that_is_named() -> None:
     good, short = checked(None, 0), checked(Fault.MISSING, 5)
-    for since, caught in ((5, True), (6, True), (7, False)):
-        found = replace(short, findings=(Finding(8, Fault.MISSING, "why", since - 1),))
+    for since, caught, others in ((4, 1, 0), (5, 1, 0), (6, 0, 3)):
+        found = replace(short, findings=(Finding(8, Fault.MISSING, "why", since),))
         tally = measure([good, found])
-        assert (tally.all_caught.right, tally.other_places) == (caught, not caught)
+        assert (tally.all_caught.right, tally.other_places) == (caught, others)
+    assert (tally.longest_stretch, measure([good]).longest_stretch) == (3, 0)
     assert measure([good, replace(good, findings=found.findings)]).flagged_places == 3
+
+
+def test_a_wider_stretch_around_an_old_flag_catches_nothing() -> None:
+    # Page 6 was flagged before. Without page 5 the same finding names page 6 only together with page 7.
+    old, short = checked(None, 0, 6), checked(Fault.MISSING, 5)
+    found = replace(short, findings=(Finding(6, Fault.MISSING, "why", 5),))
+    assert measure([old, found]).all_caught.right == 0
 
 
 def test_a_page_that_was_flagged_before_it_was_blurred_is_not_caught() -> None:

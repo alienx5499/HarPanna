@@ -30,7 +30,14 @@ def test_columns_line_up_as_text() -> None:
 def test_ways_of_checking_stand_side_by_side() -> None:
     caught = {Fault.MISSING: Score(3, 1, 0), Fault.FOREIGN: Score(0, 4, 0)}
     good = Tally(
-        caught, Score(1, 2, 0), Score(9, 0, 1), 200, flagged_places=3, faulty_pages=400, other_places=7
+        caught,
+        Score(1, 2, 0),
+        Score(9, 0, 1),
+        200,
+        flagged_places=3,
+        faulty_pages=400,
+        other_places=7,
+        longest_stretch=4,
     )
     text = tallies_as_text({("model", "all signals"): good, ("model", "numbers"): good})
     lines = [line.split("  ") for line in text.splitlines()]
@@ -42,3 +49,4 @@ def test_ways_of_checking_stand_side_by_side() -> None:
     assert cells_of["Good books wrongly flagged"][0] == "1 of 10, 2% to 40%"
     assert cells_of["Pages flagged in good books"][0] == "3 of 200, 1.5 per 100"
     assert cells_of["Other places flagged in scans with a fault"][0] == "7 of 400, 1.8 per 100"
+    assert cells_of["Longest stretch of places in one finding"][0] == "4"

@@ -2,7 +2,7 @@ from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 
 from ..domain.answers import Answer
-from ..domain.books import CheckedScan, Fault, Finding, Known, Scan
+from ..domain.books import CheckedScan, Fault, Known, Scan
 from ..domain.cases import Case, Verdict, judge
 from ..domain.errors import CannotContinue
 from ..domain.pages import Pin
@@ -47,6 +47,8 @@ class Tally:
     """All pages of the scans with a planted or a real fault."""
     other_places: int
     """Flagged in those scans away from the planted and the real fault."""
+    longest_stretch: int
+    """The most places that one finding names. A longer stretch is easier to be right with."""
 
     @property
     def all_caught(self) -> Score:
@@ -100,7 +102,8 @@ def measure(checked: Sequence[CheckedScan]) -> Tally:
         real=Score.of(real),
         good_books=Score.of(Verdict.FALSE_ALARM if each.findings else Verdict.RIGHT for each in good),
         good_pages=sum(len(each.scan.sheets) for each in good),
-        flagged_places=sum(len({place for f in each.findings for place in f.places}) for each in good),
+        flagged_places=sum(len(_flagged(each)) for each in good),
+        longest_stretch=max((len(f.places) for each in checked for f in each.findings), default=0),
         faulty_pages=faulty_pages,
         other_places=other_places,
     )
@@ -117,14 +120,8 @@ def _judged(each: CheckedScan, untouched: CheckedScan) -> tuple[list[Verdict], i
     """Whether each fault was caught, and how many places were flagged that have no fault."""
     flagged = _flagged(each)
     # A page that was flagged before the fault was planted says nothing about the planted fault.
-    before = set() if each.scan.as_published else _pages(untouched)
-    sheets = each.scan.sheets
-    fresh = {
-        place
-        for finding in flagged
-        for place in finding.places
-        if (sheets[place - 1].document, sheets[place - 1].page) not in before
-    }
+    before = set() if each.scan.as_published else set(_flagged(untouched).values())
+    fresh = {place for place, page in flagged.items() if page not in before}
     verdicts = [
         Verdict.WRONG if fresh.isdisjoint(_shows_at(fault)) else Verdict.RIGHT for fault in each.scan.faults
     ]
@@ -132,9 +129,10 @@ def _judged(each: CheckedScan, untouched: CheckedScan) -> tuple[list[Verdict], i
     document = untouched.scan.sheets[0].document
     faulty = {(document, page) for real in untouched.scan.faults for page in _shows_at(real)}
     known = {place for fault in each.scan.faults for place in _shows_at(fault)}
-    return verdicts, sum(
-        known.isdisjoint(finding.places) and page not in faulty for finding, page in flagged.items()
-    )
+    known |= {place for place, page in flagged.items() if page in faulty}
+    # The stretch around a known fault is one finding with it, and not a false alarm.
+    away = [finding.places for finding in each.findings if known.isdisjoint(finding.places)]
+    return verdicts, len({place for places in away for place in places})
 
 
 def _shows_at(fault: Known) -> range:
@@ -145,12 +143,8 @@ def _shows_at(fault: Known) -> range:
     return range(fault.place - (fault.fault in (Fault.MISSING, Fault.SWAPPED)), fault.place + 1)
 
 
-def _flagged(checked: CheckedScan) -> dict[Finding, tuple[str, int]]:
-    """The findings, each with the document and page at its place, good or damaged."""
+def _flagged(checked: CheckedScan) -> dict[int, tuple[str, int]]:
+    """The places a person is sent to, each with the document and page there, good or damaged."""
+    places = {place for finding in checked.findings for place in finding.places}
     sheets = checked.scan.sheets
-    return {f: (sheets[f.place - 1].document, sheets[f.place - 1].page) for f in checked.findings}
-
-
-def _pages(checked: CheckedScan) -> set[tuple[str, int]]:
-    sheets = checked.scan.sheets
-    return {(sheets[p - 1].document, sheets[p - 1].page) for f in checked.findings for p in f.places}
+    return {place: (sheets[place - 1].document, sheets[place - 1].page) for place in places}
