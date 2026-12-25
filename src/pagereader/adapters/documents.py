@@ -1,8 +1,10 @@
 import time
 from hashlib import sha256
 from http.client import HTTPException
+from io import BytesIO
 from pathlib import Path, PurePosixPath
 from urllib.request import urlopen
+from zipfile import BadZipFile, ZipFile
 
 from ..domain.errors import CannotContinue
 from ..domain.pages import Document
@@ -16,6 +18,7 @@ def download(document: Document, folder: Path, pause: float = 1.0) -> None:
     """Put the document in the folder as name.pdf, unless the recorded one is already there.
 
     A table of scanned pages and a plain list keep their own ending. The pages of a table are unpacked.
+    A zip file stands for the one PDF in it, and the recorded hash is the hash of that PDF.
     A document that was published on its side is turned, and the recorded one is kept beside it.
     """
     kind = PurePosixPath(document.url).suffix
@@ -31,7 +34,9 @@ def download(document: Document, folder: Path, pause: float = 1.0) -> None:
         try:
             with urlopen(document.url, timeout=60) as reply:
                 content = reply.read()
-        except (OSError, HTTPException) as error:
+            if kind == ".zip":
+                content = _only_pdf(content)
+        except (OSError, HTTPException, BadZipFile) as error:
             problem = str(error)
             continue
         if _is_recorded(document, content):
@@ -44,6 +49,14 @@ def download(document: Document, folder: Path, pause: float = 1.0) -> None:
             return
         problem = f"the site sent {len(content)} bytes that are not the recorded one"
     raise CannotContinue(f"{document.name}: {problem} ({document.url})")
+
+
+def _only_pdf(content: bytes) -> bytes:
+    with ZipFile(BytesIO(content)) as packed:
+        names = [name for name in packed.namelist() if name.lower().endswith(".pdf")]
+        if len(names) != 1:
+            raise BadZipFile(f"the zip file has {len(names)} PDFs, not one")
+        return packed.read(names[0])
 
 
 def _is_recorded(document: Document, content: bytes) -> bool:

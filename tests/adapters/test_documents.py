@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
 from pathlib import Path
 from threading import Thread
+from zipfile import ZipFile
 
 import pytest
 from PIL import Image
@@ -74,6 +75,24 @@ def test_a_list_keeps_its_ending(site: Site, tmp_path: Path) -> None:
     listed = Document("streams", f"http://127.0.0.1:{site.server_port}/streams.txt", book(site).sha256)
     download(listed, tmp_path, pause=0)
     assert [file.name for file in tmp_path.iterdir()] == ["streams.txt"]
+
+
+def zipped(*names: str) -> bytes:
+    file = BytesIO()
+    with ZipFile(file, "w") as packed:
+        for name in names:
+            packed.writestr(name, CONTENT)
+    return file.getvalue()
+
+
+def test_a_zip_file_stands_for_the_pdf_in_it(site: Site, tmp_path: Path) -> None:
+    packed = replace(book(site), url=f"http://127.0.0.1:{site.server_port}/book.zip")
+    site.content = zipped("Book 1.PDF", "read me.txt")
+    download(packed, tmp_path, pause=0)
+    assert (tmp_path / "book.pdf").read_bytes() == CONTENT
+    site.content = zipped("one.pdf", "two.pdf")
+    with pytest.raises(CannotContinue, match="2 PDFs, not one"):
+        download(replace(packed, name="other"), tmp_path, pause=0)
 
 
 def table(site: Site) -> Document:
