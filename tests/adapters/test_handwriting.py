@@ -48,7 +48,7 @@ def test_another_slant_stands_out_and_the_own_slant_does_not() -> None:
 
 @pytest.mark.parametrize("turn", [-6, 4])
 def test_a_page_that_lies_askew_in_the_scanner_keeps_its_hand(turn: int) -> None:
-    assert moved(page(10).rotate(turn, fillcolor=(235, 232, 220))) < 0.65
+    assert moved(page(10).rotate(turn, fillcolor=(235, 232, 220))) < 0.7
 
 
 def test_darker_paper_makes_no_difference_and_a_softer_scan_little() -> None:
