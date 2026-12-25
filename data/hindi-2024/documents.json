@@ -1,0 +1,26 @@
+{
+ "2024-10-hindi-a.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/X/Hindi_A.zip",
+  "bytes": 6168908,
+  "sha256": "b311f64067e599a69f9d9f76283b3590ca1655c56b4f5f1cc6914fc1dac85b0c",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-10-hindi-b.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/X/Hindi_B.zip",
+  "bytes": 5926045,
+  "sha256": "82a43885b509514548e26112bac122c7a2e53c2072187fe978d72a9f2a2b652a",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-12-hindi-core.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/Hindi_Core.zip",
+  "bytes": 8347054,
+  "sha256": "a252a4b421b5bbc5c1417c8256bd498d7d16da3eae57a1cf75423c1589a222cf",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-12-hindi-elective.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/Hindi_Elective.zip",
+  "bytes": 6187408,
+  "sha256": "fac8f4fd77ab2069708f7872361c80aa0806d22342f14ab196acec2bc96a4740",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ }
+}

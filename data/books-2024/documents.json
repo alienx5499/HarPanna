@@ -1,0 +1,91 @@
+{
+ "2024-10-english.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/X/English_Language_Lit.zip",
+  "bytes": 14371913,
+  "sha256": "a006ced815444b6d2e6c479b0f07e5a0d6c05831e315e1c5244cad14e392064f"
+ },
+ "2024-10-math-basic.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/X/Maths_Basic.zip",
+  "bytes": 13815442,
+  "sha256": "a1ab6e10333f4a9b3ec668b5ba211ab41c85b36f90a1aa7c2c01450b3ab4bc45",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-10-math-stand.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/X/Maths_Stand.zip",
+  "bytes": 11298378,
+  "sha256": "ad52e58e06471ad08c07c71519b22347b033669aad81147dfbfd9803b7970253",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-10-science.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/X/Science.zip",
+  "bytes": 5945139,
+  "sha256": "6c428a57b8ba8e994a85a8cd3767bcd187c244fe14fe615d6beb4b723722dc8d",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-10-social-science.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/X/SST.zip",
+  "bytes": 9696800,
+  "sha256": "7f29e6108de75f37a4ede15ebb63e0030a6aeb2a09a7c6c677c9c341791dff10",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-12-accountancy.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/Accountancy.zip",
+  "bytes": 7151212,
+  "sha256": "6a7d64eb70dc081877f16e38ed7114cabf4c00c5e2f52301a64eabd729e4104f",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-12-business-studies.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/Business_Studies.zip",
+  "bytes": 8930056,
+  "sha256": "29f9201f49f243a7ab9c6fb760867b6caae4fbe2083c38917c881166afbf1b04",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-12-chemistry.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/Chemistry.zip",
+  "bytes": 6411006,
+  "sha256": "0714152636e8eab5a65d9432b181e6721278448a7f58a524b5049443be49ddfd",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-12-english-core.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/English_Core.zip",
+  "bytes": 5275063,
+  "sha256": "eb95ada9f551566940fa3b1ac5a867465ce530832557be50348fcfa27fc8db51",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-12-english-elective.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/English_Elective001.zip",
+  "bytes": 7191016,
+  "sha256": "2ba27d7f022d10723499314e65c607e8b44c4750e300de6b601a206da85c387a",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-12-geography.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/Geography.zip",
+  "bytes": 5451783,
+  "sha256": "7921672eec7926507a4a5159a7273af4414a021d9ac9a0babf8ab1bda64f7846",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-12-history.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/History.zip",
+  "bytes": 9132670,
+  "sha256": "2a2a73b81a8372a441683325bb6bf3d36ae22426919cc41d4c94075c38e35b80",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-12-mathematics.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/Mathematics.zip",
+  "bytes": 13485093,
+  "sha256": "c4275048e0e0b4ff3090ebc150b315b8c350ec0330a72a3d8ce69c777e2b3d2a",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-12-physics.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/Physics.zip",
+  "bytes": 11814057,
+  "sha256": "4c07c87a8e275e7ca16b95272294bf8b39d3c7fdb02b5d23962c7da9edef4e64",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ },
+ "2024-12-psychology.pdf": {
+  "url": "https://www.cbse.gov.in/cbsenew/model-answer/2024/XII/Psychology.zip",
+  "bytes": 9858655,
+  "sha256": "66495ce057ddebc05c6b75683a2363f91c55628382a48dea1cfcb2d3565838ee",
+  "turns": [270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270,270]
+ }
+}
