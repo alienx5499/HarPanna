@@ -61,6 +61,13 @@ def open_pdf(file: Path) -> pypdfium2.PdfDocument:
         raise CannotContinue(f"{file} is empty, damaged or not a PDF. Scan or download it again.") from error
 
 
+def whole_page(page: pypdfium2.PdfPage) -> Image.Image:
+    # The renderer rounds the width up, so a scale one step too large would give an extra pixel.
+    scale = nextafter(PAGE_WIDTH / page.get_width(), 0)
+    image: Image.Image = page.render(scale=scale).to_pil().convert("RGB")
+    return image
+
+
 def _part(region: Region, documents: Path, even_blank: bool) -> Image.Image:
     name, file = picture_key([region]), documents / f"{region.document}.pdf"
     if not file.exists():
@@ -74,10 +81,8 @@ def _part(region: Region, documents: Path, even_blank: bool) -> Image.Image:
             raise CannotContinue(f"{name} cannot be drawn: this page of {file} is damaged.") from error
         if page.get_height() > LONGEST * page.get_width():
             raise CannotContinue(f"{name} is more than {LONGEST} times as long as it is wide.")
-        # The renderer rounds the width up, so a scale one step too large would give an extra pixel.
-        scale = nextafter(PAGE_WIDTH / page.get_width(), 0)
-        image: Image.Image = page.render(scale=scale).to_pil().convert("RGB")
-    if region.damage is Damage.TURNED:
+        image = whole_page(page)
+    if (region.damage is Damage.TURNED) != region.from_below:
         image = image.transpose(Image.Transpose.ROTATE_180)
     top, bottom = (round(edge * image.height) for edge in region.band)
     image = image.crop((0, top, image.width, bottom))

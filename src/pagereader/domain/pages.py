@@ -37,6 +37,8 @@ class Region:
     page: int
     band: tuple[float, float] = (0, 1)
     damage: Damage | None = None
+    from_below: bool = False
+    """Seen by someone who holds the page the other way round, so the band starts at the lower edge."""
 
     def __post_init__(self) -> None:
         top, bottom = self.band
@@ -47,7 +49,14 @@ class Region:
 def picture_key(regions: Sequence[Region]) -> str:
     """Names a picture by what it shows, so the same view of a page is drawn and asked about only once."""
     return " + ".join(
-        f"{r.document}/{r.page} {r.band[0]:.15g}-{r.band[1]:.15g}" + (f" {r.damage}" if r.damage else "")
+        " ".join(
+            [
+                f"{r.document}/{r.page}",
+                f"{r.band[0]:.15g}-{r.band[1]:.15g}",
+                *([r.damage] if r.damage else []),
+                *(["from below"] if r.from_below else []),
+            ]
+        )
         for r in regions
     )
 

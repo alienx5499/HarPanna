@@ -41,6 +41,13 @@ def test_a_turned_page_is_upside_down_before_its_band_is_cut_out(documents: Path
     assert image.getpixel((600, 50)) == (255, 255, 255)
 
 
+def test_seen_from_below_a_page_shows_its_lower_edge_first(documents: Path) -> None:
+    from_below = draw([Region("book", 1, (0.75, 1), from_below=True)], documents)
+    assert from_below.sha256 == draw([Region("book", 1, (0.75, 1), Damage.TURNED)], documents).sha256
+    turned_back = draw([Region("book", 1, (0, 0.25), Damage.TURNED, from_below=True)], documents)
+    assert turned_back.sha256 == draw([TOP], documents).sha256
+
+
 def test_a_blurred_page_keeps_its_layout_but_no_sharp_edge(documents: Path) -> None:
     sharp, blurred = (
         opened(draw([Region("book", 1, damage=damage)], documents)).convert("L").crop((600, 0, 601, 800))
