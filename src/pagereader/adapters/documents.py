@@ -1,10 +1,10 @@
 import time
 from hashlib import sha256
-from http.client import HTTPException
 from io import BytesIO
 from pathlib import Path, PurePosixPath
-from urllib.request import urlopen
-from zipfile import BadZipFile, ZipFile
+lazy from http.client import HTTPException
+lazy from urllib.request import urlopen
+lazy from zipfile import BadZipFile, ZipFile
 
 from ..domain.errors import CannotContinue
 from ..domain.pages import Document

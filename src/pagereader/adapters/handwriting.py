@@ -1,11 +1,15 @@
 """Measures the ink on a page: its shape and where it lies. Colour, paper and printed rules play no part."""
 
-from functools import cache
+from bisect import bisect_right
+from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
+from functools import cache, reduce
+from itertools import accumulate
 from pathlib import Path
 
-import numpy as np
-from numpy.typing import NDArray
 from PIL import Image, ImageFilter
+lazy import numpy as np
+lazy from numpy.typing import NDArray
 
 from ..domain.handwriting import LITTLE_INK, NOTHING, Hand
 from ..domain.pages import LOOK_HEIGHT, LOOK_WIDTH, PAGE_WIDTH
@@ -16,11 +20,14 @@ PAPER = 25
 """Radius in pixels of what counts as around it. A pen stroke is about 4 pixels wide."""
 RULE = 90
 """A straight line this long is a printed rule. No pen stroke in a word is."""
+ALMOST_ALL = 77
+"""So many of its pixels are ink, also where the printing has small gaps."""
 RULED = 5_000
 """So many pixels of sharp printed rules show that the paper is in focus. A blurred page has none."""
 EDGE = 30
 DIRECTIONS = 24
 PAIRS = DIRECTIONS**2
+NO_EDGE = -1
 STEP = 5
 """Pixels along the edge between the two directions of a pair."""
 MARGIN, HEAD, FOOT = 40, 0.12, 0.97
@@ -57,7 +64,8 @@ def measure(page: Image.Image) -> tuple[str, Hand | None]:
 
 def written_ink(grey: Image.Image) -> tuple[Mask, int]:
     """The ink without the printed rules, on the straightened page, and how much the rules were."""
-    paper = int(np.median(np.asarray(grey)))
+    greys, pixels = grey.histogram(), grey.width * grey.height
+    paper = (nth(greys, (pixels - 1) // 2) + nth(greys, pixels // 2)) // 2
     ink = _ink(_written_part(grey.rotate(_skew(grey), Image.Resampling.BICUBIC, fillcolor=paper)))
     rules = _rules(ink)
     ruled = int(np.count_nonzero(ink & rules))
@@ -66,21 +74,28 @@ def written_ink(grey: Image.Image) -> tuple[Mask, int]:
     return ink, ruled
 
 
+def nth(histogram: Sequence[int], place: int) -> int:
+    """The value at this place, counted from 0, when all that were counted stand in order."""
+    return bisect_right(list(accumulate(histogram)), place)
+
+
 def turns(ink: Mask) -> tuple[Shares, int]:
     """The root of how often each pair of directions follows each other on the edge, and how long that is."""
     smooth = _grey(ink).filter(ImageFilter.GaussianBlur(1.2))
     down, right = np.gradient(np.asarray(smooth, np.float32))  # Halves of whole numbers, so exact.
-    edge = np.square(right) + np.square(down) > EDGE**2
-    y, x = np.nonzero(edge)
-    angle = np.mod(np.arctan2(down[edge], right[edge], dtype=float), 2 * np.pi)
-    direction = np.zeros(edge.shape, np.intp)
-    direction[edge] = np.minimum((angle / (2 * np.pi) * DIRECTIONS).astype(int), DIRECTIONS - 1)
+    edge = np.flatnonzero(np.square(right) + np.square(down) > EDGE**2)
+    y, x = np.divmod(edge, ink.shape[1])
+    angle = np.mod(np.arctan2(down.ravel()[edge], right.ravel()[edge], dtype=float), 2 * np.pi)
+    here = np.minimum((angle / (2 * np.pi) * DIRECTIONS).astype(int), DIRECTIONS - 1)
+    direction = np.full(ink.size, NO_EDGE, np.int8)
+    direction[edge] = here
     along = angle + np.pi / 2
     next_y = np.clip(np.rint(y + STEP * np.sin(along)).astype(int), 0, ink.shape[0] - 1)
     next_x = np.clip(np.rint(x + STEP * np.cos(along)).astype(int), 0, ink.shape[1] - 1)
-    on = edge[next_y, next_x]
-    pairs = direction[y, x][on] * DIRECTIONS + direction[next_y, next_x][on]
-    return np.sqrt(np.bincount(pairs, minlength=PAIRS) / max(1, len(pairs))), len(y)
+    there = direction[next_y * ink.shape[1] + next_x]
+    on = there != NO_EDGE
+    pairs = here[on] * DIRECTIONS + there[on]
+    return np.sqrt(np.bincount(pairs, minlength=PAIRS) / max(1, len(pairs))), len(edge)
 
 
 def _traits(shares: Shares) -> str:
@@ -136,15 +151,25 @@ def _skew(grey: Image.Image) -> float:
         turned = np.asarray(small.rotate(angle))[40:-40, 60:-60]
         return float(np.square(np.diff(turned.sum(axis=1, dtype=np.int64))).sum())
 
-    rough = max(range(-10, 11), key=rows)
-    return max((rough + fifth / 5 for fifth in range(-4, 5)), key=rows)
+    with ThreadPoolExecutor(4) as pool:
+
+        def best(angles: Sequence[float]) -> float:
+            return angles[int(np.argmax(list(pool.map(rows, angles))))]
+
+        rough = best(range(-10, 11))
+        return best([rough + fifth / 5 for fifth in range(-4, 5)])
 
 
 def _rules(ink: Mask) -> Mask:
     """Everything that is part of a long line from left to right."""
-    summed = np.cumsum(np.pad(ink, ((0, 0), (1, 0))), axis=1, dtype=np.int32)
-    full = summed[:, RULE:] - summed[:, :-RULE] >= RULE * 0.85
+    count = ink.astype(np.uint8)
+    # The ink on the line that starts at each pixel: on 2 pixels, on 3 times 2, on 3 times 6, on 5 times 18.
+    for times, long in ((2, 1), (3, 2), (3, 6), (5, 18)):
+        starts = max(0, count.shape[1] - long * (times - 1))
+        count = reduce(np.add, [count[:, long * at :][:, :starts] for at in range(times)])
     rule = np.zeros_like(ink)
-    for along in range(0, RULE, 3):
-        rule[:, along : along + full.shape[1]] |= full
+    rule[:, : count.shape[1]] = count >= ALMOST_ALL
+    # Every third pixel of the line, up to its last three. Each step doubles what is marked so far.
+    for along in (3, 6, 12, 24, 42):
+        rule[:, along:] |= rule[:, :-along]
     return rule

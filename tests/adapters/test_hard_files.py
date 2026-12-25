@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from pagereader.adapters.pictures import Blank, PictureFolder, draw
+from pagereader.adapters.pictures import Blank, PictureFolder, draw, joined
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Picture, Region
 
@@ -52,10 +52,10 @@ def test_empty_paper_is_drawn_only_when_asked_for(tmp_path: Path) -> None:
     full, empty = Region("book", 1, (0.5, 1)), Region("book", 1, (0, 0.5))
     with pytest.raises(Blank, match="blank"):
         draw([full, empty], tmp_path)
-    alone, joined = (draw(regions, tmp_path, even_blank=True) for regions in ([empty], [full, empty]))
-    assert Image.open(BytesIO(alone.png)).getextrema() == ((255, 255),) * 3
-    assert Image.open(BytesIO(joined.png)).size == (1200, 1620)
-    assert draw([full], tmp_path) == draw([full], tmp_path, even_blank=True)
+    alone, both = (joined(regions, tmp_path, even_blank=True) for regions in ([empty], [full, empty]))
+    assert alone.getextrema() == ((255, 255),) * 3
+    assert both.size == (1200, 1620)
+    assert joined([full], tmp_path) == joined([full], tmp_path, even_blank=True)
 
 
 def test_a_locked_file_says_so(tmp_path: Path) -> None:

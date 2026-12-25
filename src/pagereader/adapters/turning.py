@@ -3,7 +3,7 @@
 from collections.abc import Sequence
 from pathlib import Path
 
-import pypdfium2
+lazy import pypdfium2
 
 from ..domain.errors import CannotContinue
 

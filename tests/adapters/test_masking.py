@@ -24,6 +24,12 @@ def test_a_box_covers_the_writing_and_turns_with_the_page(
     assert isinstance(dark, tuple) and max(dark) < 20
 
 
+def test_covering_a_box_does_not_change_the_page_that_is_remembered(documents: Path) -> None:
+    masked_page(Sheet("book", 1), documents, {"book": {1: [(0, 0, 1, 1)]}})
+    dark = masked_page(Sheet("book", 1), documents, None).getpixel((100, 40))
+    assert isinstance(dark, tuple) and max(dark) < 20
+
+
 def test_a_page_without_boxes_is_left_alone(documents: Path) -> None:
     page = masked_page(Sheet("book", 1), documents, {"book": {2: [(0, 0, 1, 1)]}})
     dark = page.getpixel((100, 40))

@@ -1,18 +1,20 @@
 from collections.abc import Sequence
-from dataclasses import replace
+from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
 from hashlib import sha256
 from io import BytesIO
-from math import nextafter
+from math import ceil, nextafter
 from pathlib import Path
 
-import numpy as np
-import pypdfium2
-from PIL import Image, ImageFilter, ImageStat
+from PIL import Image, ImageChops, ImageFilter
+
+# Lazy here and in the other adapters: most commands read recordings and draw nothing.
+lazy import numpy as np
+lazy import pypdfium2
 
 from ..domain.errors import CannotContinue
 from ..domain.pages import PAGE_WIDTH, Damage, Picture, Region, picture_key
-from .handwriting import measure
+from .handwriting import measure, nth
 
 FAINTEST = 60
 """Darkest and lightest grey must be further apart than this, or there is nothing to read."""
@@ -29,8 +31,20 @@ class Blank(CannotContinue):
     """Only empty paper, so a reader has nothing to answer from."""
 
 
-def draw(regions: Sequence[Region], documents: Path, *, even_blank: bool = False) -> Picture:
-    """The regions as one picture, joined top to bottom with a red line between them."""
+def draw(regions: Sequence[Region], documents: Path) -> Picture:
+    """The regions as one picture, and what can be measured on it."""
+    image = joined(regions, documents)
+    if [region.band for region in regions] != [(0, 1)]:
+        return Picture(pixel_hash(image), _packed(image), "")
+    # Packing takes about as long as measuring, and neither needs the other.
+    with ThreadPoolExecutor(1) as beside:
+        png = beside.submit(_packed, image)
+        look, hand = measure(image)
+        return Picture(pixel_hash(image), png.result(), look, hand, steepest_step(image))
+
+
+def joined(regions: Sequence[Region], documents: Path, *, even_blank: bool = False) -> Image.Image:
+    """The regions from top to bottom with a red line between them."""
     parts = [_part(region, documents, even_blank) for region in regions]
     image = Image.new("RGB", (max(p.width for p in parts), sum(p.height + GAP for p in parts) - GAP), "white")
     top = 0
@@ -39,19 +53,23 @@ def draw(regions: Sequence[Region], documents: Path, *, even_blank: bool = False
             image.paste("red", (0, top - GAP + LINE_TOP, image.width, top - GAP + LINE_BOTTOM))
         image.paste(part, (0, top))
         top += part.height + GAP
+    return image
+
+
+def _packed(image: Image.Image) -> bytes:
     file = BytesIO()
     image.save(file, "PNG", compress_level=PACKED)
-    picture = Picture(pixel_hash(image), file.getvalue(), "")
-    if [region.band for region in regions] != [(0, 1)]:
-        return picture
-    look, hand = measure(image)
-    return replace(picture, look=look, hand=hand, steepest=steepest_step(image))
+    return file.getvalue()
 
 
 def steepest_step(image: Image.Image) -> int:
     """From one pixel to the next on its right. The highest thousandth is left out: dust is sharp too."""
-    grey = np.asarray(image.convert("L"), np.int16)
-    return int(np.percentile(np.abs(np.diff(grey)), 99.9))
+    grey = image.convert("L")
+    left, right = (grey.crop((at, 0, at + grey.width - 1, grey.height)) for at in (0, 1))
+    steps = ImageChops.difference(left, right).histogram()
+    place = 99.9 / 100 * (sum(steps) - 1)
+    below, above = nth(steps, int(place)), nth(steps, ceil(place))
+    return int(below + (above - below) * (place % 1))
 
 
 def pixel_hash(image: Image.Image) -> str:
@@ -85,8 +103,7 @@ def _part(region: Region, documents: Path, even_blank: bool) -> Image.Image:
     top, bottom = (round(edge * image.height) for edge in region.band)
     image = image.crop((0, top, image.width, bottom))
     # Checked per part: in a joined picture the red line alone would pass for something to read.
-    darkest, lightest = ImageStat.Stat(image.convert("L")).extrema[0]
-    if lightest - darkest <= FAINTEST and not even_blank:
+    if np.ptp(np.asarray(image.convert("L"))) <= FAINTEST and not even_blank:
         raise Blank(f"{name} came out blank. Look at the page; if it is empty, remove the case.")
     return image.filter(ImageFilter.GaussianBlur(BLUR)) if region.damage is Damage.BLURRED else image
 

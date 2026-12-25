@@ -2,7 +2,6 @@
 
 import json
 from collections.abc import Mapping, Sequence
-from io import BytesIO
 from pathlib import Path
 
 from PIL import Image
@@ -10,7 +9,7 @@ from PIL import Image
 from ..domain.books import Sheet
 from ..domain.errors import CannotContinue
 from ..domain.pages import Damage, Region
-from .pictures import draw
+from .pictures import joined
 
 COVER = "#b9b9b4"
 
@@ -37,8 +36,7 @@ def masked_page(sheet: Sheet, documents: Path, masks: Masks | None) -> Image.Ima
         raise CannotContinue(
             f"Nobody has looked for names in {sheet.document}. Look at every page and add it to masks.json."
         )
-    drawn = draw([Region(sheet.document, sheet.page, damage=sheet.damage)], documents, even_blank=True)
-    image = Image.open(BytesIO(drawn.png)).convert("RGB")
+    image = joined([Region(sheet.document, sheet.page, damage=sheet.damage)], documents, even_blank=True)
     boxes = masks[sheet.document].get(sheet.page, ()) if masks is not None else ()
     for left, top, right, bottom in boxes:
         if sheet.damage is Damage.TURNED:

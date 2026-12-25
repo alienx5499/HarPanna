@@ -7,9 +7,9 @@ from io import BytesIO
 from pathlib import Path
 from types import ModuleType
 
-import numpy as np
-import pypdfium2
 from PIL import Image
+lazy import numpy as np
+lazy import pypdfium2
 
 from ..application.evaluation import Outcome
 from ..domain.answers import Answer, Question
