@@ -47,12 +47,15 @@ def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
 def _unreadable(readings: Sequence[Reading]) -> list[Finding]:
     """A sharp page passes all the same, if no answer is on it or its own number was read at the top."""
     reason = f"This page is {NOT_READABLE}."
-    numbers = numbered(readings)
-    upright = {page.place for page in numbers if _continues(page, numbers)}
+    numbers = {page.place: page for page in numbered(readings)}
+
+    def upright(place: int) -> bool:
+        return place in numbers and _continues(numbers[place], list(numbers.values()))
+
     return [
         Finding(r.place, Fault.UNREADABLE, reason)
         for r in readings
-        if r.readable is False and not (r.sharp and (r.no_answer or r.place in upright))
+        if r.readable is False and not (r.sharp and (r.no_answer or upright(r.place)))
     ]
 
 
@@ -63,7 +66,7 @@ def _upside_down(readings: Sequence[Reading]) -> list[Finding]:
         for r in readings
         if r.number_from_below is not None and not (r.empty and r.sharp)
     ]
-    upright = numbered(readings)
+    upright = numbered(readings) if from_below else []
     return [
         Finding(
             page.place,
@@ -87,9 +90,9 @@ def _continues(page: Numbered, others: Sequence[Numbered]) -> bool:
 
 
 def _beside(page: Numbered, others: Sequence[Numbered]) -> list[Numbered]:
-    before = [each for each in others if each.place < page.place]
-    after = [each for each in others if each.place > page.place]
-    return [*sorted(before)[-1:], *sorted(after)[:1]]
+    before = max((each for each in others if each.place < page.place), default=None)
+    after = min((each for each in others if each.place > page.place), default=None)
+    return [each for each in (before, after) if each]
 
 
 def _repeated(readings: Sequence[Reading]) -> list[Finding]:

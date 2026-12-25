@@ -59,6 +59,16 @@ def test_a_shift_and_a_paler_scan_make_no_difference_to_likeness() -> None:
     assert likeness(look(1), "e" * LOOK_WIDTH * LOOK_HEIGHT) == 0
 
 
+@given(LOOKS, st.integers(0, 40), st.integers(-1, 1), st.floats(-1, 1))
+def test_only_what_is_less_alike_than_asked_may_be_given_roughly(
+    one: str, changed: int, shift: int, least: float
+) -> None:
+    other = "0" * changed * LOOK_WIDTH + one[changed * LOOK_WIDTH + shift :] + "7" * shift
+    other = other[: len(one)].ljust(len(one), "7")
+    exact, rough = likeness(one, other), likeness(one, other, least)
+    assert rough == exact or max(rough, exact) < least
+
+
 def test_a_look_of_another_size_is_refused() -> None:
     with pytest.raises(CannotContinue, match="Pin it again"):
         likeness(look(1), "0f")

@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass, replace
+from functools import cache
 from typing import NamedTuple
 
 from .answers import Answer, Question
@@ -52,15 +53,17 @@ def in_doubt(place: PlaceViews, number: int | None, readable: bool | None) -> li
 
 def views(scan: Scan) -> list[PlaceViews]:
     """The views of each place, in the order of the scan."""
-    return [
-        PlaceViews(
-            number=View((_band(sheet, 0, 0.26),), NUMBER),
-            readable=View((_band(sheet, 0, 1),), READABLE),
-            kind=View((_band(sheet, 0, 1),), KIND),
-            number_from_below=View((replace(_band(sheet, 0, 0.26), from_below=True),), NUMBER),
-        )
-        for sheet in scan.sheets
-    ]
+    return [views_of(sheet) for sheet in scan.sheets]
+
+
+@cache  # a page is in many scans of its book
+def views_of(sheet: Sheet) -> PlaceViews:
+    return PlaceViews(
+        number=View((_band(sheet, 0, 0.26),), NUMBER),
+        readable=View((_band(sheet, 0, 1),), READABLE),
+        kind=View((_band(sheet, 0, 1),), KIND),
+        number_from_below=View((replace(_band(sheet, 0, 0.26), from_below=True),), NUMBER),
+    )
 
 
 def page_number(answer: Answer) -> int | None:

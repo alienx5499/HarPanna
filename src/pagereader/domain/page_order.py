@@ -119,4 +119,4 @@ def put_in_order(readings: Sequence[Reading], mixed: Sequence[Finding]) -> list[
         number.update(
             zip(finding.places, seen[::-1] if len(seen) == 2 else sorted(filter(None, seen)), strict=True)
         )
-    return [replace(r, number=number[r.place]) for r in readings]
+    return [r if r.number == number[r.place] else replace(r, number=number[r.place]) for r in readings]

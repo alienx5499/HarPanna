@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
+from itertools import repeat
 from math import dist, sqrt
 from statistics import fmean, median
 from typing import TypeIs
@@ -13,9 +14,10 @@ TRAITS = 40
 """How many numbers describe a hand."""
 FEWEST = 5
 """With fewer written pages nobody can say what is usual for the book."""
-MOST_ALIKE = slice(1, 3)
-"""A page is compared with the second and the third page most like it. A book has pages of many kinds, so
-its own page is always like a few others. The first does not count: a stranger's sheet has two sides."""
+MOST_ALIKE = slice(2, 4)
+"""A page is compared with the second and the third page most like it, and is itself at 0. A book has pages
+of many kinds, so its own page is always like a few others. The first does not count: a stranger's sheet has
+two sides."""
 LITTLE_INK = 4_000
 """Fewer places on the edge than this are no handwriting. One full line of writing has about 7,000."""
 
@@ -48,9 +50,8 @@ def strangeness(hands: Sequence[Hand | None]) -> list[float | None]:
     usual_ink = median(hand.ink for hand in written)
     distances = [
         # Three lines of writing vary more than thirty, so they count for less.
-        fmean(sorted(dist(own, other) for at, other in enumerate(traits) if at != place)[MOST_ALIKE])
-        * sqrt(hand.ink / usual_ink)
-        for place, (own, hand) in enumerate(zip(traits, written, strict=True))
+        fmean(sorted(map(dist, repeat(own), traits))[MOST_ALIKE]) * sqrt(hand.ink / usual_ink)
+        for own, hand in zip(traits, written, strict=True)
     ]
     usual = median(distances)
     if not usual:

@@ -2,7 +2,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import lru_cache
-from math import sqrt, sumprod
+from math import acos, cos, pi, sqrt, sumprod
+from operator import itemgetter
+from typing import NamedTuple
 
 from .errors import CannotContinue
 from .handwriting import Hand
@@ -14,6 +16,11 @@ LOOK_WIDTH, LOOK_HEIGHT = 32, 44
 IN_FOCUS = 30
 """The steepest steps on 2,313 published pages are 33 grey levels or more. On blurred pages they are 27 at
 most, also where every word can still be read. Empty paper has none."""
+DIGITS = b"0123456789abcdef"
+"""One for each grey of a look."""
+GREYS = bytes.maketrans(DIGITS, bytes(range(len(DIGITS))))
+ROUNDING = 1e-9
+"""Far more than the last digits of a number can be wrong by."""
 
 
 class Damage(StrEnum):
@@ -101,35 +108,53 @@ class Picture:
         return Pin(self.sha256, self.look, self.hand, self.steepest)
 
 
-def likeness(look: str, other: str) -> float:
-    """How alike two pictures are, from -1 to 1. A repeated page stays near 1 when it was scanned twice."""
+def likeness(look: str, other: str, least: float = -1) -> float:
+    """How alike two pictures are, from -1 to 1. A repeated page stays near 1 when it was scanned twice.
+
+    For two that are less alike than `least` it is some value below that, which is found much faster.
+    """
     if look == other:
         return 1.0
     # Sorted, so the order of the two does not change the result.
-    fixed, moved = (_windows(each) for each in sorted((look, other)))
-    middle = fixed[len(fixed) // 2]
-    return max(sumprod(middle, window) for window in moved)
+    fixed, moved = (_shifts(each) for each in sorted((look, other)))
+    unmoved = sumprod(fixed.middle, moved.middle)
+    # As between directions: a shift brings the two no closer than it takes the one away from itself.
+    if unmoved < cos(min(pi, acos(least) + moved.reach)) - ROUNDING:
+        return unmoved
+    return max(sumprod(fixed.middle, window) for window in moved.windows)
+
+
+class _Shifts(NamedTuple):
+    """A look without its edge, once in the middle and once for every shift by one pixel."""
+
+    windows: list[tuple[float, ...]]
+    middle: tuple[float, ...]
+    reach: float
+    """The largest angle between the middle and a shift, each taken as a direction."""
 
 
 @lru_cache(maxsize=512)  # more pages than one book has
-def _windows(look: str) -> list[list[float]]:
-    """The look without its edge, once in the middle and once for every shift by one pixel."""
+def _shifts(look: str) -> _Shifts:
     if len(look) != LOOK_WIDTH * LOOK_HEIGHT:
         raise CannotContinue(
             f"A look has {len(look)} pixels, not {LOOK_WIDTH} x {LOOK_HEIGHT}. Pin it again."
         )
-    rows = [[int(digit, 16) for digit in look[i : i + LOOK_WIDTH]] for i in range(0, len(look), LOOK_WIDTH)]
-    return [
-        _standard(
-            [grey for row in rows[down : LOOK_HEIGHT - 2 + down] for grey in row[left : left - 2 or None]]
-        )
+    greys = look.encode().translate(GREYS)
+    rows = [greys[i : i + LOOK_WIDTH] for i in range(0, len(greys), LOOK_WIDTH)]
+    windows = [
+        _standard(b"".join([row[left : left - 2 or None] for row in rows[down : LOOK_HEIGHT - 2 + down]]))
         for down in range(3)
         for left in range(3)
     ]
+    middle = windows[len(windows) // 2]
+    return _Shifts(windows, middle, acos(min(1, *(sumprod(middle, window) for window in windows))))
 
 
-def _standard(greys: Sequence[int]) -> list[float]:
+def _standard(greys: bytes) -> tuple[float, ...]:
     """Mean 0 and length 1, so that a darker or paler scan makes no difference."""
     mean = sum(greys) / len(greys)
-    length = sqrt(sum((grey - mean) ** 2 for grey in greys))
-    return [(grey - mean) / (length or 1) for grey in greys]
+    away = [grey - mean for grey in range(len(DIGITS))]
+    in_place = itemgetter(*greys)  # there are few greys, so each is worked out once
+    length = sqrt(sum(in_place([each**2 for each in away])))
+    window: tuple[float, ...] = in_place([each / (length or 1) for each in away])
+    return window

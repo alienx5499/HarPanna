@@ -93,21 +93,41 @@ def explained(numbers: Sequence[Numbered]) -> tuple[int, tuple[Numbered, ...]]:
     start = START
     if numbers and numbers[0][:2] == COVER[:2]:  # nothing before it can be lost
         start, numbers = numbers[0], numbers[1:]
-    best: list[tuple[int, tuple[Numbered, ...]]] = [(0, (start,))]
-    for index, number in enumerate(numbers):
-        ways = [
-            (cost + ODD * (index - end) + _cost(line[-1], number), (*line, number))
-            for end, (cost, line) in enumerate(best)
-        ]
-        best.append(min(ways, key=_simplest))
-    ends = [(cost + ODD * (len(numbers) - end), line) for end, (cost, line) in enumerate(best)]
-    return min(ends, key=_simplest)
+    line = [start, *numbers]
+    ways = [_Way(0, -1, 0)]
+    for number in numbers:
+        ways.append(_simplest(ways, line, number))
+    cost, _, last = _simplest(ways, line, None)
+    believed = [line[last]]
+    while last:
+        last = ways[last].before
+        believed.append(line[last])
+    return cost, tuple(reversed(believed))
 
 
-def _simplest(way: tuple[int, tuple[Numbered, ...]]) -> tuple[int, int]:
-    """The lowest cost first, then the most numbers believed."""
-    cost, line = way
-    return cost, -len(line)
+class _Way(NamedTuple):
+    """The best way to explain the book up to one number. The least is the best: the lowest cost first,
+    then the most numbers believed."""
+
+    cost: int
+    unbelieved: int
+    """Minus how many numbers are believed."""
+    before: int
+    """The index of the number that is believed before this one."""
+
+
+def _simplest(ways: Sequence[_Way], line: Sequence[Numbered], number: Numbered | None) -> _Way:
+    """The best way to the next number, or to the end of the book. All numbers skipped on it are odd."""
+    best = None
+    for skipped, before in enumerate(reversed(range(len(ways)))):
+        if best and ODD * skipped > best.cost:
+            break  # going back further only costs more
+        so_far = ways[before]
+        cost = so_far.cost + ODD * skipped + (_cost(line[before], number) if number else 0)
+        way = _Way(cost, so_far.unbelieved - 1, before)
+        best = min(best, way) if best else way
+    assert best
+    return best
 
 
 def _cost(before: Numbered, after: Numbered) -> int:

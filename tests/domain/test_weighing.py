@@ -1,11 +1,15 @@
 """Books as they were really read: numbers misread or not seen, covers, graph sheets and extra booklets."""
 
+from itertools import combinations
 from typing import Any
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from pagereader.domain.books import Fault, Finding, Reading
 from pagereader.domain.checks import check
+from pagereader.domain.page_numbers import ODD, explained, numbered
 
 WRITTEN: dict[str, Any] = {"readable": True, "strangeness": 1.0}
 COVER: dict[str, Any] = {"readable": True, "strangeness": 3.0}
@@ -111,3 +115,15 @@ def test_the_same_fault_on_pages_beside_each_other_is_one_finding() -> None:
         ([2], Fault.UNREADABLE),
         ([4], Fault.UNREADABLE),
     ]
+
+
+@given(st.lists(st.one_of(st.none(), st.integers(2, 12)), min_size=1, max_size=7))
+def test_no_other_choice_of_numbers_explains_a_book_at_a_lower_cost(printed: list[int | None]) -> None:
+    numbers = numbered([Reading(place, number, True) for place, number in enumerate(printed, start=1)])
+    cost, (_, *believed) = explained(numbers)
+    costs = {
+        chosen: explained(chosen)[0] + ODD * (len(numbers) - len(chosen))
+        for count in range(len(numbers) + 1)
+        for chosen in combinations(numbers, count)
+    }
+    assert cost == costs[tuple(believed)] == min(costs.values())
