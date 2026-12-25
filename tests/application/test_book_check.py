@@ -14,7 +14,7 @@ from pagereader.domain.handwriting import NOTHING, PAIRS, Hand
 from pagereader.domain.pages import LOOK_WIDTH, Damage, Pin, likeness
 from pagereader.domain.questions import NUMBER, READABLE
 
-RECORDED = Path(__file__).parents[2] / "data" / "answer-books"
+RECORDED = Path(__file__).parents[2] / "data" / "books-2018"
 type PinsOf = Callable[..., dict[str, Pin]]
 
 BOOK = tuple(Sheet("book", page) for page in (1, 2, 3))

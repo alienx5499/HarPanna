@@ -8,7 +8,7 @@ from pagereader.domain.books import Sheet
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Damage
 
-MASKS = Path(__file__).parents[2] / "data" / "answer-books" / "masks.json"
+MASKS = Path(__file__).parents[2] / "data" / "books-2018" / "masks.json"
 
 
 @pytest.mark.parametrize(

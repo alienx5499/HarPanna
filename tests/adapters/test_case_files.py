@@ -10,7 +10,7 @@ from pagereader.domain.handwriting import Hand
 from pagereader.domain.pages import Pin, Region
 from pagereader.domain.questions import NUMBER
 
-RECORDED = Path(__file__).parents[2] / "data" / "page-numbers"
+RECORDED = Path(__file__).parents[2] / "data" / "page-numbers-2018"
 
 LINE = (
     '{"id": "a", "group": "maths", "regions": [["maths", 1, [0, 0.26]], ["maths", 2, [0, 1]]], '

@@ -13,7 +13,7 @@ from pagereader.adapters.pictures import PictureFolder
 from pagereader.domain.pages import picture_key
 
 ROOT = Path(__file__).parents[1]
-SET = ROOT / "data" / "page-numbers"
+SET = ROOT / "data" / "page-numbers-2018"
 PAGES = (
     "10-041_maths-01",
     "10-041_maths-14",

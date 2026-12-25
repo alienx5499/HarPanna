@@ -8,7 +8,7 @@ import pytest
 from pagereader.adapters.case_files import load_pins
 from pagereader.cli import main
 
-RECORDED = Path(__file__).parents[1] / "data" / "page-numbers"
+RECORDED = Path(__file__).parents[1] / "data" / "page-numbers-2018"
 
 
 @pytest.fixture(autouse=True)
@@ -27,7 +27,7 @@ def test_the_recorded_table_is_reproduced(capsys: pytest.CaptureFixture[str]) ->
 
 
 def test_two_sets_that_show_the_same_view_pin_the_same_picture() -> None:
-    numbers, books = load_pins(RECORDED), load_pins(RECORDED.with_name("answer-books"))
+    numbers, books = load_pins(RECORDED), load_pins(RECORDED.with_name("books-2018"))
     shared = numbers.keys() & books.keys()
     assert len(shared) == 60
     assert [key for key in shared if numbers[key].sha256 != books[key].sha256] == []

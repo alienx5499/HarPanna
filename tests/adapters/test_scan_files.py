@@ -10,7 +10,7 @@ from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Damage
 from pagereader.domain.planting import Kind
 
-RECORDED = Path(__file__).parents[2] / "data" / "answer-books"
+RECORDED = Path(__file__).parents[2] / "data" / "books-2018"
 
 
 def test_scans_survive_saving(tmp_path: Path) -> None:

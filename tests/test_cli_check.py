@@ -242,7 +242,7 @@ def test_show_refuses_an_unknown_scan(answers: Path, capsys: pytest.CaptureFixtu
 
 
 def test_plant_makes_the_recorded_scans_again(folder: Path) -> None:
-    recorded = Path(__file__).parents[1] / "data" / "answer-books"
+    recorded = Path(__file__).parents[1] / "data" / "books-2018"
     copy(recorded / "pages.json", folder / "books")
     assert main(["plant", "books", "--seed", "2018"]) == 0
     made = (folder / "books" / "scans.jsonl").read_text()
