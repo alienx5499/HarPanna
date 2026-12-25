@@ -38,8 +38,10 @@ def test_the_page_needs_no_other_file(tmp_path: Path) -> None:
     assert not any(text in html for text in ("http:", "https:", "<script", "<link"))
 
 
-def test_the_page_can_be_read_in_the_dark_and_scrolled_by_keyboard(tmp_path: Path) -> None:
+def test_the_page_is_light_only_and_can_be_scrolled_by_keyboard(tmp_path: Path) -> None:
     html = page(tmp_path)
-    assert "color-scheme: light dark" in html
+    assert "color-scheme: only light" in html
+    assert not any(text in html for text in ("light-dark(", "prefers-color-scheme"))
+    assert html.count("<img") == html.count('draggable="false"') == 1
     assert 'tabindex="0"' in html
     assert '<html lang="en">' in html

@@ -77,8 +77,18 @@ def test_what_could_not_be_told_is_not_shown_as_a_no(documents: Path) -> None:
 def test_the_page_needs_nothing_else_and_escapes_its_title(documents: Path) -> None:
     page = html(documents, GOOD)
     assert not any(text in page for text in ("http:", "https:", "<link", "@import", "Maths <10>"))
-    assert "color-scheme: light dark" in page
     assert '<html lang="en">' in page
+
+
+def test_the_screen_is_light_only_and_no_picture_can_be_dragged(documents: Path) -> None:
+    page = html(documents, GOOD, GOOD)
+    assert "color-scheme: only light" in page
+    assert not any(text in page for text in ("light-dark(", "prefers-color-scheme"))
+    images = re.findall(r"<img [^>]+>", page)
+    assert len(images) == 2
+    assert all('draggable="false"' in image for image in images)
+    # The large pictures are made by the script.
+    assert page.count("new Image()") == page.count("image.draggable = false") == 1
 
 
 def test_a_reading_for_every_page_is_needed(documents: Path) -> None:

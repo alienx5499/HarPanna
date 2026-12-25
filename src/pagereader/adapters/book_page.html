@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ title }}: {{ "hold this book" if findings else "ready for a marker" }}</title>
 <style>
-  :root { color-scheme: light dark;
-          --desk: light-dark(#e9eceb, #14181b); --ink: light-dark(#14202c, #e7eae8);
-          --quiet: light-dark(#4a5661, #a9b3ba); --rule: light-dark(#a3b6c4, #3f4e5a);
-          --red: light-dark(#b0201a, #ff8d7f); --thread: var(--ink); }
+  :root { color-scheme: only light;
+          --desk: #e9eceb; --ink: #14202c;
+          --quiet: #4a5661; --rule: #a3b6c4;
+          --red: #b0201a; --thread: var(--ink); }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 2rem 2.5rem 1.5rem; background: var(--desk); color: var(--ink);
          font: 1.0625rem/1.45 Charter, "Bitstream Charter", Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }
@@ -128,7 +128,7 @@
 {% set place, number = page.reading.place, page.reading.number %}
 <li{% if place in flagged %} class="flagged"{% endif %}>
 <button data-place="{{ place }}" data-shows="{{ page.shows | join(' ') }}" aria-label="Place {{ place }}, {{ 'no printed number seen' if number is none else 'printed number %d' % number }}{{ ', check this page' if place in flagged }}">
-<img src="data:image/webp;base64,{{ page.picture.data }}" width="{{ page.picture.width }}" height="{{ page.picture.height }}" alt="">
+<img draggable="false" src="data:image/webp;base64,{{ page.picture.data }}" width="{{ page.picture.width }}" height="{{ page.picture.height }}" alt="">
 <span{% if number is none %} class="none"{% endif %}>{{ "none" if number is none else number }}</span></button></li>
 {% endfor %}
 </ol>
@@ -145,6 +145,7 @@
     const figure = document.createElement("figure"), image = new Image(), caption = document.createElement("figcaption");
     const name = document.createElement("b"), seen = document.createElement("span"), printed = button.innerText.trim();
     image.src = from.src;
+    image.draggable = false;
     image.alt = `Place ${number}`;
     name.textContent = `Place ${number}`;
     seen.textContent = printed === "none" ? "no printed number" : `printed ${printed}`;

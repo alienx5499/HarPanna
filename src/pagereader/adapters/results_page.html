@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ title }}</title>
 <style>
-  :root { color-scheme: light dark; --line: light-dark(#c9c9c4, #45453f); --quiet: light-dark(#55554f, #b4b4ac); }
+  :root { color-scheme: only light; --line: #c9c9c4; --quiet: #55554f; }
   body { font: 1rem/1.5 Charter, Georgia, serif; max-width: 70rem; margin: 0 auto; padding: 2rem 1rem;
-         color: light-dark(#1b1b18, #ecece6); background: light-dark(#fdfdfa, #161614); }
+         color: #1b1b18; background: #fdfdfa; }
   h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
   .table { overflow-x: auto; }
-  :focus-visible { outline: 3px solid light-dark(#0b57d0, #8ab4f8); outline-offset: 2px; }
+  :focus-visible { outline: 3px solid #0b57d0; outline-offset: 2px; }
   table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th, td { padding: .4rem .8rem .4rem 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: bottom; }
   td, th[scope="row"] { white-space: nowrap; }
@@ -43,7 +43,7 @@
 <article>
 <h3>{{ outcome.case.id }}, {{ outcome.verdict }}</h3>
 {% if png %}
-<img src="data:image/png;base64,{{ png }}" alt="The picture that was asked about">
+<img draggable="false" src="data:image/png;base64,{{ png }}" alt="The picture that was asked about">
 {% else %}
 <p class="quiet">This picture is not on this machine. Run fetch on the set to see it.</p>
 {% endif %}
