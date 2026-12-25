@@ -1,8 +1,10 @@
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 
 import pytest
 from PIL import Image, ImageDraw, ImageFilter
+from pypdfium2 import PdfBitmap, PdfDocument, PdfPage
 
 from pagereader.adapters.pictures import PictureFolder, draw, steepest_step
 from pagereader.domain.errors import CannotContinue
@@ -17,6 +19,30 @@ def opened(picture: Picture) -> Image.Image:
 
 def test_a_page_is_drawn_at_the_fixed_width(documents: Path) -> None:
     assert opened(draw([Region("book", 1)], documents)).size == (1200, 800)
+
+
+def test_a_page_is_drawn_once_for_all_its_views(documents: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    drawn: list[int] = []
+    render = PdfPage.render
+
+    def counted(page: PdfPage, **how: Any) -> PdfBitmap:
+        drawn.append(1)
+        return render(page, **how)
+
+    monkeypatch.setattr(PdfPage, "render", counted)
+    for region in (TOP, Region("book", 1), Region("book", 1, from_below=True)):
+        draw([region], documents)
+    assert len(drawn) == 1
+
+
+def test_a_file_that_was_replaced_is_drawn_again(documents: Path) -> None:
+    draw([TOP], documents)
+    file = documents / "book.pdf"
+    with PdfDocument(file) as document:
+        document[0].set_rotation(180)
+        document.save(documents / "turned.pdf")
+    (documents / "turned.pdf").replace(file)
+    assert opened(draw([Region("book", 1, (0.75, 1))], documents)).getpixel((600, 180)) == (0, 0, 0)
 
 
 def test_a_band_is_cut_out(documents: Path) -> None:

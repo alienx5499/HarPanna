@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from dataclasses import replace
+from functools import lru_cache
 from hashlib import sha256
 from io import BytesIO
 from math import nextafter
@@ -18,6 +19,8 @@ FAINTEST = 60
 GAP, LINE_TOP, LINE_BOTTOM = 20, 6, 14
 BLUR = 12
 """Radius in pixels. On the six pages looked at, no word can be read at 12 and a few can at 9."""
+PACKED = 2
+"""How hard a PNG is packed. The usual 6 takes twice the time and saves a fifteenth of the space."""
 LONGEST = 10
 """Times the width of a page. Every page is drawn equally wide, so a longer one could fill the memory."""
 
@@ -37,7 +40,7 @@ def draw(regions: Sequence[Region], documents: Path, *, even_blank: bool = False
         image.paste(part, (0, top))
         top += part.height + GAP
     file = BytesIO()
-    image.save(file, "PNG")
+    image.save(file, "PNG", compress_level=PACKED)
     picture = Picture(pixel_hash(image), file.getvalue(), "")
     if [region.band for region in regions] != [(0, 1)]:
         return picture
@@ -76,16 +79,7 @@ def _part(region: Region, documents: Path, even_blank: bool) -> Image.Image:
     name, file = picture_key([region]), documents / f"{region.document}.pdf"
     if not file.exists():
         raise CannotContinue(f"{file} is not here. Run `fetch` on this set first.")
-    with open_pdf(file) as document:
-        if region.page > len(document):
-            raise CannotContinue(f"{name} does not exist: the document has {len(document)} pages.")
-        try:
-            page = document[region.page - 1]
-        except pypdfium2.PdfiumError as error:
-            raise CannotContinue(f"{name} cannot be drawn: this page of {file} is damaged.") from error
-        if page.get_height() > LONGEST * page.get_width():
-            raise CannotContinue(f"{name} is more than {LONGEST} times as long as it is wide.")
-        image = whole_page(page)
+    image = _drawn(file, region.page, file.stat().st_mtime_ns)
     if (region.damage is Damage.TURNED) != region.from_below:
         image = image.transpose(Image.Transpose.ROTATE_180)
     top, bottom = (round(edge * image.height) for edge in region.band)
@@ -95,6 +89,25 @@ def _part(region: Region, documents: Path, even_blank: bool) -> Image.Image:
     if lightest - darkest <= FAINTEST and not even_blank:
         raise Blank(f"{name} came out blank. Look at the page; if it is empty, remove the case.")
     return image.filter(ImageFilter.GaussianBlur(BLUR)) if region.damage is Damage.BLURRED else image
+
+
+@lru_cache(maxsize=1)
+def _drawn(file: Path, number: int, _saved: int) -> Image.Image:
+    """The whole page. The last one is remembered, because the views of a page are asked for in a row.
+
+    `_saved` is when the file was last written, so a file that was replaced is drawn again.
+    """
+    name = picture_key([Region(file.stem, number)])
+    with open_pdf(file) as document:
+        if number > len(document):
+            raise CannotContinue(f"{name} does not exist: the document has {len(document)} pages.")
+        try:
+            page = document[number - 1]
+        except pypdfium2.PdfiumError as error:
+            raise CannotContinue(f"{name} cannot be drawn: this page of {file} is damaged.") from error
+        if page.get_height() > LONGEST * page.get_width():
+            raise CannotContinue(f"{name} is more than {LONGEST} times as long as it is wide.")
+        return whole_page(page)
 
 
 class PictureFolder:

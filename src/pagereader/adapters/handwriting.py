@@ -69,12 +69,13 @@ def written_ink(grey: Image.Image) -> tuple[Mask, int]:
 def turns(ink: Mask) -> tuple[Shares, int]:
     """The root of how often each pair of directions follows each other on the edge, and how long that is."""
     smooth = _grey(ink).filter(ImageFilter.GaussianBlur(1.2))
-    down, right = np.gradient(np.asarray(smooth, float))
-    edge = np.hypot(right, down) > EDGE
+    down, right = np.gradient(np.asarray(smooth, np.float32))  # Halves of whole numbers, so exact.
+    edge = np.square(right) + np.square(down) > EDGE**2
     y, x = np.nonzero(edge)
-    angle = np.mod(np.arctan2(down, right), 2 * np.pi)
-    direction = np.minimum((angle / (2 * np.pi) * DIRECTIONS).astype(int), DIRECTIONS - 1)
-    along = angle[y, x] + np.pi / 2
+    angle = np.mod(np.arctan2(down[edge], right[edge], dtype=float), 2 * np.pi)
+    direction = np.zeros(edge.shape, np.intp)
+    direction[edge] = np.minimum((angle / (2 * np.pi) * DIRECTIONS).astype(int), DIRECTIONS - 1)
+    along = angle + np.pi / 2
     next_y = np.clip(np.rint(y + STEP * np.sin(along)).astype(int), 0, ink.shape[0] - 1)
     next_x = np.clip(np.rint(x + STEP * np.cos(along)).astype(int), 0, ink.shape[1] - 1)
     on = edge[next_y, next_x]
@@ -121,8 +122,8 @@ def _grey(mask: Mask) -> Image.Image:
 
 
 def _ink(grey: Image.Image) -> Mask:
-    around = np.asarray(grey.filter(ImageFilter.BoxBlur(PAPER)), float)
-    dark: Mask = np.asarray(grey, float) < around - INK
+    around = np.asarray(grey.filter(ImageFilter.BoxBlur(PAPER)), np.int16)
+    dark: Mask = np.asarray(grey, np.int16) < around - INK
     return dark
 
 
@@ -132,8 +133,8 @@ def _skew(grey: Image.Image) -> float:
     small = _grey(ink)
 
     def rows(angle: float) -> float:
-        turned = np.asarray(small.rotate(angle), float)[40:-40, 60:-60]
-        return float(np.square(np.diff(turned.sum(axis=1))).sum())
+        turned = np.asarray(small.rotate(angle))[40:-40, 60:-60]
+        return float(np.square(np.diff(turned.sum(axis=1, dtype=np.int64))).sum())
 
     rough = max(range(-10, 11), key=rows)
     return max((rough + fifth / 5 for fifth in range(-4, 5)), key=rows)
@@ -141,7 +142,7 @@ def _skew(grey: Image.Image) -> float:
 
 def _rules(ink: Mask) -> Mask:
     """Everything that is part of a long line from left to right."""
-    summed = np.cumsum(np.pad(ink, ((0, 0), (1, 0))), axis=1)
+    summed = np.cumsum(np.pad(ink, ((0, 0), (1, 0))), axis=1, dtype=np.int32)
     full = summed[:, RULE:] - summed[:, :-RULE] >= RULE * 0.85
     rule = np.zeros_like(ink)
     for along in range(0, RULE, 3):
