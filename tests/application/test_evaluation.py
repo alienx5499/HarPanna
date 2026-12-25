@@ -1,4 +1,3 @@
-from collections.abc import Callable
 from dataclasses import replace
 
 import pytest
@@ -9,8 +8,7 @@ from pagereader.domain.books import CheckedScan, Fault, Finding, Known, Scan, Sh
 from pagereader.domain.cases import NOTHING, Case, Source, Verdict
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Damage, Pin, Region
-
-type PinsOf = Callable[..., dict[str, Pin]]
+from tests.stand_ins import pins_of
 
 
 class Always:
@@ -56,7 +54,7 @@ def test_a_group_named_all_is_not_counted_twice() -> None:
     assert [(row.group, row.score.total) for row in found] == [("all", 1), ("all", 1)]
 
 
-def test_the_speed_is_that_of_the_published_books_with_every_doubt(pins_of: PinsOf) -> None:
+def test_the_speed_is_that_of_the_published_books_with_every_doubt() -> None:
     """The answer to everything is 7, so no page is called unreadable and no number is missing."""
     book = Scan("book", "maths", (Sheet("book", 1), Sheet("book", 2)))
     turned = replace(book, id="turned", sheets=(Sheet("book", 1), Sheet("book", 2, Damage.TURNED)))

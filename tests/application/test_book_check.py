@@ -1,4 +1,3 @@
-from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
@@ -7,15 +6,15 @@ import pytest
 from pagereader.adapters.case_files import load_pins
 from pagereader.adapters.scan_files import load_scans
 from pagereader.application.book_check import NEARLY_THE_SAME, ask_all, questions, read_scan, rounds
-from pagereader.domain.answers import Answer, Question, Token
+from pagereader.domain.answers import Answer, Question
 from pagereader.domain.books import Reading, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.handwriting import NOTHING, TRAITS, Hand
 from pagereader.domain.pages import IN_FOCUS, LOOK_WIDTH, Damage, Pin, likeness
 from pagereader.domain.questions import KIND, NUMBER, READABLE
+from tests.stand_ins import answer, pins_of
 
 RECORDED = Path(__file__).parents[2] / "data" / "books-2018"
-type PinsOf = Callable[..., dict[str, Pin]]
 
 BOOK = tuple(Sheet("book", page) for page in (1, 2, 3))
 SCAN = Scan("book", "maths", BOOK)
@@ -34,25 +33,25 @@ class Scripted:
     def ask(self, picture: str, question: Question) -> Answer:
         name = "below" if picture.endswith("from below") else self.names[question]
         text, sure = self.said.get(name, (self.usual[question], 0.9))
-        return Answer(text, (Token(text, sure),), seconds=1, stopped=True)
+        return answer(text, sure)
 
 
-def test_each_answer_lands_in_its_reading(pins_of: PinsOf) -> None:
+def test_each_answer_lands_in_its_reading() -> None:
     said = read_scan(SCAN, pins_of(SCAN), Scripted())
     assert said == tuple(Reading(place, number=5, readable=True) for place in (1, 2, 3))
 
 
 @pytest.mark.parametrize("word", ["Yes", "No"])
-def test_an_unsure_answer_is_no_proof(word: str, pins_of: PinsOf) -> None:
+def test_an_unsure_answer_is_no_proof(word: str) -> None:
     unsure = Scripted(readable=(word, 0.4))
     assert read_scan(SCAN, pins_of(SCAN), unsure)[0].readable is None
 
 
-def test_a_clear_no_makes_a_page_unreadable(pins_of: PinsOf) -> None:
+def test_a_clear_no_makes_a_page_unreadable() -> None:
     assert not read_scan(SCAN, pins_of(SCAN), Scripted(readable=("No", 0.7)))[0].readable
 
 
-def test_a_map_that_is_called_unreadable_has_no_answer_on_it(pins_of: PinsOf) -> None:
+def test_a_map_that_is_called_unreadable_has_no_answer_on_it() -> None:
     pins = pins_of(SCAN)
     for page, steepest in ((1, IN_FOCUS), (2, IN_FOCUS - 1)):
         pins[f"book/{page} 0-1"] = replace(pins[f"book/{page} 0-1"], steepest=steepest)
@@ -61,13 +60,13 @@ def test_a_map_that_is_called_unreadable_has_no_answer_on_it(pins_of: PinsOf) ->
     assert [each.sharp for each in readings] == [True, False, False]
 
 
-def test_a_page_without_a_number_is_looked_at_from_below(pins_of: PinsOf) -> None:
+def test_a_page_without_a_number_is_looked_at_from_below() -> None:
     said = read_scan(SCAN, pins_of(SCAN), Scripted(number=("none", 0.9), below=("7", 0.9)))[0]
     assert (said.number, said.number_from_below) == (None, 7)
     assert read_scan(SCAN, pins_of(SCAN), Scripted(below=("7", 0.9)))[0].number_from_below is None
 
 
-def test_the_second_round_asks_only_where_the_first_leaves_a_doubt(pins_of: PinsOf) -> None:
+def test_the_second_round_asks_only_where_the_first_leaves_a_doubt() -> None:
     pins = pins_of(SCAN)
     first, second = rounds([SCAN, SCAN], pins)
     assert first(Scripted()) == questions([SCAN], pins)
@@ -77,19 +76,19 @@ def test_the_second_round_asks_only_where_the_first_leaves_a_doubt(pins_of: Pins
     assert second(Scripted(readable=("No", 0.9))) == [(f"book_{page} 0-1", KIND) for page in (1, 2, 3)]
 
 
-def test_no_second_question_is_asked_about_an_unused_page(pins_of: PinsOf) -> None:
+def test_no_second_question_is_asked_about_an_unused_page() -> None:
     pins = pins_of(SCAN)
     pins["book/3 0-1"] = replace(pins["book/3 0-1"], look="", hand=NOTHING)
     _, second = rounds([SCAN], pins)
     assert len(second(Scripted(number=("none", 0.9)))) == 2
 
 
-def test_a_repeated_page_points_to_its_first_place(pins_of: PinsOf) -> None:
+def test_a_repeated_page_points_to_its_first_place() -> None:
     twice = Scan("twice", "maths", (*BOOK, BOOK[1]))
     assert [r.repeats for r in read_scan(twice, pins_of(twice), Scripted())] == [None, None, None, 2]
 
 
-def test_pages_with_nearly_the_same_layout_are_not_twins(pins_of: PinsOf) -> None:
+def test_pages_with_nearly_the_same_layout_are_not_twins() -> None:
     pins = pins_of(SCAN)
     page = pins["book/1 0-1"].look
     three_more_lines = page[: 41 * LOOK_WIDTH] + "1" * 3 * LOOK_WIDTH
@@ -98,7 +97,7 @@ def test_pages_with_nearly_the_same_layout_are_not_twins(pins_of: PinsOf) -> Non
     assert [r.repeats for r in read_scan(SCAN, pins, Scripted())] == [None, None, None]
 
 
-def test_only_whole_pages_are_compared(pins_of: PinsOf) -> None:
+def test_only_whole_pages_are_compared() -> None:
     pins = pins_of(SCAN)
     pins["book/3 0-0.26"] = pins["book/1 0-0.26"]
     assert [r.repeats for r in read_scan(SCAN, pins, Scripted())] == [None, None, None]
@@ -118,7 +117,7 @@ def test_the_one_page_scanned_twice_is_found_in_the_published_books() -> None:
     assert twins == {("12-12_055_accountancy", 14): 13}
 
 
-def test_a_view_in_many_scans_is_one_question(pins_of: PinsOf) -> None:
+def test_a_view_in_many_scans_is_one_question() -> None:
     cut = Scan("cut", "maths", (BOOK[0], BOOK[2]))
     pins = pins_of(SCAN, cut)
     alone = questions([SCAN], pins)
@@ -126,13 +125,13 @@ def test_a_view_in_many_scans_is_one_question(pins_of: PinsOf) -> None:
     assert questions([SCAN, SCAN, cut], pins) == alone
 
 
-def test_two_views_that_look_the_same_are_one_question(pins_of: PinsOf) -> None:
+def test_two_views_that_look_the_same_are_one_question() -> None:
     pins = pins_of(SCAN)
     pins["book/2 0-1"] = pins["book/1 0-1"]
     assert len(questions([SCAN], pins)) == 3 * 2 - 1
 
 
-def test_a_damaged_page_is_asked_about_anew(pins_of: PinsOf) -> None:
+def test_a_damaged_page_is_asked_about_anew() -> None:
     blurred = Scan("blurred", "maths", (Sheet("book", 1, Damage.BLURRED), *BOOK[1:]))
     pins = pins_of(SCAN, blurred)
     assert len(questions([SCAN, blurred], pins)) - len(questions([SCAN], pins)) == 2
@@ -166,7 +165,7 @@ def test_the_time_left_follows_the_pace_so_far(monkeypatch: pytest.MonkeyPatch) 
     assert left == [8, 3, 0]
 
 
-def test_the_hand_of_each_page_is_compared_with_its_book(pins_of: PinsOf) -> None:
+def test_the_hand_of_each_page_is_compared_with_its_book() -> None:
     six = Scan("six", "maths", tuple(Sheet("book", page) for page in range(1, 7)))
     pins = pins_of(six)
     for page in range(1, 7):
@@ -184,7 +183,7 @@ def test_every_undamaged_page_of_the_books_has_its_hand_pinned() -> None:
     assert all(pin.hand for pin in whole)
 
 
-def test_unused_pages_at_the_end_are_neither_unreadable_nor_repeated(pins_of: PinsOf) -> None:
+def test_unused_pages_at_the_end_are_neither_unreadable_nor_repeated() -> None:
     """Both look the same, and a reader calls them not readable. Their printed numbers still count."""
     pins = pins_of(SCAN)
     for page in (2, 3):

@@ -4,13 +4,9 @@ from hypothesis import strategies as st
 
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Damage, Region, likeness, picture_key
+from tests.stand_ins import look
 
 LOOKS = st.text("0123456789abcdef", min_size=LOOK_WIDTH * LOOK_HEIGHT, max_size=LOOK_WIDTH * LOOK_HEIGHT)
-
-
-def look(first: int, every: int = 5) -> str:
-    """Dark lines on light paper, as a page with a line of writing in every fifth row."""
-    return "".join(("1" if row % every == first else "e") * LOOK_WIDTH for row in range(LOOK_HEIGHT))
 
 
 @pytest.mark.parametrize(

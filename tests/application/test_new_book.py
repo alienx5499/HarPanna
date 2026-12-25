@@ -5,34 +5,23 @@ import pytest
 
 from pagereader.application.book_check import questions, shown
 from pagereader.application.new_book import check_new, draw_book, outcome, scanned, to_ask
-from pagereader.domain.answers import Answer, Question, Token
 from pagereader.domain.books import CheckedScan, Fault, Finding, Reading, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
-from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Picture, Region, picture_key
+from pagereader.domain.pages import Picture, Region, picture_key
 from pagereader.domain.questions import KIND, NUMBER, READABLE
+from tests.stand_ins import StandIn, look_of
 
 NUMBERED = Reading(1, number=3, readable=True)
 
 
 def drawn(regions: Sequence[Region]) -> Picture:
-    """A picture named by what it shows. Pages differ in how far apart their lines are."""
-    page = regions[-1].page
-    look = "".join(("1" if row % (page + 3) == 0 else "e") * LOOK_WIDTH for row in range(LOOK_HEIGHT))
-    return Picture(picture_key(regions), b"", look)
+    """A picture named by what it shows."""
+    return Picture(picture_key(regions), b"", look_of(regions[-1].page))
 
 
-class Suspicious:
+def suspicious() -> StandIn:
     """Has a bad answer to everything, so any question about empty paper would hold the book."""
-
-    identity = "suspicious"
-
-    def __init__(self) -> None:
-        self.asked: list[tuple[str, Question]] = []
-
-    def ask(self, picture: str, question: Question) -> Answer:
-        self.asked.append((picture, question))
-        text = {NUMBER: "90", READABLE: "No", KIND: "writing"}[question]
-        return Answer(text, (Token(text, 0.9),), seconds=1, stopped=True)
+    return StandIn(lambda _, question: {NUMBER: "90", READABLE: "No", KIND: "writing"}[question])
 
 
 def test_every_page_of_the_file_is_one_place() -> None:
@@ -44,7 +33,7 @@ def test_a_book_with_something_on_every_page_is_asked_the_questions_of_the_evalu
     scan = scanned("scan", 3)
     pins = draw_book(scan, drawn, kept.append)
     first, _ = to_ask(scan, pins)
-    assert first(Suspicious()) == questions([scan], pins)
+    assert first(suspicious()) == questions([scan], pins)
     assert {picture.sha256 for picture in kept} == {picture_key(view.regions) for view in shown([scan])}
 
 
@@ -55,9 +44,9 @@ def test_nothing_is_asked_about_empty_paper_and_it_is_no_proof() -> None:
         return None if regions[-1].page > 2 else drawn(regions)
 
     kept: list[Picture] = []
-    scan, reader = scanned("scan", 4), Suspicious()
+    scan, reader = scanned("scan", 4), suspicious()
     pins = draw_book(scan, draw, kept.append)
-    wanted = [each for questions in to_ask(scan, pins) for each in questions(Suspicious())]
+    wanted = [each for questions in to_ask(scan, pins) for each in questions(suspicious())]
     assert (len(wanted), len(kept)) == (2 * 3, 2 * 3)
     checked = check_new(scan, pins, reader)
     assert set(reader.asked) == set(wanted)
@@ -75,7 +64,7 @@ def test_a_page_that_is_there_twice_is_still_found_beside_empty_ones() -> None:
         return Picture(picture_key(regions), b"", first.look)
 
     scan = scanned("scan", 3)
-    checked = check_new(scan, draw_book(scan, draw, lambda _: None), Suspicious())
+    checked = check_new(scan, draw_book(scan, draw, lambda _: None), suspicious())
     assert [reading.repeats for reading in checked.readings] == [None, None, 2]
 
 

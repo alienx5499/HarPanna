@@ -1,8 +1,7 @@
 """The `check` command on a made-up book of six pages, and the same book without its fourth page."""
 
 import re
-from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from collections.abc import Sequence
 from dataclasses import replace
 from pathlib import Path
 from shutil import copy
@@ -12,46 +11,37 @@ from PIL import Image
 
 from pagereader.adapters.answers import AnswerFile, Recording
 from pagereader.adapters.case_files import load_pins, save_pins
-from pagereader.adapters.models import MODELS
 from pagereader.adapters.scan_files import save_scans
-from pagereader.application.book_check import ask_all, questions, shown
+from pagereader.application.book_check import ask_all, questions
 from pagereader.cli import main
-from pagereader.domain.answers import Answer, Question, Token
+from pagereader.domain.answers import Question
 from pagereader.domain.books import Fault, Known, Scan, Sheet
-from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Damage, Pin, picture_key
+from pagereader.domain.pages import Damage, Pin
 from pagereader.domain.questions import KIND, NUMBER, READABLE
+from tests.stand_ins import StandIn, pins_of, put_in_place
 
 BOOK = tuple(Sheet("book", page) for page in range(1, 7))
 SCANS = [
     Scan("book", "maths", BOOK),
     Scan("book-missing", "maths", BOOK[:3] + BOOK[4:], (Known(Fault.MISSING, 4),)),
 ]
+TURNED = Scan(
+    "turned",
+    "maths",
+    (*BOOK[:3], replace(BOOK[3], damage=Damage.TURNED), *BOOK[4:]),
+    (Known(Fault.UNREADABLE, 4),),
+)
 NEEDED = 6 * 2
 """The number of each page and whether it can be read."""
 
 
-class Truthful:
-    """A stand-in for the model. Pictures are named by what they show, so it can answer from the name."""
-
-    identity = MODELS["patram-4bit"].identity
-
-    def __init__(self, patience: int = 1000) -> None:
-        self.asked: list[tuple[str, Question]] = []
-        self.patience = patience
-
-    def ask(self, picture: str, question: Question) -> Answer:
-        if len(self.asked) == self.patience:
-            raise KeyboardInterrupt
-        self.asked.append((picture, question))
-        pages = [int(page) for page in re.findall(r"book_(\d)", picture)]
-        text = "Yes"
-        if question == NUMBER:
-            text = str(pages[0] + 2)
-        elif question == KIND:
-            text = "writing"
-        elif question == READABLE and Damage.TURNED in picture:
-            text = "No"
-        return Answer(text, (Token(text, 0.9),), seconds=1, stopped=True)
+def truth(picture: str, question: Question) -> str:
+    """Pictures are named by what they show, so the answer is in the name."""
+    if question == NUMBER:
+        return str(int(re.findall(r"book_(\d)", picture)[0]) + 2)
+    if question == KIND:
+        return "writing"
+    return "No" if Damage.TURNED in picture else "Yes"
 
 
 @pytest.fixture(autouse=True)
@@ -64,38 +54,24 @@ def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 def prepare_set(folder: Path, scans: Sequence[Scan]) -> None:
     save_scans(folder, scans)
-    pins = {
-        key: Pin(key.replace("/", "_"), _look(view.regions[-1].page))
-        for view in shown(scans)
-        if (key := picture_key(view.regions))
-    }
-    save_pins(folder, pins)
-
-
-def _look(page: int) -> str:
-    return "".join(("1" if row % (page + 3) == 0 else "e") * LOOK_WIDTH for row in range(LOOK_HEIGHT))
+    save_pins(folder, pins_of(*scans))
 
 
 @pytest.fixture
 def answers(folder: Path) -> Path:
     file = folder / "books" / "answers" / "patram-4bit.jsonl"
     wanted = questions(SCANS, load_pins(folder / "books"))
-    ask_all(wanted, Recording(Truthful(), AnswerFile(file)), lambda *_: None)
+    ask_all(wanted, Recording(StandIn(truth), AnswerFile(file)), lambda *_: None)
     return file
 
 
-def live_model(monkeypatch: pytest.MonkeyPatch, model: Truthful) -> None:
+def live_model(monkeypatch: pytest.MonkeyPatch, patience: int = 1000) -> StandIn:
     """Puts every picture on this machine and the stand-in where the real model would be."""
     pictures = Path("local/pictures")
     pictures.mkdir(parents=True, exist_ok=True)
     for pin in load_pins(Path("books")).values():
         (pictures / f"{pin.sha256}.png").touch()
-
-    @contextmanager
-    def opened(*_: object) -> Iterator[Truthful]:
-        yield model
-
-    monkeypatch.setattr("pagereader.cli.answering.open_model", opened)
+    return put_in_place(monkeypatch, StandIn(truth, patience))
 
 
 def test_the_table_comes_from_the_recorded_answers_alone(
@@ -113,9 +89,8 @@ def test_the_two_ways_of_checking_stand_in_their_own_columns(
     folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A page upside down has its right number here, so the numbers alone cannot show it."""
-    turned = (*BOOK[:3], replace(BOOK[3], damage=Damage.TURNED), *BOOK[4:])
-    prepare_set(folder / "books", [SCANS[0], Scan("turned", "maths", turned, (Known(Fault.UNREADABLE, 4),))])
-    live_model(monkeypatch, Truthful())
+    prepare_set(folder / "books", [SCANS[0], TURNED])
+    live_model(monkeypatch)
     assert main(["check", "books", "--live", "--reader", "patram-4bit"]) == 0
     lines = [re.split(r"  +", line) for line in capsys.readouterr().out.splitlines()]
     assert ["Checked by", "all signals", "page numbers only"] in lines
@@ -172,11 +147,10 @@ def test_a_stopped_live_run_continues_where_it_was(
     folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     command = ["check", "books", "--live", "--reader", "patram-4bit"]
-    first, second, third = Truthful(patience=9), Truthful(), Truthful()
-    live_model(monkeypatch, first)
+    first = live_model(monkeypatch, patience=9)
     with pytest.raises(KeyboardInterrupt):
         main(command)
-    live_model(monkeypatch, second)
+    second = live_model(monkeypatch)
     assert main(command) == 0
     assert (len(first.asked), len(second.asked)) == (9, NEEDED - 9)
     assert len({*first.asked, *second.asked}) == NEEDED
@@ -184,7 +158,7 @@ def test_a_stopped_live_run_continues_where_it_was(
     assert f"9 of {NEEDED} answers by patram-4bit are recorded in" in told.err
     assert "3 of 3 asked, 0:00:00 left" in told.err
 
-    live_model(monkeypatch, third)
+    third = live_model(monkeypatch)
     assert main(command) == 0
     assert not third.asked
     output = capsys.readouterr()
@@ -193,10 +167,8 @@ def test_a_stopped_live_run_continues_where_it_was(
 
 
 def test_a_doubt_is_asked_about_in_the_same_run(folder: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    turned = (*BOOK[:3], replace(BOOK[3], damage=Damage.TURNED), *BOOK[4:])
-    prepare_set(folder / "books", [SCANS[0], Scan("turned", "maths", turned, (Known(Fault.UNREADABLE, 4),))])
-    model = Truthful()
-    live_model(monkeypatch, model)
+    prepare_set(folder / "books", [SCANS[0], TURNED])
+    model = live_model(monkeypatch)
     assert main(["check", "books", "--live", "--reader", "patram-4bit"]) == 0
     assert [question for _, question in model.asked[NEEDED:]] == [NUMBER, READABLE, KIND]
     assert main(["check", "books"]) == 0
@@ -207,27 +179,26 @@ def test_a_live_run_without_the_pictures_does_not_start(capsys: pytest.CaptureFi
     assert f"{NEEDED} pictures are not on this machine. Run `fetch`" in capsys.readouterr().err
 
 
-def test_fetch_draws_every_view_of_the_scans(folder: Path, documents: Path) -> None:
+def fetched(folder: Path, documents: Path, page: int) -> dict[str, Pin]:
+    """The pins after `fetch` on a scan of this one page."""
     (folder / "local").mkdir()
     documents.rename(folder / "local" / "documents")
     (folder / "books" / "documents.json").write_text("{}")
-    save_scans(folder / "books", [Scan("book", "maths", (Sheet("book", 1),))])
+    save_scans(folder / "books", [Scan("book", "maths", (Sheet("book", page),))])
     save_pins(folder / "books", {})
     assert main(["fetch", "books"]) == 0
-    assert list(load_pins(folder / "books")) == ["book/1 0-0.26", "book/1 0-1", "book/1 0-0.26 from below"]
+    return load_pins(folder / "books")
+
+
+def test_fetch_draws_every_view_of_the_scans(folder: Path, documents: Path) -> None:
+    assert list(fetched(folder, documents, 1)) == ["book/1 0-0.26", "book/1 0-1", "book/1 0-0.26 from below"]
     # Nothing is written at the lower edge of this page.
     assert len(list((folder / "local" / "pictures").iterdir())) == 2
 
 
 def test_fetch_takes_an_empty_page_of_a_book_as_it_is(folder: Path, documents: Path) -> None:
     """Page 2 of the book has nothing on it."""
-    (folder / "local").mkdir()
-    documents.rename(folder / "local" / "documents")
-    (folder / "books" / "documents.json").write_text("{}")
-    save_scans(folder / "books", [Scan("book", "maths", (Sheet("book", 2),))])
-    save_pins(folder / "books", {})
-    assert main(["fetch", "books"]) == 0
-    pins = load_pins(folder / "books")
+    pins = fetched(folder, documents, 2)
     assert len(pins) == 3
     assert all(pin.empty for pin in pins.values())
 

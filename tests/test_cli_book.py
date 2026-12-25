@@ -1,8 +1,8 @@
 """The `check-book` command on small PDFs that are really drawn. Only the model is a stand-in."""
 
 import json
-from collections.abc import Iterator, Sequence
-from contextlib import contextmanager
+from collections.abc import Sequence
+from contextlib import suppress
 from hashlib import sha256
 from pathlib import Path
 
@@ -10,43 +10,17 @@ import pytest
 from PIL import Image, ImageDraw
 
 from pagereader.adapters.book_file import take_in
-from pagereader.adapters.models import MODELS
 from pagereader.adapters.pictures import Blank, draw
 from pagereader.adapters.scan_files import save_scans
 from pagereader.application.book_check import shown
 from pagereader.application.new_book import scanned
 from pagereader.cli import main
-from pagereader.domain.answers import Answer, Question, Token
-from pagereader.domain.pages import Region
+from pagereader.domain.answers import Question
 from pagereader.domain.questions import KIND, NUMBER, READABLE
+from tests.stand_ins import StandIn, put_in_place
 
 HALF = 0.4
 """Writing down to this share of a page leaves its lower half empty."""
-
-
-class Truthful:
-    """Knows what each picture shows, because it drew the same ones. `printed` is the number on each page."""
-
-    identity = MODELS["patram-4bit"].identity
-
-    def __init__(self, file: Path, printed: Sequence[int | None], patience: int = 1000) -> None:
-        self.printed = printed
-        self.patience = patience
-        self.asked: list[tuple[str, Question]] = []
-        self.shows: dict[str, tuple[Region, ...]] = {}
-        for view in shown([scanned(file.stem, len(printed))]):
-            try:
-                self.shows[draw(view.regions, file.parent).sha256] = view.regions
-            except Blank:
-                continue
-
-    def ask(self, picture: str, question: Question) -> Answer:
-        if len(self.asked) == self.patience:
-            raise KeyboardInterrupt
-        self.asked.append((picture, question))
-        number = self.printed[self.shows[picture][0].page - 1]
-        text = {NUMBER: str(number or "none"), READABLE: "Yes", KIND: "writing"}[question]
-        return Answer(text, (Token(text, 0.9),), seconds=1, stopped=True)
 
 
 @pytest.fixture(autouse=True)
@@ -68,20 +42,27 @@ def scan_of(file: Path, *written: float) -> Path:
     return file
 
 
-def model(monkeypatch: pytest.MonkeyPatch, reader: Truthful) -> Truthful:
-    @contextmanager
-    def opened(*_: object) -> Iterator[Truthful]:
-        yield reader
+def model(
+    monkeypatch: pytest.MonkeyPatch, file: Path, printed: Sequence[int | None], patience: int = 1000
+) -> StandIn:
+    """Knows what each picture shows, because it drew the same ones. `printed` is the number on each page."""
+    pages: dict[str, int] = {}
+    for view in shown([scanned(file.stem, len(printed))]):
+        with suppress(Blank):
+            pages[draw(view.regions, file.parent).sha256] = view.regions[0].page
 
-    monkeypatch.setattr("pagereader.cli.answering.open_model", opened)
-    return reader
+    def says(picture: str, question: Question) -> str:
+        number = printed[pages[picture] - 1]
+        return {NUMBER: str(number or "none"), READABLE: "Yes", KIND: "writing"}[question]
+
+    return put_in_place(monkeypatch, StandIn(says, patience))
 
 
 def test_a_whole_book_can_go_to_a_marker(
     folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     file = scan_of(folder / "accounts.pdf", 1, 1, 1)
-    model(monkeypatch, Truthful(file, [3, 4, 5]))
+    model(monkeypatch, file, [3, 4, 5])
     assert main(["check-book", str(file)]) == 0
     line, screen = capsys.readouterr().out.splitlines()
     assert line == "This book can go to a marker."
@@ -97,7 +78,7 @@ def test_a_book_without_one_page_is_held_with_the_place_and_the_reason(
     folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     file = scan_of(folder / "accounts.pdf", 1, 1, 1, 1)
-    model(monkeypatch, Truthful(file, [3, 4, 6, 7]))
+    model(monkeypatch, file, [3, 4, 6, 7])
     assert main(["check-book", str(file)]) == 0
     line, screen = capsys.readouterr().out.splitlines()
     assert line == (
@@ -111,7 +92,7 @@ def test_a_new_book_is_asked_and_judged_exactly_like_a_book_of_the_evaluation(
     folder: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     file, printed = scan_of(folder / "accounts.pdf", 1, 1, 1, 1), [3, 4, 6, 7]
-    new = model(monkeypatch, Truthful(file, printed))
+    new = model(monkeypatch, file, printed)
     assert main(["check-book", str(file)]) == 0
 
     documents, books = folder / "local" / "documents", folder / "books"
@@ -121,7 +102,7 @@ def test_a_new_book_is_asked_and_judged_exactly_like_a_book_of_the_evaluation(
     save_scans(books, [scanned("accounts", len(printed))])
     (books / "documents.json").write_text(json.dumps({file.name: entry}))
     (books / "masks.json").write_text('{"accounts": {}}')
-    known = model(monkeypatch, Truthful(file, printed))
+    known = model(monkeypatch, file, printed)
     assert main(["fetch", "books"]) == 0
     assert main(["check", "books", "--live", "--reader", "patram-4bit"]) == 0
     assert main(["show", "books", "accounts"]) == 0
@@ -138,13 +119,13 @@ def test_a_stopped_check_goes_on_where_it_was(
     folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     file, command = scan_of(folder / "accounts.pdf", 1, 1, 1), ["check-book", "accounts.pdf"]
-    first = model(monkeypatch, Truthful(file, [3, 4, 5], patience=4))
+    first = model(monkeypatch, file, [3, 4, 5], patience=4)
     assert main(command) == 1
     stopped = capsys.readouterr()
     assert stopped.out == ""
     assert "Stopped. Run the same command again to go on from here." in stopped.err
 
-    second = model(monkeypatch, Truthful(file, [3, 4, 5]))
+    second = model(monkeypatch, file, [3, 4, 5])
     assert main(command) == 0
     assert "4 of 6 answers by patram-4bit are recorded" in (told := capsys.readouterr().err)
     assert "2 of 2 asked, 0:00:00 left" in told
@@ -157,7 +138,7 @@ def test_empty_paper_does_not_hold_a_book(
 ) -> None:
     """The writing ends in the upper part of page 2, and the last two pages were never used."""
     file = scan_of(folder / "accounts.pdf", 1, HALF, 1, 0, 0)
-    reader = model(monkeypatch, Truthful(file, [3, 4, 5, None, None]))
+    reader = model(monkeypatch, file, [3, 4, 5, None, None])
     assert main(["check-book", str(file)]) == 0
     line, screen = capsys.readouterr().out.splitlines()
     assert line == "This book can go to a marker. Little or nothing is written at place 4, 5."
