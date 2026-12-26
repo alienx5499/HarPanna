@@ -1,0 +1,26 @@
+Reader                                        patram-4bit              patram-4bit             patram-official         patram-official
+Checked by                                    all signals              page numbers only       all signals             page numbers only
+Planted and caught: page missing              34 of 34, 90% to 100%    34 of 34, 90% to 100%   34 of 34, 90% to 100%   34 of 34, 90% to 100%
+Planted and caught: page repeated             34 of 34, 90% to 100%    33 of 34, 85% to 99%    34 of 34, 90% to 100%   32 of 34, 81% to 98%
+Planted and caught: page from another book    25 of 34, 57% to 85%     0 of 34, 0% to 10%      25 of 34, 57% to 85%    0 of 34, 0% to 10%
+Planted and caught: page unreadable           34 of 34, 90% to 100%    0 of 34, 0% to 10%      34 of 34, 90% to 100%   0 of 34, 0% to 10%
+Planted and caught: pages in the wrong order  34 of 34, 90% to 100%    1 of 34, 1% to 15%      34 of 34, 90% to 100%   1 of 34, 1% to 15%
+Planted and caught: all                       161 of 170, 90% to 97%   68 of 170, 33% to 48%   161 of 170, 90% to 97%  67 of 170, 32% to 47%
+Real faults caught                            none in this set         none in this set        none in this set        none in this set
+Good books wrongly flagged                    2 of 17, 3% to 34%       0 of 17, 0% to 18%      0 of 17, 0% to 18%      1 of 17, 1% to 27%
+Pages flagged in good books                   2 of 509, 0.4 per 100    0 of 509, 0.0 per 100   0 of 509, 0.0 per 100   1 of 509, 0.2 per 100
+Other places flagged in scans with a fault    16 of 5073, 0.3 per 100  4 of 5073, 0.1 per 100  0 of 5073, 0.0 per 100  13 of 5073, 0.3 per 100
+Longest stretch of places in one finding      6                        5                       6                       5
+
+Ranges are 95% intervals. They treat all scans as independent, but several planted scans come from
+each book, so the true ranges are wider.
+Caught means that the right place was flagged. The kind of fault named there may differ. A page that is
+also flagged in the untouched book does not count as caught.
+Planted repeats and pages turned upside down are exact copies, pixel for pixel. A page that was really
+scanned twice, or the wrong way round, is harder to find.
+Good books are published books without a known fault. Scans with a fault hold a planted or a real one.
+Places flagged there that are not part of either are counted as other places.
+
+Reader           Pages  Answers  Seconds p50  Seconds p95  Pages a minute  Cost of 1,000 pages
+patram-4bit      509    1058     1.48         1.78         25.3            4.12
+patram-official  509    1067     1.40         1.77         26.7            3.90

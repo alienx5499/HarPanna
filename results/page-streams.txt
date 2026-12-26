@@ -1,0 +1,16 @@
+Reader           Group          Cases  Right  Wrong  False alarms  Right, 95% interval  Seconds p50  Seconds p95  Pages a minute  Cost of 1,000 pages
+page-shape       all            600    453    147    0             71.9% to 78.8%       0.04         0.07         2504.3          0.04
+page-shape       same document  375    241    134    0             59.3% to 68.9%       0.04         0.07         2508.2          0.04
+page-shape       new document   225    212    13     0             90.4% to 96.6%       0.04         0.06         2617.5          0.04
+patram-4bit      all            600    524    76     0             84.4% to 89.8%       2.81         3.29         38.3            2.72
+patram-4bit      same document  375    368    7      0             96.2% to 99.1%       2.80         3.34         38.9            2.68
+patram-4bit      new document   225    156    69     0             63.0% to 75.0%       2.81         3.25         39.0            2.67
+patram-official  all            600    538    62     0             87.0% to 91.9%       2.12         2.20         51.5            2.02
+patram-official  same document  375    360    15     0             93.5% to 97.6%       2.12         2.21         52.2            2.00
+patram-official  new document   225    178    47     0             73.3% to 83.9%       2.12         2.19         52.9            1.97
+
+First pages of documents, page-level score of TABME++:
+page-shape: F1 0.743 (95% interval 0.700 to 0.781), precision 0.613, recall 0.942. 212 found, 13 missed, 134 invented
+patram-4bit: F1 0.804 (95% interval 0.757 to 0.844), precision 0.957, recall 0.693. 156 found, 69 missed, 7 invented
+patram-official: F1 0.852 (95% interval 0.811 to 0.885), precision 0.922, recall 0.791. 178 found, 47 missed, 15 invented
+calling every page new: F1 0.545 (95% interval 0.504 to 0.586), precision 0.375, recall 1.000. 225 found, 0 missed, 375 invented
