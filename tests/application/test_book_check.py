@@ -5,7 +5,15 @@ import pytest
 
 from pagereader.adapters.case_files import load_pins
 from pagereader.adapters.scan_files import load_scans
-from pagereader.application.book_check import NEARLY_THE_SAME, ask_all, questions, read_scan, rounds
+from pagereader.application.book_check import (
+    NEARLY_THE_SAME,
+    Seen,
+    ask_all,
+    questions,
+    read_scan,
+    rounds,
+    seen_so_far,
+)
 from pagereader.domain.answers import Answer, Question
 from pagereader.domain.books import Reading, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
@@ -172,6 +180,29 @@ def test_one_failure_does_not_stop_the_rest() -> None:
     with pytest.raises(CannotContinue, match=r"1 of 3 failed:\n- no memory"):
         ask_all([("a", NUMBER), ("bad", NUMBER), ("b", NUMBER)], Failing(), lambda done, _: told.append(done))
     assert told == [1, 2, 3]
+
+
+def test_a_place_waits_until_nothing_about_it_is_left_to_ask() -> None:
+    pins = pins_of(SCAN)
+    wanted = questions([SCAN], pins)
+    assert seen_so_far(SCAN, pins, Scripted(), wanted[3:]) == [
+        Seen(1, number=5, waits=False),
+        Seen(2, number=5, waits=True),
+        Seen(3, number=None, waits=True),
+    ]
+
+
+def test_a_place_with_a_doubt_waits_again_and_keeps_its_number() -> None:
+    pins, reader = pins_of(SCAN), Scripted(readable=("No", 0.9))
+    _, second = rounds([SCAN], pins)
+    assert not any(seen.waits for seen in seen_so_far(SCAN, pins, reader, []))
+    again = seen_so_far(SCAN, pins, reader, second(reader)[1:])
+    assert [(seen.number, seen.waits) for seen in again] == [(5, False), (5, True), (5, True)]
+
+
+def test_nothing_waits_at_an_empty_page() -> None:
+    pins = pins_of(SCAN) | {key: Pin("", hand=NOTHING) for key in pins_of(Scan("book", "maths", BOOK[1:2]))}
+    assert seen_so_far(SCAN, pins, Scripted(), questions([SCAN], pins))[1] == Seen(2, None, waits=False)
 
 
 def test_the_time_left_follows_the_pace_so_far(monkeypatch: pytest.MonkeyPatch) -> None:

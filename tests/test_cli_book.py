@@ -1,6 +1,7 @@
 """The `check-book` command on small PDFs that are really drawn. Only the model is a stand-in."""
 
 import json
+import sys
 from collections.abc import Sequence
 from contextlib import suppress
 from hashlib import sha256
@@ -113,6 +114,23 @@ def test_a_new_book_is_asked_and_judged_exactly_like_a_book_of_the_evaluation(
     start, end = '<ul class="views">', "</ul>"
     assert of_new.partition(start)[2].partition(end)[0] == of_known.partition(start)[2].partition(end)[0]
     assert "data-found>" in of_new
+
+
+def test_a_terminal_shows_the_panel_and_a_file_gets_the_line(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    file = scan_of(folder / "accounts.pdf", 1, 1, 1, 1)
+    model(monkeypatch, file, [3, 4, 6, 7])
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: True)
+    monkeypatch.setenv("COLUMNS", "87")
+    assert main(["check-book", str(file)]) == 0
+    shown, told = capsys.readouterr()
+    assert "accounts, 4 pages" in shown
+    assert "8 of 8 asked" in shown
+    assert "Hold this book." in shown
+    assert "Place 3, page missing: The page number jumps from 4 to 6" in shown
+    assert shown.splitlines()[-1].partition("local/accounts-")[2].endswith(".html")
+    assert "asked" not in told
 
 
 def test_a_stopped_check_goes_on_where_it_was(

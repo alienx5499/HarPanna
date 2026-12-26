@@ -1,7 +1,7 @@
 """Gets the answers a command needs, recorded or live, and shows the progress."""
 
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import ExitStack, contextmanager
 from datetime import timedelta
 from functools import partial
@@ -15,6 +15,10 @@ from ..application.book_check import Asked, Round, ask_all
 from ..application.readers import Reader
 from ..domain.errors import CannotContinue
 from .local import LOCAL, PICTURES
+
+type Tell = Callable[[int, float], None]
+type Follow = Callable[[Recorded, Asked], Tell]
+"""Given the recording and what is missing in it. Gives what to call after each answer."""
 
 IDENTITIES = {name: model.identity for name, model in MODELS.items()} | {
     "tesseract": PageNumberOcr.identity,
@@ -35,8 +39,13 @@ def recorded_readers(folder: Path) -> list[str]:
     return names
 
 
-def complete(name: str, rounds: Sequence[Round], folder: Path, live: bool) -> Recorded:
-    """A recording with every answer the rounds want. When live, the missing ones are asked now."""
+def complete(
+    name: str, rounds: Sequence[Round], folder: Path, live: bool, follow: Follow | None = None
+) -> Recorded:
+    """A recording with every answer the rounds want. When live, the missing ones are asked now.
+
+    Without `follow` the progress is printed line by line.
+    """
     place = folder / "answers" / f"{name}.jsonl"
     file = open_to_record(place) if live else AnswerFile(place)
     recorded = Recorded(IDENTITIES[name], file)
@@ -49,13 +58,16 @@ def complete(name: str, rounds: Sequence[Round], folder: Path, live: bool) -> Re
                     f"{len(missing)} of {len(wanted)} answers by {name} are missing from {place}. "
                     f"Add `--live --reader {name}` to record them. It asks only what is missing."
                 )
-            if live and wanted:
+            tell: Tell = partial(_tell, of=len(missing))
+            if live and wanted and follow:
+                tell = follow(recorded, missing)
+            elif live and wanted:
                 done = f"{len(wanted) - len(missing)} of {len(wanted)} answers"
                 say(f"{done} by {name} are recorded in {place}.")
             if missing:
                 _all_drawn(missing)
                 reader = reader or opened.enter_context(_live(name))
-                ask_all(missing, Recording(reader, file), partial(_tell, of=len(missing)))
+                ask_all(missing, Recording(reader, file), tell)
         if live and not reader:
             say("Nothing is left to ask. Move that file away to ask everything again.")
     return recorded

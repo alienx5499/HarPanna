@@ -1,6 +1,7 @@
 """Reads a scanned book place by place: asks about each view and keeps what the answers mean."""
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from dataclasses import dataclass
 from functools import cache, partial
 from itertools import chain
 from time import monotonic
@@ -103,6 +104,35 @@ def ask_all(wanted: Asked, reader: Reader, tell: Callable[[int, float], None]) -
             tell(done, (monotonic() - start) / done * (len(wanted) - done))
 
     attempt_all(list(enumerate(wanted, start=1)), ask)
+
+
+@dataclass(frozen=True)
+class Seen:
+    """How far the reading of one place is."""
+
+    place: int
+    number: int | None
+    """The printed page number, as soon as it is read."""
+    waits: bool
+    """Something about it is still to be asked."""
+
+
+def seen_so_far(
+    scan: Scan, pins: Mapping[str, Pin], reader: Reader, left: Collection[tuple[str, Question]]
+) -> list[Seen]:
+    """What is known about every place while the questions in `left` have no answer yet."""
+
+    def waits(view: View) -> bool:
+        return (pinned(view.regions, pins).sha256, view.question) in left
+
+    return [
+        Seen(
+            index,
+            number=None if waits(place.number) else _told(place.number, page_number, pins, reader),
+            waits=any(map(waits, place)),
+        )
+        for index, place in enumerate(views(scan), start=1)
+    ]
 
 
 def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Reading, ...]:

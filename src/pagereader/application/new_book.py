@@ -33,11 +33,11 @@ def to_ask(scan: Scan, pins: Mapping[str, Pin]) -> list[Round]:
     return rounds([scan], pins)
 
 
-def outcome(checked: CheckedScan, pins: Mapping[str, Pin]) -> str:
-    """One line for the clerk: can the book go to a marker, and if not, where to look and why."""
+def outcome(checked: CheckedScan, pins: Mapping[str, Pin]) -> list[str]:
+    """For the clerk: can the book go to a marker, and if not, where to look and why."""
     said = ["Hold this book." if checked.findings else "This book can go to a marker."]
     said += [f"{each.where.capitalize()}, {each.fault.shown}: {each.reason}" for each in checked.findings]
-    return " ".join([*said, *notes(checked, pins)])
+    return [*said, *notes(checked, pins)]
 
 
 def notes(checked: CheckedScan, pins: Mapping[str, Pin]) -> list[str]:

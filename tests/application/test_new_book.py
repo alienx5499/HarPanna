@@ -104,7 +104,7 @@ def said(*findings: Finding, number: int | None = 3) -> str:
     scan = scanned("scan", 1)
     reading = Reading(1, number, readable=True)
     pins = draw_book(scan, drawn, lambda _: None)
-    return outcome(CheckedScan(scan, (reading,), findings), pins)
+    return " ".join(outcome(CheckedScan(scan, (reading,), findings), pins))
 
 
 def test_a_good_book_is_one_sentence() -> None:
