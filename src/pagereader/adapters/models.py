@@ -75,17 +75,24 @@ class ModelReader:
             self._process.communicate()
 
     def ask(self, picture: str, question: Question) -> Answer:
+        return self.ask_about([picture], question)[0]
+
+    def ask_about(self, pictures: Sequence[str], question: Question) -> list[Answer]:
+        """The same question about several pictures at once. Every answer has the time all of them took."""
+        files = [str(self._pictures.file(picture)) for picture in pictures]
         request = {
-            "picture": str(self._pictures.file(picture)),
+            "pictures": files,
             "question": question.text,
             "limit": question.limit,
             "given": question.given,
         }
         reply = json.loads(self._exchange(json.dumps(request)))
         if "error" in reply:
-            raise CannotContinue(f"{self.identity} failed on {request['picture']}: {reply['error']}")
-        tokens = tuple(Token(text, probability) for text, probability in reply["tokens"])
-        return Answer(reply["text"], tokens, reply["seconds"], reply["stopped"])
+            raise CannotContinue(f"{self.identity} failed on {', '.join(files)}: {reply['error']}")
+        return [
+            Answer(text, tuple(Token(*token) for token in tokens), reply["seconds"], stopped)
+            for text, tokens, stopped in reply["told"]
+        ]
 
     def _exchange(self, line: str) -> str:
         assert self._process.stdin and self._process.stdout

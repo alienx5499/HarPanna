@@ -51,3 +51,12 @@ def test_a_model_still_reads_the_page(model: tuple[str, ModelReader], page: str)
         recorded = Recorded(reader.identity, AnswerFile(file)).ask(picture, case.question)
         assert answer.text == recorded.text
         assert answer.probability == pytest.approx(recorded.probability, abs=CLOSE)
+
+
+def test_several_pages_at_once_are_read_as_one_by_one(model: tuple[str, ModelReader]) -> None:
+    _, reader = model
+    cases, pins = {case.id: case for case in load_cases(SET)}, load_pins(SET)
+    pictures = [pins[picture_key(cases[page].regions)].sha256 for page in PAGES]
+    together = reader.ask_about(pictures, cases[PAGES[0]].question)
+    for page, answer in zip(PAGES, together, strict=True):
+        assert (answer.text, answer.stopped) == (cases[page].truth, True)

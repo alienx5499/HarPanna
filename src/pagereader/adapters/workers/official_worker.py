@@ -3,7 +3,7 @@
 import sys
 from typing import Any
 
-from serve import Ask, end_tokens, given_tokens, serve
+from serve import Ask, Told, end_tokens, given_tokens, serve
 
 
 def load() -> Ask:
@@ -17,14 +17,14 @@ def load() -> Ask:
     model = AutoModelForImageTextToText.from_pretrained(folder, dtype=torch.bfloat16, **local)
     model = model.to(device).eval()
     tokenizer, ends = processor.tokenizer, end_tokens(folder)
+    tokenizer.padding_side = "left"  # all answers start at the same place
 
-    def ask(
-        picture: str, question: str, limit: int, given: str | None
-    ) -> tuple[str, list[tuple[str, float]], bool]:
+    def ask(pictures: list[str], question: str, limit: int, given: str | None) -> list[Told]:
         content = [{"type": "image"}, {"type": "text", "text": question}]
         chat = [{"role": "user", "content": content}]
         prompt = tokenizer.apply_chat_template(chat, tokenize=False, add_generation_prompt=True)
-        inputs = processor(text=prompt, images=[Image.open(picture).convert("RGB")], return_tensors="pt")
+        images = [Image.open(each).convert("RGB") for each in pictures]
+        inputs = processor(text=[prompt] * len(images), images=images, return_tensors="pt", padding=True)
         inputs = {
             k: v.to(device, torch.bfloat16 if v.is_floating_point() else None) for k, v in inputs.items()
         }
@@ -40,15 +40,25 @@ def load() -> Ask:
             out = model.generate(
                 **inputs, **settings, do_sample=False, output_logits=True, return_dict_in_generate=True
             )
-        ids = out.sequences[0, start:].tolist()
-        stopped = bool(given) or ids[-1] in ends
-        if stopped and not given:
-            ids.pop()
-        tokens = [
-            (tokenizer.decode([token]), round(torch.softmax(logits[0].float(), -1)[token].item(), 4))
-            for token, logits in zip(ids, out.logits, strict=False)  # the end token has logits but no id here
-        ]
-        return tokenizer.decode(ids, skip_special_tokens=True).strip(), tokens, stopped
+
+        def told(n: int) -> Told:
+            ids = out.sequences[n].tolist()[start:]
+            end = next((place for place, token in enumerate(ids) if token in ends), None)
+            if end is not None and not given:
+                ids = ids[:end]
+            tokens = [
+                (tokenizer.decode([token]), round(torch.softmax(logits[n].float(), -1)[token].item(), 4))
+                for token, logits in zip(
+                    ids, out.logits, strict=False
+                )  # after its end an answer has only logits
+            ]
+            return (
+                tokenizer.decode(ids, skip_special_tokens=True).strip(),
+                tokens,
+                bool(given) or end is not None,
+            )
+
+        return [told(n) for n in range(len(images))]
 
     return ask
 

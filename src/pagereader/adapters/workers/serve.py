@@ -11,12 +11,13 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
 
+type Told = tuple[str, list[tuple[str, float]], bool]
+"""The text, each token with its probability, and whether the model ended by itself."""
+
 
 class Ask(Protocol):
-    def __call__(
-        self, picture: str, question: str, limit: int, given: str | None
-    ) -> tuple[str, list[tuple[str, float]], bool]:
-        """The text, each token with its probability, and whether the model ended by itself."""
+    def __call__(self, pictures: list[str], question: str, limit: int, given: str | None) -> list[Told]:
+        """One answer for each picture. The question is the same for all, and they are asked at once."""
 
 
 def serve(load: Callable[[], Ask]) -> None:
@@ -26,9 +27,8 @@ def serve(load: Callable[[], Ask]) -> None:
     for line in sys.stdin:
         start = time.perf_counter()
         try:
-            text, tokens, stopped = ask(**json.loads(line))
-            seconds = round(time.perf_counter() - start, 3)
-            reply = {"text": text, "tokens": tokens, "seconds": seconds, "stopped": stopped}
+            told = ask(**json.loads(line))
+            reply: dict[str, Any] = {"told": told, "seconds": round(time.perf_counter() - start, 3)}
         except Exception as error:
             reply = {"error": f"{type(error).__name__}: {error}"}
         print(json.dumps(reply), file=replies, flush=True)

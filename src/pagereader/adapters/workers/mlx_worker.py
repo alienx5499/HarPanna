@@ -3,7 +3,7 @@
 import os
 import sys
 
-from serve import Ask, end_tokens, given_tokens, serve
+from serve import Ask, Told, end_tokens, given_tokens, serve
 
 
 def load() -> Ask:
@@ -11,30 +11,32 @@ def load() -> Ask:
     sys.path.insert(0, folder)
     os.environ.setdefault("PATRAM_MLX_CACHE_MB", "4096")  # the same answers, a whole page 14% faster
     import mlx.core as mx
-    from patram_mlx import PatramMLX, load_processor, mlx_inputs, prepare
+    from mlx_together import Together
+    from patram_mlx import load_processor, mlx_inputs, prepare
 
-    model, processor, ends = PatramMLX(folder), load_processor(folder), end_tokens(folder)
+    model, processor, ends = Together(folder), load_processor(folder), end_tokens(folder)
     decode = processor.tokenizer.decode
 
-    def ask(
-        picture: str, question: str, limit: int, given: str | None
-    ) -> tuple[str, list[tuple[str, float]], bool]:
+    def ask(pictures: list[str], question: str, limit: int, given: str | None) -> list[Told]:
         forced = given_tokens(processor.tokenizer, given)
-        inputs, cache = mlx_inputs(prepare(processor, question, [picture])), None
-        ids: list[int] = []
-        tokens: list[tuple[str, float]] = []
-        stopped = bool(given)
+        logits, state = model.start([mlx_inputs(prepare(processor, question, [each])) for each in pictures])
+        ids: list[list[int]] = [[] for _ in pictures]
+        tokens: list[list[tuple[str, float]]] = [[] for _ in pictures]
+        stopped, said = [bool(given)] * len(pictures), [0]
         for step in range(len(forced) or limit):
-            logits, cache = model.forward(**inputs, cache=cache)
-            sure = mx.softmax(logits[0, -1].astype(mx.float32))
-            token = forced[step] if forced else int(mx.argmax(sure))
-            if token in ends and not forced:
-                stopped = True
+            if step:
+                logits, state = model.go_on(said, state)
+            sure = mx.softmax(logits.astype(mx.float32), axis=-1)
+            said = forced[step : step + 1] * len(pictures) or mx.argmax(sure, axis=-1).tolist()
+            for n, token in enumerate(said):
+                stopped[n] = stopped[n] or token in ends
+                if forced or not stopped[n]:
+                    ids[n].append(token)
+                    tokens[n].append((decode([token]), round(sure[n, token].item(), 4)))
+            if all(stopped) and not forced:
                 break
-            ids.append(token)
-            tokens.append((decode([token]), round(sure[token].item(), 4)))
-            inputs = {"ids": mx.array([[token]])}
-        return decode(ids, skip_special_tokens=True).strip(), tokens, stopped
+        texts = [decode(each, skip_special_tokens=True).strip() for each in ids]
+        return list(zip(texts, tokens, stopped, strict=True))
 
     return ask
 

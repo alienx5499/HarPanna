@@ -19,36 +19,42 @@ from pagereader.domain.pages import Picture
 
 GPU_LIBRARY = """
 float32 = float
-array = list
-class Row(list):
-    def __getitem__(self, key): return self if isinstance(key, tuple) else Number(list.__getitem__(self, key))
+class Rows(list):
+    def __getitem__(self, key):
+        if isinstance(key, tuple): return Number(list.__getitem__(self, key[0])[key[1]])
+        return list.__getitem__(self, key)
     def astype(self, kind): return self
+    def tolist(self): return list(self)
 class Number(float):
     def item(self): return float(self)
-def softmax(row): return row
-def argmax(row): return max(range(len(row)), key=row.__getitem__)
+def softmax(rows, axis): return rows
+def argmax(rows, axis): return Rows(max(range(len(row)), key=row.__getitem__) for row in rows)
 """
 # Token 0 ends the answer. After the prompt "4" is likeliest, after "4" it is "2", after that the end.
+# The picture "short" is as if "4" had been said already. An ended answer goes on until all have ended.
 MODEL = """
 import time
-from mlx.core import Row
 print("a library that prints must not break the protocol", flush=True)
 class Tokenizer:
     def decode(self, ids, skip_special_tokens=False): return "".join(map(str, ids))
     def encode(self, text, add_special_tokens): return [int(digit) for digit in text.strip()]
 class Processor: tokenizer = Tokenizer()
-class PatramMLX:
-    def __init__(self, folder): self.after = {None: (4, 0.75), 4: (2, 0.5), 2: (0, 0.9)}
-    def forward(self, ids, cache):
-        token, sure = self.after.get(ids[0][0], (9, 0.6))
-        return Row([sure if n == token else 0.125 for n in range(10)]), cache
 def load_processor(folder): return Processor()
 def prepare(processor, question, pictures):
     if question == "crash": raise ValueError("no such page")
     open(pictures[0]).close()
     time.sleep(0.002)
-    return {}
-def mlx_inputs(inputs): return {"ids": [[None]]}
+    return 4 if "short" in pictures[0] else None
+def mlx_inputs(inputs): return inputs
+"""
+TOGETHER = """
+from mlx.core import Rows
+class Together:
+    def __init__(self, folder): self.after = {None: (4, 0.75), 4: (2, 0.5), 2: (0, 0.9)}
+    def start(self, prompts): return self.go_on(prompts, None)
+    def go_on(self, tokens, state):
+        likely = [self.after.get(token, (9, 0.6)) for token in tokens]
+        return Rows([sure if n == token else 0.125 for n in range(10)] for token, sure in likely), state
 """
 # The same model behind the other library. Its one prompt token is 8.
 TORCH = """
@@ -57,15 +63,17 @@ bfloat16 = "bfloat16"
 class cuda:
     def is_available(): return False
 class Tensor(list):
-    shape = (1, 1)
+    @property
+    def shape(self): return (len(self), len(list.__getitem__(self, 0)))
     def is_floating_point(self): return False
     def to(self, device, kind): return self
     def float(self): return self
     def tolist(self): return list(self)
     def item(self): return list.__getitem__(self, 0)
     def __getitem__(self, key):
-        if isinstance(key, tuple): return Tensor(list.__getitem__(self, key[1]))
-        return Tensor([list.__getitem__(self, key)])
+        if isinstance(key, tuple): return Tensor(list.__getitem__(self, key[0])[key[1]])
+        found = list.__getitem__(self, key)
+        return Tensor(found if isinstance(found, list) else [found])
 def softmax(row, axis): return row
 """
 TRANSFORMERS = """
@@ -79,28 +87,30 @@ class Tokenizer:
     def apply_chat_template(self, chat, **_): return chat[0]["content"][1]["text"]
 class Processor:
     tokenizer = Tokenizer()
-    def __call__(self, text, images, return_tensors):
-        if text == "crash": raise ValueError("no such page")
+    def __call__(self, text, images, return_tensors, padding):
+        assert len(text) == len(images) and padding and self.tokenizer.padding_side == "left"
+        if text[0] == "crash": raise ValueError("no such page")
         time.sleep(0.002)
-        return {"input_ids": Tensor([8])}
+        return {"input_ids": Tensor([4 if image.width == 3 else 8] for image in images)}
 class Model:
     after = {8: (4, 0.75), 4: (2, 0.5), 2: (0, 0.9)}
     def to(self, device): return self
     def eval(self): return self
     def generate(self, input_ids, max_new_tokens, prefix_allowed_tokens_fn=None, **_):
-        ids, logits = list(input_ids), []
-        while len(logits) < max_new_tokens and ids[-1] != 0:
-            token, sure = self.after.get(ids[-1], (9, 0.6))
-            logits.append([Tensor(sure if n == token else 0.125 for n in range(10))])
-            ids.append(prefix_allowed_tokens_fn(0, ids)[0] if prefix_allowed_tokens_fn else token)
-        return SimpleNamespace(sequences=Tensor(ids), logits=logits)
+        rows, logits = [list(row) for row in input_ids], []
+        while len(logits) < max_new_tokens and any(0 not in row for row in rows):
+            likely = [self.after.get(row[-1], (9, 0.6)) for row in rows]
+            logits.append(Tensor([s if n == t else 0.125 for n in range(10)] for t, s in likely))
+            for n, row in enumerate(rows):
+                row.append(prefix_allowed_tokens_fn(n, row)[0] if prefix_allowed_tokens_fn else likely[n][0])
+        return SimpleNamespace(sequences=Tensor(rows), logits=logits)
 class AutoProcessor:
     def from_pretrained(folder, **_): return Processor()
 class AutoModelForImageTextToText:
     def from_pretrained(folder, **_): return Model()
 """
 STAND_INS = {
-    "mlx_worker.py": {"mlx/core.py": GPU_LIBRARY, "patram_mlx.py": MODEL},
+    "mlx_worker.py": {"mlx/core.py": GPU_LIBRARY, "patram_mlx.py": MODEL, "mlx_together.py": TOGETHER},
     "official_worker.py": {"torch.py": TORCH, "transformers.py": TRANSFORMERS},
 }
 
@@ -109,7 +119,7 @@ STAND_INS = {
 def reader(
     request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Iterator[ModelReader]:
-    folder, page = tmp_path / "models" / "stand-in", BytesIO()
+    folder = tmp_path / "models" / "stand-in"
     for name, code in STAND_INS[request.param].items():
         (folder / name).parent.mkdir(parents=True, exist_ok=True)
         (folder / name).write_text(code)
@@ -117,8 +127,10 @@ def reader(
     (folder / "config.json").write_text("{}")
     (folder / "generation_config.json").write_text('{"eos_token_id": [0]}')
     pictures = PictureFolder(tmp_path / "pictures")
-    Image.new("L", (2, 2)).save(page, "PNG")
-    pictures.keep(Picture("p", page.getvalue(), ""))
+    for name, width in {"p": 2, "short": 3}.items():
+        page = BytesIO()
+        Image.new("L", (width, 2)).save(page, "PNG")
+        pictures.keep(Picture(name, page.getvalue(), ""))
     model = Model("test@1", request.param, sha256(b"{}").hexdigest())
     with open_model(model, folder, pictures) as opened:
         yield opened
@@ -128,6 +140,23 @@ def test_an_answer_carries_its_tokens_time_and_end(reader: ModelReader) -> None:
     answer = reader.ask("p", Question("Which page?", 12))
     assert (answer.text, answer.tokens, answer.stopped) == ("42", (Token("4", 0.75), Token("2", 0.5)), True)
     assert 0 < answer.seconds < 5
+
+
+def test_the_same_question_about_several_pictures_at_once(reader: ModelReader) -> None:
+    question = Question("Which page?", 12)
+    answers = reader.ask_about(["p", "short", "p"], question)
+    assert [answer.text for answer in answers] == ["42", "2", "42"]
+    assert [answer.tokens for answer in answers[:2]] == [
+        (Token("4", 0.75), Token("2", 0.5)),
+        (Token("2", 0.5),),
+    ]
+    assert all(answer.stopped for answer in answers)
+    assert len({answer.seconds for answer in answers}) == 1
+
+
+def test_at_the_limit_only_some_of_several_answers_may_have_ended(reader: ModelReader) -> None:
+    answers = reader.ask_about(["p", "short"], Question("Which page?", 2))
+    assert [(answer.text, answer.stopped) for answer in answers] == [("42", False), ("2", True)]
 
 
 def test_an_answer_can_run_into_its_limit(reader: ModelReader) -> None:
