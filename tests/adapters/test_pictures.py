@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 from PIL import Image, ImageDraw, ImageFilter
-from pypdfium2 import PdfBitmap, PdfDocument, PdfPage
+from pypdfium2 import PdfBitmap, PdfDocument, PdfImage, PdfMatrix, PdfPage, raw
 
 from pagereader.adapters.pictures import PictureFolder, draw, steepest_step
 from pagereader.domain.errors import CannotContinue
@@ -132,3 +132,39 @@ def test_only_a_whole_page_has_a_look_and_a_hand(documents: Path) -> None:
     assert (strip.look, strip.hand, strip.steepest) == ("", None, None)
     whole = draw([Region("book", 1)], documents)
     assert None not in (whole.hand, whole.steepest)
+
+
+def typed_page(folder: Path, name: str, text: str, scanned: bool = True) -> Picture:
+    """A page of a scanner, with some text that a program typed on top."""
+    with PdfDocument.new() as document:
+        page = document.new_page(200, 300)
+        if scanned:
+            jpeg = BytesIO()
+            lines = Image.new("L", (200, 300), "white")
+            ImageDraw.Draw(lines).rectangle((20, 100, 180, 120), fill="black")
+            lines.save(jpeg, "JPEG")
+            image = PdfImage.new(document)
+            image.load_jpeg(jpeg, inline=True)
+            image.set_matrix(PdfMatrix().scale(200, 300))
+            page.insert_obj(image)
+        if text:
+            typed = raw.FPDFPageObj_NewTextObj(document.raw, b"Helvetica", 12.0)
+            raw.FPDFText_SetText(typed, (raw.FPDF_WCHAR * (len(text) + 1))(*map(ord, text)))
+            raw.FPDFPageObj_Transform(typed, 1, 0, 0, 1, 10, 270)
+            raw.FPDFPage_InsertObject(page.raw, typed)
+        page.gen_content()
+        document.save(folder / f"{name}.pdf")
+    return draw([Region(name, 1)], folder)
+
+
+def test_a_number_typed_on_a_scan_is_not_part_of_the_page(tmp_path: Path) -> None:
+    assert typed_page(tmp_path, "stamped", "298").sha256 == typed_page(tmp_path, "scan", "").sha256
+
+
+def test_a_scan_with_much_typed_text_stays_as_it_is(tmp_path: Path) -> None:
+    text = "Some scanners write the letters they recognised " * 3
+    assert typed_page(tmp_path, "typed", text).sha256 != typed_page(tmp_path, "scan", "").sha256
+
+
+def test_a_page_that_is_only_typed_keeps_its_text(tmp_path: Path) -> None:
+    assert typed_page(tmp_path, "typed", "298", scanned=False).png

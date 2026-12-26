@@ -26,6 +26,8 @@ PACKED = 2
 """How hard a PNG is packed. The usual 6 takes twice the time and saves a fifteenth of the space."""
 LONGEST = 10
 """Times the width of a page. Every page is drawn equally wide, so a longer one could fill the memory."""
+STAMP = 100
+"""Letters. Fewer on a scan are a stamp. More can be the page itself, as letters that a scanner recognised."""
 
 ONE_AT_A_TIME = Lock()
 """PDFium must not be used by two threads at once."""
@@ -91,6 +93,24 @@ def open_pdf(file: Path) -> pypdfium2.PdfDocument:
         raise CannotContinue(f"{file} is empty, damaged or not a PDF. Scan or download it again.") from error
 
 
+def _remove_stamp(page: pypdfium2.PdfPage) -> None:
+    """Takes off what a program typed on a scan. An archive's own page numbers would be read as the book's."""
+    kinds = pypdfium2.raw
+    if not any(page.get_objects(filter=[kinds.FPDF_PAGEOBJ_IMAGE])):
+        return
+    letters = page.get_textpage()
+    typed = [
+        each
+        for each in page.get_objects(filter=[kinds.FPDF_PAGEOBJ_TEXT], max_depth=1, textpage=letters)
+        if kinds.FPDFTextObj_GetTextRenderMode(each) != kinds.FPDF_TEXTRENDERMODE_INVISIBLE
+    ]
+    length = sum(len(each.extract()) for each in typed)
+    letters.close()
+    if length < STAMP:
+        for each in typed:
+            page.remove_obj(each)
+
+
 def whole_page(page: pypdfium2.PdfPage) -> Image.Image:
     # The renderer rounds the width up, so a scale one step too large would give an extra pixel.
     scale = nextafter(PAGE_WIDTH / page.get_width(), 0)
@@ -131,6 +151,7 @@ def _drawn(file: Path, number: int, _saved: int) -> Image.Image:
             raise CannotContinue(f"{name} cannot be drawn: this page of {file} is damaged.") from error
         if page.get_height() > LONGEST * page.get_width():
             raise CannotContinue(f"{name} is more than {LONGEST} times as long as it is wide.")
+        _remove_stamp(page)
         return whole_page(page)
 
 
