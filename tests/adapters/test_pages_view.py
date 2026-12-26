@@ -53,7 +53,7 @@ def colours(view: PagesView, of: str = "") -> set[str]:
 async def settled(view: PagesView, pilot: Pilot[None]) -> None:
     for _ in range(500):
         await pilot.pause(0.01)
-        if "drawing" not in text(view):
+        if not view._drawing and "drawing" not in text(view):
             return
     raise AssertionError(text(view))
 

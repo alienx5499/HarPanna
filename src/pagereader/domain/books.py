@@ -150,3 +150,8 @@ class CheckedScan:
     scan: Scan
     readings: tuple[Reading, ...]
     findings: tuple[Finding, ...]
+
+    @property
+    def flagged(self) -> set[int]:
+        """Every place that a finding is about."""
+        return {place for finding in self.findings for place in finding.places}

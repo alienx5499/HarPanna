@@ -151,6 +151,5 @@ def _shows_at(fault: Known) -> range:
 
 def _flagged(checked: CheckedScan) -> dict[int, tuple[str, int]]:
     """The places a person is sent to, each with the document and page there, good or damaged."""
-    places = {place for finding in checked.findings for place in finding.places}
     sheets = checked.scan.sheets
-    return {place: (sheets[place - 1].document, sheets[place - 1].page) for place in places}
+    return {place: (sheets[place - 1].document, sheets[place - 1].page) for place in checked.flagged}

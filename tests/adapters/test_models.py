@@ -191,6 +191,19 @@ def test_a_model_that_dies_is_a_loud_error(tmp_path: Path) -> None:
         broken.ask("p", Question("Which page?", 12))
 
 
+def test_what_the_process_writes_can_go_to_a_file_instead_of_the_terminal(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    code = "import sys; print('loading', file=sys.stderr)"
+    with (
+        (tmp_path / "messages").open("w+") as messages,
+        ModelReader("test@1", [sys.executable, "-c", code], PictureFolder(tmp_path), messages=messages),
+    ):
+        pass
+    assert (tmp_path / "messages").read_text() == "loading\n"
+    assert capfd.readouterr().err == ""
+
+
 def test_a_model_that_hangs_at_the_end_is_stopped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(models, "LAST_ANSWER", 0.1)
     start = time.monotonic()

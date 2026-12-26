@@ -19,9 +19,9 @@ def draw_unless_empty(regions: Sequence[Region], documents: Path) -> Picture | N
         return None
 
 
-def write_screen(name: str, html: str) -> None:
+def write_screen(name: str, html: str) -> Path:
     # Only the last part of the name, so no page picture can end up outside the local folder.
     file = LOCAL / f"{Path(name).name}.html"
     file.parent.mkdir(exist_ok=True)
     file.write_text(html, encoding="utf-8")
-    print(file)
+    return file

@@ -70,7 +70,7 @@ def show(options: argparse.Namespace) -> None:
     reader = complete(name, rounds([scan], pins), options.set, live=False)
     checked = check_scan(scan, pins, reader)
     masks = load_masks(options.set / "masks.json")
-    write_screen(scan.id, book_page(scan.id, checked, DOCUMENTS, masks, published=True))
+    print(write_screen(scan.id, book_page(scan.id, checked, DOCUMENTS, masks, published=True)))
 
 
 def evaluate(options: argparse.Namespace) -> None:
@@ -83,7 +83,7 @@ def evaluate(options: argparse.Namespace) -> None:
 def report(options: argparse.Namespace) -> None:
     results = _results(options)
     name = options.set.name
-    write_screen(name, results_page(name, _rows(results), results, PICTURES, options.price_per_hour))
+    print(write_screen(name, results_page(name, _rows(results), results, PICTURES, options.price_per_hour)))
 
 
 def _results(options: argparse.Namespace) -> dict[str, list[Outcome]]:

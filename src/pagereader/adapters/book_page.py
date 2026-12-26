@@ -2,12 +2,15 @@
 
 from base64 import b64encode
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
+from functools import partial
 from io import BytesIO
 from pathlib import Path
 
 from PIL import Image
 
+from ..application.preparation import AT_ONCE
 from ..domain.books import CheckedScan, Fault, Finding, Reading, Sheet
 from ..domain.errors import CannotContinue
 from ..domain.page_numbers import odd_steps
@@ -50,29 +53,37 @@ def book_page(
         raise CannotContinue(
             f"{checked.scan.id} needs one reading for each of its {len(sheets)} pages, in order."
         )
+    views = to_look_at(checked)
+    with ThreadPoolExecutor(AT_ONCE) as pool:  # packing them one by one takes seconds
+        pictures = pool.map(partial(_picture, documents=documents, masks=masks), sheets)
     return template("book_page.html").render(
         title=title,
-        findings=[_spread(finding, readings) for finding in checked.findings],
+        findings=views if checked.findings else [],
         published=published and checked.scan.as_published,
         covered=masks is not None,
         notes=notes,
-        jumps=[] if checked.findings else _jumps(readings),
+        jumps=[] if checked.findings else views,
         pages=[
             {
                 "reading": reading,
-                "shows": _beside(reading.place, len(sheets)),
-                "answers": _answers(reading),
-                "picture": _picture(sheet, documents, masks),
+                "shows": beside(reading.place, len(sheets)),
+                "answers": answers(reading),
+                "picture": picture,
             }
-            for reading, sheet in zip(readings, sheets, strict=True)
+            for reading, picture in zip(readings, pictures, strict=True)
         ],
-        flagged={place for finding in checked.findings for place in finding.places},
+        flagged=checked.flagged,
     )
+
+
+def to_look_at(checked: CheckedScan) -> list[Spread]:
+    """The findings. A book without any has the odd steps in its printed numbers instead, if there are any."""
+    return [_spread(each, checked.readings) for each in checked.findings] or _jumps(checked.readings)
 
 
 def _spread(finding: Finding, readings: Sequence[Reading]) -> Spread:
     place, twin = finding.place, None
-    shows = _beside(place, len(readings))
+    shows = beside(place, len(readings))
     if finding.fault is Fault.REPEATED:
         twin = readings[place - 1].repeats
         shows = (twin, place) if twin else shows
@@ -110,24 +121,28 @@ def _across(finding: Finding) -> tuple[int, ...]:
     return (*range(max(1, first - 1), first), *finding.places[-WIDEST_VIEW:])
 
 
-def _beside(place: int, count: int) -> tuple[int, ...]:
+def beside(place: int, count: int) -> tuple[int, ...]:
     """The page with the one before it. The first page is shown with the one after it."""
     return (place - 1, place) if place > 1 else (1, 2)[:count]
 
 
-def _answers(reading: Reading) -> list[tuple[str, str]]:
-    readable = {True: "Yes", False: "No", None: "Could not tell"}[reading.readable]
+def readable(reading: Reading) -> str:
     if reading.no_answer and reading.sharp:
-        readable = "No answer is written on it"
-    answers = [
+        return "No answer is written on it"
+    return {True: "Yes", False: "No", None: "Could not tell"}[reading.readable]
+
+
+def answers(reading: Reading) -> list[tuple[str, str]]:
+    """What was read on one page, each with its label."""
+    told = [
         ("Printed number", "None seen" if reading.number is None else str(reading.number)),
-        ("Sharp and the right way up", readable),
+        ("Sharp and the right way up", readable(reading)),
     ]
     if reading.number_from_below is not None:
-        answers.append(("Printed number after turning it", str(reading.number_from_below)))
+        told.append(("Printed number after turning it", str(reading.number_from_below)))
     if reading.strangeness is not None:
-        answers.append(("Handwriting differs", f"{reading.strangeness:.1f} times the usual"))
-    return [*answers, ("Looks the same as", f"Page {reading.repeats}")] if reading.repeats else answers
+        told.append(("Handwriting differs", f"{reading.strangeness:.1f} times the usual"))
+    return [*told, ("Looks the same as", f"Page {reading.repeats}")] if reading.repeats else told
 
 
 def _picture(sheet: Sheet, documents: Path, masks: Masks | None) -> dict[str, str | int]:

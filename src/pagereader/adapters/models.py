@@ -6,7 +6,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from hashlib import sha256
 from pathlib import Path
-from typing import Self
+from typing import IO, Self
 
 from ..domain.answers import Answer, Question, Token
 from ..domain.errors import CannotContinue
@@ -43,9 +43,16 @@ class ModelReader:
     """A model in its own process. It is loaded once and answers until the block ends."""
 
     def __init__(
-        self, identity: str, command: Sequence[str], pictures: PictureFolder, runtime: Path = Path()
+        self,
+        identity: str,
+        command: Sequence[str],
+        pictures: PictureFolder,
+        runtime: Path = Path(),
+        messages: IO[str] | None = None,
     ):
+        """`messages` gets what the process and its libraries write. Without it, that goes to the terminal."""
         self.identity = identity
+        self._messages = messages
         self._command = command
         self._pictures = pictures
         self._runtime = str(runtime.absolute())
@@ -61,6 +68,7 @@ class ModelReader:
             self._command,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
+            stderr=self._messages,
             text=True,
             env=environment,
             start_new_session=True,  # Ctrl-C stops this program, which then lets the model finish its answer.
@@ -106,7 +114,9 @@ class ModelReader:
         return reply
 
 
-def open_model(model: Model, folder: Path, pictures: PictureFolder) -> ModelReader:
+def open_model(
+    model: Model, folder: Path, pictures: PictureFolder, messages: IO[str] | None = None
+) -> ModelReader:
     config = folder / "config.json"
     if not config.exists():
         name, revision = model.identity.split("@")
@@ -119,4 +129,4 @@ def open_model(model: Model, folder: Path, pictures: PictureFolder) -> ModelRead
     worker = Path(__file__).parent / "workers" / model.worker
     command = [sys.executable, str(worker), str(folder.absolute())]
     blocked = [*NO_NETWORK, *command] if sys.platform == "darwin" else command
-    return ModelReader(model.identity, blocked, pictures, folder.parent / "runtime")
+    return ModelReader(model.identity, blocked, pictures, folder.parent / "runtime", messages)

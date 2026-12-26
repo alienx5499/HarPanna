@@ -66,8 +66,10 @@ class PagesView(Widget):
         return Strip.blank(self.size.width, self.rich_style)
 
     def _changed(self) -> None:
-        self._strips = None
-        self.refresh()
+        # The pages shown before stay until all new ones are drawn, so no frame changes its shape on screen.
+        if self._strips is None or all(page in self._pictures for page in self._fit()[0]):
+            self._strips = None
+            self.refresh()
         self._load()
 
     def _load(self) -> None:

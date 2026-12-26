@@ -6,6 +6,7 @@ from contextlib import ExitStack, contextmanager
 from datetime import timedelta
 from functools import partial
 from pathlib import Path
+from typing import IO
 
 from ..adapters.answers import AnswerFile, Recorded, Recording, open_to_record
 from ..adapters.models import MODELS, open_model
@@ -40,11 +41,17 @@ def recorded_readers(folder: Path) -> list[str]:
 
 
 def complete(
-    name: str, rounds: Sequence[Round], folder: Path, live: bool, follow: Follow | None = None
+    name: str,
+    rounds: Sequence[Round],
+    folder: Path,
+    live: bool,
+    follow: Follow | None = None,
+    messages: IO[str] | None = None,
 ) -> Recorded:
     """A recording with every answer the rounds want. When live, the missing ones are asked now.
 
-    Without `follow` the progress is printed line by line.
+    Without `follow` the progress is printed line by line, and without `messages` the model process writes
+    where this program does.
     """
     place = folder / "answers" / f"{name}.jsonl"
     file = open_to_record(place) if live else AnswerFile(place)
@@ -66,9 +73,9 @@ def complete(
                 say(f"{done} by {name} are recorded in {place}.")
             if missing:
                 _all_drawn(missing)
-                reader = reader or opened.enter_context(_live(name))
+                reader = reader or opened.enter_context(_live(name, messages))
                 ask_all(missing, Recording(reader, file), tell)
-        if live and not reader:
+        if live and not reader and not follow:
             say("Nothing is left to ask. Move that file away to ask everything again.")
     return recorded
 
@@ -81,14 +88,14 @@ def _all_drawn(wanted: Asked) -> None:
 
 
 @contextmanager
-def _live(name: str) -> Iterator[Reader]:
+def _live(name: str, messages: IO[str] | None = None) -> Iterator[Reader]:
     if name == "tesseract":
         check_version()
         yield PageNumberOcr(PICTURES)
     elif name == "page-shape":
         yield PageShape(PICTURES)
     else:
-        with open_model(MODELS[name], LOCAL / "models" / name, PICTURES) as model:
+        with open_model(MODELS[name], LOCAL / "models" / name, PICTURES, messages) as model:
             yield model
 
 

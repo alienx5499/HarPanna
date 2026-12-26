@@ -1,40 +1,82 @@
 """The command for one new book: from the PDF of the scanner to "can it go to a marker"."""
 
 import argparse
+import os
 import sys
-from contextlib import nullcontext
 from functools import partial
-
-from rich.console import Console
+from pathlib import Path
+from tempfile import TemporaryFile
+from typing import IO
 
 from ..adapters.book_file import take_in
 from ..adapters.book_page import book_page
-from ..adapters.book_panel import BookPanel
+from ..adapters.masking import masked_page
+from ..adapters.terminal.watching import CheckedBook, Watcher
 from ..application.checking import check_scan
 from ..application.new_book import draw_book, notes, outcome, scanned, to_ask
+from ..domain.books import Scan
 from ..domain.errors import CannotContinue
+from ..domain.pages import Picture
 from .answering import complete, say
 from .local import LOCAL, PICTURES, draw_unless_empty, write_screen
+
+# Lazy, so that nobody waits for the screens when the output goes to a file or another program.
+lazy from ..adapters.terminal.app import BookApp
+lazy from ..adapters.terminal.background import ask_background, is_light
 
 
 def check_book(options: argparse.Namespace) -> None:
     folder, pages = take_in(options.pdf, LOCAL / "books")
     scan = scanned(options.pdf.stem, pages)
-
+    check = partial(_check, options.reader, scan, folder)
     try:
-        say(f"Drawing the {pages} pages of {options.pdf.name}.")
-        pins = draw_book(scan, partial(draw_unless_empty, documents=folder), PICTURES.keep)
-        rounds = to_ask(scan, pins)
-        with BookPanel(scan, pins, Console()) if sys.stdout.isatty() else nullcontext() as panel:
-            follow = panel.follow if panel else None
-            reader = complete(options.reader, rounds, folder, live=True, follow=follow)
-            checked = check_scan(scan, pins, reader)
-            said = outcome(checked, pins)
-            if panel:
-                panel.finish(checked, reader, said)
-            else:
-                print(" ".join(said))
+        if _has_screens():
+            book = _on_screens(options.pdf.name, scan, folder, check)
+        else:
+            say(f"Drawing the {pages} pages of {options.pdf.name}.")
+            book = check()
     except KeyboardInterrupt:
         raise CannotContinue("Stopped. Run the same command again to go on from here.") from None
-    screen = book_page(scan.id, checked, folder, masks=None, published=False, notes=notes(checked, pins))
-    write_screen(folder.name, screen)
+    print(" ".join(book.said))
+    print(book.page)
+
+
+def _check(
+    reader: str, scan: Scan, folder: Path, watcher: Watcher | None = None, messages: IO[str] | None = None
+) -> CheckedBook:
+    def keep(picture: Picture) -> None:
+        if watcher:
+            watcher.go_on()
+        PICTURES.keep(picture)
+
+    pins = draw_book(scan, partial(draw_unless_empty, documents=folder), keep)
+    follow = partial(watcher.follow, pins) if watcher else None
+    answers = complete(reader, to_ask(scan, pins), folder, live=True, follow=follow, messages=messages)
+    checked = check_scan(scan, pins, answers)
+    noted = notes(checked, pins)
+    screen = book_page(scan.id, checked, folder, masks=None, published=False, notes=noted)
+    said = tuple(outcome(checked, pins))
+    return CheckedBook(checked, said, tuple(noted), write_screen(folder.name, screen))
+
+
+def _has_screens() -> bool:
+    """The screens read keys from the input and are drawn on the error output, so both must be terminals."""
+    streams = (sys.stdin, sys.stdout, sys.stderr)
+    return all(each.isatty() for each in streams) and os.environ.get("TERM") != "dumb"
+
+
+def _on_screens(name: str, scan: Scan, folder: Path, check: partial[CheckedBook]) -> CheckedBook:
+    with TemporaryFile("w+", encoding="utf-8", errors="replace") as messages:
+        ended = BookApp(
+            name,
+            scan,
+            partial(check, messages=messages),
+            lambda page: masked_page(scan.sheets[page - 1], folder, masks=None),
+            light=is_light(ask_background(sys.stdin.fileno())),
+        ).run()
+        if isinstance(ended, CheckedBook):
+            return ended
+        if not isinstance(ended, KeyboardInterrupt):
+            messages.seek(0)
+            print(messages.read(), end="", file=sys.stderr)
+        raise ended or CannotContinue("The screens stopped, see above. Run the same command again to go on.")
