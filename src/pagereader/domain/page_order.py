@@ -21,7 +21,7 @@ def wrong_order(readings: Sequence[Reading]) -> tuple[list[Finding], Sequence[Nu
         if end:
             mix = numbers[start:end]
             seen = ", ".join(str(each.number) for each in mix)
-            reason = f"The printed page numbers follow each other as {seen}."
+            reason = f"The printed numbers follow each other as {seen}."
             findings.append(Finding(mix[-1].place, Fault.SWAPPED, reason, mix[0].place))
         start = end or start + 1
     if findings:
@@ -137,11 +137,11 @@ def _next_in_line(before: Numbered, after: Numbered) -> bool:
 
 def _change(one: Reading, other: Reading) -> Finding:
     if one.number is not None and other.number == one.number - 1:
-        reason = f"The printed page numbers follow each other as {one.number}, {other.number}."
+        reason = f"The printed numbers follow each other as {one.number}, {other.number}."
     elif one.number is None:
-        reason = f"Page number {other.number} belongs at place {one.place}."
+        reason = f"The page with the printed number {other.number} should come as page {one.place}."
     else:
-        reason = f"Page number {one.number} belongs at place {other.place}."
+        reason = f"The page with the printed number {one.number} should come as page {other.place}."
     return Finding(other.place, Fault.SWAPPED, reason, one.place)
 
 

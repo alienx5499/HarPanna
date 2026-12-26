@@ -15,7 +15,7 @@ def check_numbers(readings: Sequence[Reading]) -> tuple[Finding, ...]:
     fitting = {each.place for each in line}
     first = {each.number: each.place for each in reversed(line)}
     repeated = [
-        Finding(r.place, Fault.REPEATED, f"Page number {r.number} is also at place {first[r.number]}.")
+        Finding(r.place, Fault.REPEATED, f"Page {first[r.number]} has the same printed number, {r.number}.")
         for r in readings
         if r.number in first and r.place not in fitting
     ]
@@ -35,7 +35,7 @@ def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
         line = likeliest_line(numbered(put_in_order(counted, mixed), copies))
     findings = _one_per_place(
         [
-            *_upside_down(readings),
+            *_turned(readings),
             *_unreadable(counted),
             *repeated,
             *mixed,
@@ -61,7 +61,7 @@ def _unreadable(readings: Sequence[Reading]) -> list[Finding]:
     ]
 
 
-def _upside_down(readings: Sequence[Reading]) -> list[Finding]:
+def _turned(readings: Sequence[Reading]) -> list[Finding]:
     """The number counts only if it belongs at its place: a map has numbers of its own."""
     from_below = [
         Numbered(r.place, r.number_from_below)
@@ -73,7 +73,7 @@ def _upside_down(readings: Sequence[Reading]) -> list[Finding]:
         Finding(
             page.place,
             Fault.UNREADABLE,
-            f"This page is upside down. After a half turn its page number is {page.number}.",
+            f"This page is not the right way up. The number printed on it is {page.number}.",
         )
         for page in from_below
         if _belongs(page, upright) or _continues(page, [*upright, *from_below])
@@ -101,7 +101,7 @@ def _repeated(readings: Sequence[Reading]) -> list[Finding]:
     """Pages that look the same, unless their numbers show that they are different pages."""
     number = {r.place: r.number for r in readings}
     return [
-        Finding(r.place, Fault.REPEATED, f"This page looks the same as the one at place {r.repeats}.")
+        Finding(r.place, Fault.REPEATED, f"This page looks the same as page {r.repeats}.")
         for r in readings
         if r.repeats is not None and len({r.number, number[r.repeats]} - {None}) < 2
     ]
@@ -170,11 +170,11 @@ def _counted(before: Numbered, after: Numbered) -> range:
 def _jump(before: Numbered, after: Numbered) -> str:
     gone = lost(before, after)
     if before == START:
-        seen = f"The first page number is {after.number}"
+        seen = f"The first printed number is {after.number}"
     elif after.number <= before.number:
-        seen = f"The page numbers start again at {after.number}"
+        seen = f"The printed numbers start again at {after.number}"
     else:
-        seen = f"The page number jumps from {before.number} to {after.number}"
+        seen = f"The printed numbers jump from {before.number} to {after.number}"
     return f"{seen}, so at least {gone} {'page is' if gone == 1 else 'pages are'} missing."
 
 

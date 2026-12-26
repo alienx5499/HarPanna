@@ -34,10 +34,10 @@ def test_a_good_book_can_go_to_a_marker(documents: Path) -> None:
 def test_a_finding_holds_the_book_and_shows_the_page_beside_the_one_before(documents: Path) -> None:
     finding = Finding(3, Fault.MISSING, "The writing stops & a page is gone.")
     page = html(documents, GOOD, GOOD, GOOD, findings=(finding,))
-    assert "Hold this book. Check place 3." in page
+    assert "Hold this book. Check page 3." in page
     assert "can go to a marker" not in page
     assert "The writing stops &amp; a page is gone." in page
-    assert 'class="open" data-place="3" data-shows="2 3" data-found>Place 3: page missing' in page
+    assert 'class="open" data-place="3" data-shows="2 3" data-found>Page 3: a page is missing here' in page
     assert page.count(", check this page") == 1
 
 
@@ -45,13 +45,13 @@ def test_a_repeated_page_is_shown_beside_its_copy(documents: Path) -> None:
     copy = replace(GOOD, number=15, repeats=1)
     page = html(documents, GOOD, GOOD, copy, findings=(Finding(3, Fault.REPEATED, "Same."),))
     assert 'data-place="3" data-shows="1 3" data-found data-same>' in page
-    assert "<dt>Looks the same as</dt><dd>Place 1</dd>" in page
+    assert "<dt>Looks the same as</dt><dd>Page 1</dd>" in page
 
 
 def test_several_findings_are_all_listed(documents: Path) -> None:
     findings = (Finding(1, Fault.UNREADABLE, "Blurred."), Finding(3, Fault.FOREIGN, "Another hand."))
     page = html(documents, GOOD, GOOD, GOOD, findings=findings)
-    assert "Hold this book. Check 2 places." in page
+    assert "Hold this book. 2 things to check." in page
     assert page.count('class="open"') == 2
     assert 'data-place="1" data-shows="1 2" data-found' in page
 
@@ -117,7 +117,7 @@ def test_a_missing_page_is_shown_from_the_last_printed_number_across_the_maps(do
 def test_a_page_on_its_side_is_not_called_unreadable(documents: Path) -> None:
     sideways = replace(GOOD, readable=False)
     page = html(documents, GOOD, sideways, findings=(Finding(2, Fault.UNREADABLE, "Look."),))
-    assert "Place 2: page blurred or not the right way up" in page
+    assert "Page 2: blurred or not the right way up" in page
     assert "<dt>Sharp and the right way up</dt><dd>No</dd>" in page
     assert "page unreadable" not in page
 

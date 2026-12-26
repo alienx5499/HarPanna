@@ -28,7 +28,13 @@ class Fault(StrEnum):
     @property
     def shown(self) -> str:
         """What a person reads."""
-        return f"page {NOT_READABLE}" if self is Fault.UNREADABLE else self.value
+        return {
+            Fault.MISSING: "a page is missing here",
+            Fault.REPEATED: "repeated",
+            Fault.FOREIGN: "from another book",
+            Fault.UNREADABLE: NOT_READABLE,
+            Fault.SWAPPED: "in the wrong order",
+        }[self]
 
 
 @dataclass(frozen=True)
@@ -132,9 +138,9 @@ class Finding:
 
     @property
     def where(self) -> str:
-        """What a person reads."""
+        """What a person reads: pages as the file has them, counted from the first one."""
         first = self.places[0]
-        return f"place {first}" if first == self.place else f"places {first} to {self.place}"
+        return f"page {first}" if first == self.place else f"pages {first} to {self.place}"
 
 
 @dataclass(frozen=True)

@@ -69,7 +69,7 @@ def test_nothing_is_asked_about_empty_paper_and_it_is_no_proof() -> None:
     nothing = Reading(3, number=None, readable=None)
     assert checked.readings[2:] == (nothing, replace(nothing, place=4))
     assert {place for finding in checked.findings for place in finding.places} == {1, 2}
-    assert "Little or nothing is written at place 3, 4." in outcome(checked, pins)
+    assert "Little or nothing is written on pages 3, 4." in outcome(checked, pins)
 
 
 def test_a_page_that_is_there_twice_is_still_found_beside_empty_ones() -> None:
@@ -114,8 +114,8 @@ def test_a_good_book_is_one_sentence() -> None:
 def test_a_held_book_names_every_place_and_reason_in_one_line() -> None:
     line = said(Finding(4, Fault.MISSING, "The number jumps."), Finding(9, Fault.UNREADABLE, "Look."))
     assert line == (
-        "Hold this book. Place 4, page missing: The number jumps. "
-        "Place 9, page blurred or not the right way up: Look."
+        "Hold this book. Page 4: a page is missing here. The number jumps. "
+        "Page 9: blurred or not the right way up. Look."
     )
 
 

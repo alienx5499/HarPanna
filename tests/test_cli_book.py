@@ -83,10 +83,10 @@ def test_a_book_without_one_page_is_held_with_the_place_and_the_reason(
     assert main(["check-book", str(file)]) == 0
     line, screen = capsys.readouterr().out.splitlines()
     assert line == (
-        "Hold this book. Place 3, page missing: "
-        "The page number jumps from 4 to 6, so at least 1 page is missing."
+        "Hold this book. Page 3: a page is missing here. "
+        "The printed numbers jump from 4 to 6, so at least 1 page is missing."
     )
-    assert "Hold this book. Check place 3." in Path(screen).read_text()
+    assert "Hold this book. Check page 3." in Path(screen).read_text()
 
 
 def test_a_new_book_is_asked_and_judged_exactly_like_a_book_of_the_evaluation(
@@ -128,7 +128,7 @@ def test_a_terminal_shows_the_panel_and_a_file_gets_the_line(
     assert "accounts, 4 pages" in shown
     assert "8 of 8 asked" in shown
     assert "Hold this book." in shown
-    assert "Place 3, page missing: The page number jumps from 4 to 6" in shown
+    assert "Page 3: a page is missing here. The printed numbers jump from 4 to 6" in shown
     assert shown.splitlines()[-1].partition("local/accounts-")[2].endswith(".html")
     assert "asked" not in told
 
@@ -159,7 +159,7 @@ def test_empty_paper_does_not_hold_a_book(
     reader = model(monkeypatch, file, [3, 4, 5, None, None])
     assert main(["check-book", str(file)]) == 0
     line, screen = capsys.readouterr().out.splitlines()
-    assert line == "This book can go to a marker. Little or nothing is written at place 4, 5."
+    assert line == "This book can go to a marker. Little or nothing is written on pages 4, 5."
     assert len(reader.asked) == 3 * 2
     html = Path(screen).read_text()
     assert html.count("data:image/webp;base64,") == 5

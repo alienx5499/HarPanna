@@ -212,7 +212,7 @@ def test_show_writes_the_screen_of_one_scan(
     pages[0].save(documents / "book.pdf", save_all=True, append_images=pages[1:])
     (folder / "books" / "masks.json").write_text('{"book": {}}')
     assert main(["show", "books", "book-missing"]) == 0
-    assert str(Fault.MISSING) in (folder / "local" / "book-missing.html").read_text()
+    assert Fault.MISSING.shown in (folder / "local" / "book-missing.html").read_text()
 
     (folder / "books" / "masks.json").write_text("{}")
     assert main(["show", "books", "book"]) == 1

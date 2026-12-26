@@ -124,10 +124,10 @@ def _answers(reading: Reading) -> list[tuple[str, str]]:
         ("Sharp and the right way up", readable),
     ]
     if reading.number_from_below is not None:
-        answers.append(("Printed number after a half turn", str(reading.number_from_below)))
+        answers.append(("Printed number after turning it", str(reading.number_from_below)))
     if reading.strangeness is not None:
         answers.append(("Handwriting differs", f"{reading.strangeness:.1f} times the usual"))
-    return [*answers, ("Looks the same as", f"Place {reading.repeats}")] if reading.repeats else answers
+    return [*answers, ("Looks the same as", f"Page {reading.repeats}")] if reading.repeats else answers
 
 
 def _picture(sheet: Sheet, documents: Path, masks: Masks | None) -> dict[str, str | int]:

@@ -48,5 +48,5 @@ def test_ways_of_checking_stand_side_by_side() -> None:
     assert cells_of["Real faults caught"][0].startswith("1 of 3")
     assert cells_of["Good books wrongly flagged"][0] == "1 of 10, 2% to 40%"
     assert cells_of["Pages flagged in good books"][0] == "3 of 200, 1.5 per 100"
-    assert cells_of["Other places flagged in scans with a fault"][0] == "7 of 400, 1.8 per 100"
-    assert cells_of["Longest stretch of places in one finding"][0] == "4"
+    assert cells_of["Other pages flagged in scans with a fault"][0] == "7 of 400, 1.8 per 100"
+    assert cells_of["Longest stretch of pages in one finding"][0] == "4"

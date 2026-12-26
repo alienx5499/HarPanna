@@ -83,7 +83,7 @@
 <section class="verdict">
 <p>{{ title }}</p>
 {% if findings %}
-<h1>Hold this book. {% if findings | length == 1 %}Check {{ findings[0].where }}.{% else %}Check {{ findings | length }} places.{% endif %}</h1>
+<h1>Hold this book. {% if findings | length == 1 %}Check {{ findings[0].where }}.{% else %}{{ findings | length }} things to check.{% endif %}</h1>
 {% else %}
 <svg class="tick" viewBox="0 0 72 44" aria-hidden="true"><path d="M4 26 L20 40 L68 4"/></svg>
 <h1>This book can go to a marker.</h1>
@@ -107,7 +107,7 @@
 <section class="readings" aria-live="polite">
 {% for page in pages %}
 <div data-readings="{{ page.reading.place }}" hidden>
-<h2>What was read at place {{ page.reading.place }}</h2>
+<h2>What was read on page {{ page.reading.place }}</h2>
 <dl>
 {% for label, answer in page.answers %}
 <div><dt>{{ label }}</dt><dd>{{ answer }}</dd></div>
@@ -119,7 +119,7 @@
 </div>
 <section class="stage" aria-label="Pages side by side"><div class="sheets"></div></section>
 <section class="book">
-<header><h2>All {{ pages | length }} pages in order, with their printed numbers</h2>
+<header><h2>All {{ pages | length }} pages of the file in order, with the numbers printed on them</h2>
 <p>{% if covered %}Grey boxes cover names, roll numbers and signatures.{% endif %}
 
 <span class="hint">Turn pages with the left and right arrow keys.</span></p></header>
@@ -127,7 +127,7 @@
 {% for page in pages %}
 {% set place, number = page.reading.place, page.reading.number %}
 <li{% if place in flagged %} class="flagged"{% endif %}>
-<button data-place="{{ place }}" data-shows="{{ page.shows | join(' ') }}" aria-label="Place {{ place }}, {{ 'no printed number seen' if number is none else 'printed number %d' % number }}{{ ', check this page' if place in flagged }}">
+<button data-place="{{ place }}" data-shows="{{ page.shows | join(' ') }}" aria-label="Page {{ place }}, {{ 'no printed number seen' if number is none else 'printed number %d' % number }}{{ ', check this page' if place in flagged }}">
 <img draggable="false" src="data:image/webp;base64,{{ page.picture.data }}" width="{{ page.picture.width }}" height="{{ page.picture.height }}" alt="">
 <span{% if number is none %} class="none"{% endif %}>{{ "none" if number is none else number }}</span></button></li>
 {% endfor %}
@@ -147,9 +147,9 @@
     const name = document.createElement("b"), seen = document.createElement("span"), printed = button.innerText.trim();
     image.src = from.src;
     image.draggable = false;
-    image.alt = `Place ${number}`;
-    name.textContent = `Place ${number}`;
-    seen.textContent = printed === "none" ? "no printed number" : `printed ${printed}`;
+    image.alt = `Page ${number}`;
+    name.textContent = `Page ${number}`;
+    seen.textContent = printed === "none" ? "no printed number" : `number printed on it: ${printed}`;
     caption.append(name, seen);
     figure.style.setProperty("--ratio", from.getAttribute("width") / from.getAttribute("height") * (index && index < all.length - 1 ? 0.9 / (all.length - 1) : 1));
     figure.classList.toggle("chosen", number === place);

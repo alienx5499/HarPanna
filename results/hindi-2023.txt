@@ -9,17 +9,17 @@ Planted and caught: all                       33 of 40, 68% to 91%    11 of 40, 
 Real faults caught                            none in this set        none in this set
 Good books wrongly flagged                    2 of 4, 15% to 85%      2 of 4, 15% to 85%
 Pages flagged in good books                   6 of 72, 8.3 per 100    2 of 72, 2.8 per 100
-Other places flagged in scans with a fault    50 of 716, 7.0 per 100  19 of 716, 2.7 per 100
-Longest stretch of places in one finding      6                       5
+Other pages flagged in scans with a fault     50 of 716, 7.0 per 100  19 of 716, 2.7 per 100
+Longest stretch of pages in one finding       6                       5
 
 Ranges are 95% intervals. They treat all scans as independent, but several planted scans come from
 each book, so the true ranges are wider.
-Caught means that the right place was flagged. The kind of fault named there may differ. A page that is
+Caught means that the right page was flagged. The kind of fault named there may differ. A page that is
 also flagged in the untouched book does not count as caught.
 Planted repeats and pages turned upside down are exact copies, pixel for pixel. A page that was really
 scanned twice, or the wrong way round, is harder to find.
 Good books are published books without a known fault. Scans with a fault hold a planted or a real one.
-Places flagged there that are not part of either are counted as other places.
+Pages flagged there that are not part of either are counted as other pages.
 
 Reader       Pages  Answers  Seconds p50  p75   p90   p95   p99   Pages a minute  Cost of 1,000 pages
 patram-4bit  72     172      0.86         1.79  1.88  1.96  2.03  20.1            5.17

@@ -146,6 +146,7 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
     for index, place in enumerate(places):
         number, readable = _first_answers(place, pins, reader)
         doubts = _doubts(place, pins, number, readable)
+        kind = told(place.kind, lambda answer: answer) if place.kind in doubts else None
         readings.append(
             Reading(
                 place=index + 1,
@@ -155,10 +156,10 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
                 strangeness=strange[index],
                 sharp=pages[index].sharp,
                 unmarked=pages[index].unmarked,
-                no_answer=place.kind in doubts and bool(told(place.kind, has_no_answer)),
-                empty=place.kind in doubts and bool(told(place.kind, is_empty)),
-                is_map=place.kind in doubts and bool(told(place.kind, is_map)),
-                is_graph=place.kind in doubts and bool(told(place.kind, is_graph)),
+                no_answer=kind is not None and has_no_answer(kind),
+                empty=kind is not None and is_empty(kind),
+                is_map=kind is not None and is_map(kind),
+                is_graph=kind is not None and is_graph(kind),
                 number_from_below=(
                     told(place.number_from_below, page_number) if place.number_from_below in doubts else None
                 ),

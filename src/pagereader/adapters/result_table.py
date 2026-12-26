@@ -11,12 +11,12 @@ HEADINGS = ("Reader", "Group", "Cases", "Right", "Wrong", "False alarms", "Right
 
 NOTE = """Ranges are 95% intervals. They treat all scans as independent, but several planted scans come from
 each book, so the true ranges are wider.
-Caught means that the right place was flagged. The kind of fault named there may differ. A page that is
+Caught means that the right page was flagged. The kind of fault named there may differ. A page that is
 also flagged in the untouched book does not count as caught.
 Planted repeats and pages turned upside down are exact copies, pixel for pixel. A page that was really
 scanned twice, or the wrong way round, is harder to find.
 Good books are published books without a known fault. Scans with a fault hold a planted or a real one.
-Places flagged there that are not part of either are counted as other places."""
+Pages flagged there that are not part of either are counted as other pages."""
 
 
 def cells(row: Row, price_per_hour: float | None) -> list[str]:
@@ -65,8 +65,8 @@ def tallies_as_text(tallies: Mapping[tuple[str, str], Tally]) -> str:
         "Real faults caught",
         "Good books wrongly flagged",
         "Pages flagged in good books",
-        "Other places flagged in scans with a fault",
-        "Longest stretch of places in one finding",
+        "Other pages flagged in scans with a fault",
+        "Longest stretch of pages in one finding",
     )
     columns = [[*heading, *_tally_cells(tally, faults)] for heading, tally in tallies.items()]
     return _aligned(list(zip(names, *columns, strict=True))) + f"\n\n{NOTE}"

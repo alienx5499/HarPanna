@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from functools import lru_cache
 from hashlib import sha256
 from io import BytesIO
@@ -98,14 +99,13 @@ def _remove_stamp(page: pypdfium2.PdfPage) -> None:
     kinds = pypdfium2.raw
     if not any(page.get_objects(filter=[kinds.FPDF_PAGEOBJ_IMAGE])):
         return
-    letters = page.get_textpage()
-    typed = [
-        each
-        for each in page.get_objects(filter=[kinds.FPDF_PAGEOBJ_TEXT], max_depth=1, textpage=letters)
-        if kinds.FPDFTextObj_GetTextRenderMode(each) != kinds.FPDF_TEXTRENDERMODE_INVISIBLE
-    ]
-    length = sum(len(each.extract()) for each in typed)
-    letters.close()
+    with closing(page.get_textpage()) as letters:
+        typed = [
+            each
+            for each in page.get_objects(filter=[kinds.FPDF_PAGEOBJ_TEXT], max_depth=1, textpage=letters)
+            if kinds.FPDFTextObj_GetTextRenderMode(each) != kinds.FPDF_TEXTRENDERMODE_INVISIBLE
+        ]
+        length = sum(len(each.extract()) for each in typed)
     if length < STAMP:
         for each in typed:
             page.remove_obj(each)

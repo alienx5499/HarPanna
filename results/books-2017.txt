@@ -9,17 +9,17 @@ Planted and caught: all                       148 of 160, 87% to 96%  60 of 160,
 Real faults caught                            6 of 8, 41% to 93%      3 of 8, 14% to 69%        6 of 8, 41% to 93%       3 of 8, 14% to 69%
 Good books wrongly flagged                    0 of 10, 0% to 28%      8 of 10, 49% to 94%       1 of 10, 2% to 40%       6 of 10, 31% to 83%
 Pages flagged in good books                   0 of 351, 0.0 per 100   22 of 351, 6.3 per 100    1 of 351, 0.3 per 100    20 of 351, 5.7 per 100
-Other places flagged in scans with a fault    0 of 5650, 0.0 per 100  249 of 5650, 4.4 per 100  10 of 5650, 0.2 per 100  227 of 5650, 4.0 per 100
-Longest stretch of places in one finding      13                      11                        13                       11
+Other pages flagged in scans with a fault     0 of 5650, 0.0 per 100  249 of 5650, 4.4 per 100  10 of 5650, 0.2 per 100  227 of 5650, 4.0 per 100
+Longest stretch of pages in one finding       13                      11                        13                       11
 
 Ranges are 95% intervals. They treat all scans as independent, but several planted scans come from
 each book, so the true ranges are wider.
-Caught means that the right place was flagged. The kind of fault named there may differ. A page that is
+Caught means that the right page was flagged. The kind of fault named there may differ. A page that is
 also flagged in the untouched book does not count as caught.
 Planted repeats and pages turned upside down are exact copies, pixel for pixel. A page that was really
 scanned twice, or the wrong way round, is harder to find.
 Good books are published books without a known fault. Scans with a fault hold a planted or a real one.
-Places flagged there that are not part of either are counted as other places.
+Pages flagged there that are not part of either are counted as other pages.
 
 Reader           Pages  Answers  Seconds p50  p75   p90   p95   p99   Pages a minute  Cost of 1,000 pages
 patram-4bit      547    1232     0.70         1.47  1.48  1.49  1.58  26.0            4.00

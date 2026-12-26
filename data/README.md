@@ -39,7 +39,7 @@ a scan. The replay therefore gives 210 of 220 planted faults for 2022. In the te
 Each book is used once as published and ten more times with one fault: two missing pages, a page repeated next to
 itself, a page repeated later, two pages from another student's book in the same subject with the same printed number,
 one blurred page, one page upside down and twice two neighbouring pages in the wrong order. `pagereader plant` chooses
-the pages from a fixed seed, which is the year of the books. No fault is planted within three places of a real one.
+the pages from a fixed seed, which is the year of the books. No fault is planted within three pages of a real one.
 
 21 of the 22 books of 2019 are published with their pages lying on their side. `turns` in `documents.json` has the
 degrees that bring each page upright. `sideways-2019` keeps the pages as they were published.

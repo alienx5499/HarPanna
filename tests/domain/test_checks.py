@@ -54,14 +54,18 @@ def test_a_whole_book_passes(rules: Rules, numbers: list[int | None]) -> None:
 @pytest.mark.parametrize(
     ("numbers", "place", "reason"),
     [
-        ([3, 4, 5, 7, 8], 4, "The page number jumps from 5 to 7, so at least 1 page is missing."),
-        ([3, 4, 5, 8, 9], 4, "The page number jumps from 5 to 8, so at least 2 pages are missing."),
-        ([3, 4, None, 7, 8], 4, "The page number jumps from 4 to 7, so at least 1 page is missing."),
-        ([None, None, 5, 7, 8], 4, "The page number jumps from 5 to 7, so at least 1 page is missing."),
-        ([2, 4, 5, 6], 2, "The page number jumps from 2 to 4, so at least 1 page is missing."),
-        ([3, 4, 5, 6, 8], 5, "The page number jumps from 6 to 8, so at least 1 page is missing."),
-        ([5, 6, 7], 1, "The first page number is 5, so at least 2 pages are missing."),
-        ([3, 4, 5, 6, None, 4, 5], 6, "The page numbers start again at 4, so at least 2 pages are missing."),
+        ([3, 4, 5, 7, 8], 4, "The printed numbers jump from 5 to 7, so at least 1 page is missing."),
+        ([3, 4, 5, 8, 9], 4, "The printed numbers jump from 5 to 8, so at least 2 pages are missing."),
+        ([3, 4, None, 7, 8], 4, "The printed numbers jump from 4 to 7, so at least 1 page is missing."),
+        ([None, None, 5, 7, 8], 4, "The printed numbers jump from 5 to 7, so at least 1 page is missing."),
+        ([2, 4, 5, 6], 2, "The printed numbers jump from 2 to 4, so at least 1 page is missing."),
+        ([3, 4, 5, 6, 8], 5, "The printed numbers jump from 6 to 8, so at least 1 page is missing."),
+        ([5, 6, 7], 1, "The first printed number is 5, so at least 2 pages are missing."),
+        (
+            [3, 4, 5, 6, None, 4, 5],
+            6,
+            "The printed numbers start again at 4, so at least 2 pages are missing.",
+        ),
     ],
 )
 def test_a_jump_in_the_numbers_is_a_missing_page(
@@ -74,9 +78,9 @@ def test_a_jump_in_the_numbers_is_a_missing_page(
 @both
 def test_a_gap_beside_unread_pages_names_the_whole_stretch(rules: Rules) -> None:
     (one,) = rules(book(3, 4, None, None, 8, 9))
-    assert (list(one.places), one.where) == ([3, 4, 5], "places 3 to 5")
+    assert (list(one.places), one.where) == ([3, 4, 5], "pages 3 to 5")
     (one,) = rules(book(3, 4, 6, 7))
-    assert (list(one.places), one.where) == ([3], "place 3")
+    assert (list(one.places), one.where) == ([3], "page 3")
 
 
 @pytest.mark.parametrize(
@@ -97,7 +101,7 @@ def test_neighbours_in_the_wrong_order_are_one_finding(
 ) -> None:
     (one,) = check(book(*numbers))
     assert (list(one.places), one.fault) == (places, Fault.SWAPPED)
-    assert one.reason == f"The printed page numbers follow each other as {seen}."
+    assert one.reason == f"The printed numbers follow each other as {seen}."
 
 
 @pytest.mark.parametrize(
@@ -117,8 +121,8 @@ def test_numbers_that_do_not_belong_there_are_no_wrong_order(numbers: list[int |
 @pytest.mark.parametrize(
     ("numbers", "places", "reason"),
     [
-        ([3, None, 5, None, None, 7, 9], [5, 6], "Page number 7 belongs at place 5."),
-        ([3, 4, 6, None, 7, 8], [3, 4], "Page number 6 belongs at place 4."),
+        ([3, None, 5, None, None, 7, 9], [5, 6], "The page with the printed number 7 should come as page 5."),
+        ([3, 4, 6, None, 7, 8], [3, 4], "The page with the printed number 6 should come as page 4."),
     ],
 )
 def test_a_page_beside_an_unread_one_shows_that_they_changed_places(
@@ -158,12 +162,12 @@ def test_an_odd_step_that_passes_can_still_be_shown(
 
 def test_the_numbers_find_a_page_that_is_there_twice() -> None:
     beside = check_numbers(book(3, 4, 5, 5, 6, 7))
-    assert beside == (Finding(4, Fault.REPEATED, "Page number 5 is also at place 3."),)
+    assert beside == (Finding(4, Fault.REPEATED, "Page 3 has the same printed number, 5."),)
     assert found(check_numbers(book(3, 4, 5, 6, 4, 8, 9))) == [(5, Fault.REPEATED)]
 
 
 def test_pages_that_look_the_same_are_one_finding() -> None:
-    reason = "This page looks the same as the one at place 3."
+    reason = "This page looks the same as page 3."
     assert check(book(3, 4, 5, 5, 6, 7, p4={"repeats": 3})) == (Finding(4, Fault.REPEATED, reason),)
     assert found(check(book(3, 4, None, None, 6, 7, p4={"repeats": 3}))) == [(4, Fault.REPEATED)]
     assert found(check(book(3, 4, 5, None, 6, 7, p4={"repeats": 3}))) == [(4, Fault.REPEATED)]
@@ -265,7 +269,7 @@ def test_a_page_with_the_right_number_after_a_half_turn_is_upside_down(
 ) -> None:
     (one,) = check(book(*numbers, **{f"p{place}": {"number_from_below": number}}))
     assert (one.place, one.fault) == (place, Fault.UNREADABLE)
-    assert one.reason == f"This page is upside down. After a half turn its page number is {number}."
+    assert one.reason == f"This page is not the right way up. The number printed on it is {number}."
 
 
 def test_a_book_that_lies_upside_down_has_every_page_flagged() -> None:
