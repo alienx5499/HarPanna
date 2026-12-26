@@ -5,6 +5,7 @@ from hashlib import sha256
 from io import BytesIO
 from math import ceil, nextafter
 from pathlib import Path
+from threading import Lock
 
 from PIL import Image, ImageChops, ImageFilter
 
@@ -25,6 +26,9 @@ PACKED = 2
 """How hard a PNG is packed. The usual 6 takes twice the time and saves a fifteenth of the space."""
 LONGEST = 10
 """Times the width of a page. Every page is drawn equally wide, so a longer one could fill the memory."""
+
+ONE_AT_A_TIME = Lock()
+"""PDFium must not be used by two threads at once."""
 
 
 class Blank(CannotContinue):
@@ -98,7 +102,8 @@ def _part(region: Region, documents: Path, even_blank: bool) -> Image.Image:
     name, file = picture_key([region]), documents / f"{region.document}.pdf"
     if not file.exists():
         raise CannotContinue(f"{file} is not here. Run `fetch` on this set first.")
-    image = _drawn(file, region.page, file.stat().st_mtime_ns)
+    with ONE_AT_A_TIME:
+        image = _drawn(file, region.page, file.stat().st_mtime_ns)
     if (region.damage is Damage.TURNED) != region.from_below:
         image = image.transpose(Image.Transpose.ROTATE_180)
     top, bottom = (round(edge * image.height) for edge in region.band)
@@ -109,9 +114,9 @@ def _part(region: Region, documents: Path, even_blank: bool) -> Image.Image:
     return image.filter(ImageFilter.GaussianBlur(BLUR)) if region.damage is Damage.BLURRED else image
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=4)
 def _drawn(file: Path, number: int, _saved: int) -> Image.Image:
-    """The whole page. The last one is remembered, because the views of a page are asked for in a row.
+    """The whole page. The last few are remembered, because the views of a page are asked for in a row.
 
     `_saved` is when the file was last written, so a file that was replaced is drawn again.
     """

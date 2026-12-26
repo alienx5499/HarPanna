@@ -1,6 +1,7 @@
 """What only a new book from the scanner needs before and after it is checked like one of the evaluation."""
 
 from collections.abc import Callable, Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 
 from ..domain.books import CheckedScan, Scan, Sheet
@@ -9,6 +10,9 @@ from ..domain.pages import Picture, Pin, Region
 from ..domain.questions import views
 from .book_check import Round, questions, rounds, shown
 from .preparation import attempt_all, pinned, prepare_picture
+
+AT_ONCE = 4
+"""Pages drawn at the same time."""
 
 
 def scanned(name: str, pages: int) -> Scan:
@@ -21,8 +25,20 @@ def draw_book(
 ) -> dict[str, Pin]:
     """Draw and keep everything a reader is asked about. `draw` gives None where the paper is empty."""
     pins: dict[str, Pin] = {}
-    prepare = partial(prepare_picture, pins=pins, kept=(), draw=draw, keep=keep, renew=False)
-    attempt_all(list(dict.fromkeys(view.regions for view in shown([scan]))), prepare)
+    wanted = list(dict.fromkeys(view.regions for view in shown([scan])))
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        drawn = {regions: pool.submit(draw, regions) for regions in wanted}
+
+        def finished(regions: Sequence[Region]) -> Picture | None:
+            return drawn.pop(tuple(regions)).result()  # taken out, so a kept picture leaves the memory
+
+        try:
+            attempt_all(
+                wanted,
+                partial(prepare_picture, pins=pins, kept=(), draw=finished, keep=keep, renew=False),
+            )
+        finally:
+            pool.shutdown(cancel_futures=True)  # after Ctrl-C nothing new is started
     return pins
 
 
