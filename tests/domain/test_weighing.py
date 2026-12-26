@@ -121,13 +121,15 @@ def test_the_same_fault_on_pages_beside_each_other_is_one_finding() -> None:
 @given(st.lists(st.one_of(st.none(), st.integers(2, 12)), min_size=1, max_size=7))
 def test_no_other_choice_of_numbers_explains_a_book_at_a_lower_cost(printed: list[int | None]) -> None:
     numbers = numbered([Reading(place, number, True) for place, number in enumerate(printed, start=1)])
-    cost, (_, *believed) = explained(numbers)
+    whole = explained(numbers)
+    _, *believed = whole.believed
     costs = {
-        chosen: explained(chosen)[0] + ODD * (len(numbers) - len(chosen))
+        chosen: explained(chosen, whole).cost + ODD * (len(numbers) - len(chosen))
         for count in range(len(numbers) + 1)
         for chosen in combinations(numbers, count)
     }
-    assert cost == costs[tuple(believed)] == min(costs.values())
+    assert whole.cost == costs[tuple(believed)] == min(costs.values())
+    assert all(explained(chosen, whole) == explained(chosen) for chosen in costs)
 
 
 @given(

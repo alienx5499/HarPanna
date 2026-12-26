@@ -5,7 +5,7 @@ from dataclasses import replace
 from itertools import pairwise
 
 from .books import Fault, Finding, Reading
-from .page_numbers import Numbered, explained, follows, lost, numbered
+from .page_numbers import Explained, Numbered, explained, follows, lost, numbered
 
 
 def wrong_order(readings: Sequence[Reading]) -> tuple[list[Finding], Sequence[Numbered]]:
@@ -27,29 +27,29 @@ def wrong_order(readings: Sequence[Reading]) -> tuple[list[Finding], Sequence[Nu
     if findings:
         readings = put_in_order(readings, findings)
         numbers = numbered(readings)
-    changes, line = _changed_places(readings, *explained(numbers))
+    changes, line = _changed_places(readings, explained(numbers))
     return [*findings, *changes], line
 
 
 def _changed_places(
-    readings: Sequence[Reading], cost: int, line: Sequence[Numbered]
+    readings: Sequence[Reading], known: Explained
 ) -> tuple[list[Finding], Sequence[Numbered]]:
     """Two neighbours, where the numbers of the whole book are easier to explain once they change places."""
     findings: list[Finding] = []
-    while cost:
+    while known.cost:
         ways = []
         for one, other in pairwise(readings):
             in_step = _in_step_at(other.place, one, readings) or _in_step_at(one.place, other, readings)
             if in_step and _can_be_shown(one, other, readings):
                 changed = put_in_order(readings, [_change(one, other)])
-                less, believed = explained(numbered(changed))
-                if less < cost and _shown_by(believed, one, other):
-                    ways.append((less, one.place, changed, believed, _change(one, other)))
+                now = explained(numbered(changed), known)
+                if now.cost < known.cost and _shown_by(now.believed, one, other):
+                    ways.append((now.cost, one.place, changed, now, _change(one, other)))
         if not ways:
             break
-        cost, _, readings, line, found = min(ways, key=lambda way: way[:2])
+        _, _, readings, known, found = min(ways, key=lambda way: way[:2])
         findings.append(found)
-    return findings, line
+    return findings, known.believed
 
 
 NEAR = 4

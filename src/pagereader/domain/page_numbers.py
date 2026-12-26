@@ -2,7 +2,7 @@
 
 from collections.abc import Collection, Sequence
 from dataclasses import replace
-from itertools import pairwise
+from itertools import pairwise, takewhile
 from typing import NamedTuple
 
 from .books import Reading
@@ -85,24 +85,7 @@ def odd_steps(readings: Sequence[Reading]) -> list[tuple[Numbered, Numbered]]:
 
 def likeliest_line(numbers: Sequence[Numbered]) -> tuple[Numbered, ...]:
     """The numbers that fit the cheapest explanation of the whole book. The others are out of place."""
-    return explained(numbers)[1]
-
-
-def explained(numbers: Sequence[Numbered]) -> tuple[int, tuple[Numbered, ...]]:
-    """The lowest cost at which the whole book can be explained, and the numbers that are then believed."""
-    start = START
-    if numbers and numbers[0][:2] == COVER[:2]:  # nothing before it can be lost
-        start, numbers = numbers[0], numbers[1:]
-    line = [start, *numbers]
-    ways = [_Way(0, -1, 0)]
-    for number in numbers:
-        ways.append(_simplest(ways, line, number))
-    cost, _, last = _simplest(ways, line, None)
-    believed = [line[last]]
-    while last:
-        last = ways[last].before
-        believed.append(line[last])
-    return cost, tuple(reversed(believed))
+    return explained(numbers).believed
 
 
 class _Way(NamedTuple):
@@ -116,14 +99,55 @@ class _Way(NamedTuple):
     """The index of the number that is believed before this one."""
 
 
-def _simplest(ways: Sequence[_Way], line: Sequence[Numbered], number: Numbered | None) -> _Way:
-    """The best way to the next number, or to the end of the book. All numbers skipped on it are odd."""
+class Explained(NamedTuple):
+    """The cheapest explanation of a whole book, and the steps to it."""
+
+    cost: int
+    believed: tuple[Numbered, ...]
+    line: Sequence[Numbered]
+    ways: Sequence[_Way]
+    floors: Sequence[int]
+
+
+def explained(numbers: Sequence[Numbered], similar: Explained | None = None) -> Explained:
+    """The lowest cost at which the whole book can be explained, and the numbers that are then believed.
+
+    The steps are not worked out again for as far as a similar book, if given, starts with the same numbers.
+    """
+    start = START
+    if numbers and numbers[0][:2] == COVER[:2]:  # nothing before it can be lost
+        start, numbers = numbers[0], numbers[1:]
+    line = [start, *numbers]
+    ways, floors = [_Way(0, -1, 0)], [0]
+    if similar:
+        same = sum(1 for _ in takewhile(lambda two: two[0] == two[1], zip(line, similar.line, strict=False)))
+        if same:
+            ways, floors = [*similar.ways[:same]], [*similar.floors[:same]]
+    for index in range(len(ways), len(line)):
+        ways.append(_simplest(ways, floors, line, line[index]))
+        floors.append(min(floors[-1], ways[-1].cost - ODD * index))
+    cost, _, last = _simplest(ways, floors, line, None)
+    believed = [line[last]]
+    while last:
+        last = ways[last].before
+        believed.append(line[last])
+    return Explained(cost, tuple(reversed(believed)), line, ways, floors)
+
+
+def _simplest(
+    ways: Sequence[_Way], floors: Sequence[int], line: Sequence[Numbered], number: Numbered | None
+) -> _Way:
+    """The best way to the next number, or to the end of the book. All numbers skipped on it are odd.
+
+    A floor is the least that any way up to there costs, less what it would cost if every number were odd.
+    """
     best = None
-    for skipped, before in enumerate(reversed(range(len(ways)))):
-        if best and ODD * skipped > best.cost:
-            break  # going back further only costs more
+    all_odd = ODD * (len(ways) - 1)
+    for before in reversed(range(len(ways))):
+        if best and all_odd + floors[before] > best.cost:
+            break  # from there or any number before it, skipping all the others costs more
         so_far = ways[before]
-        cost = so_far.cost + ODD * skipped
+        cost = so_far.cost + all_odd - ODD * before
         if best and cost > best.cost:
             continue
         cost += _cost(line[before], number) if number else 0

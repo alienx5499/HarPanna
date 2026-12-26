@@ -2,8 +2,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import cache, lru_cache
+from itertools import batched
 from math import acos, cos, pi, sqrt, sumprod
 from operator import itemgetter
+from typing import NamedTuple
 
 from .errors import CannotContinue
 from .handwriting import Hand
@@ -18,6 +20,8 @@ most, also where every word can still be read. Empty paper has none."""
 DIGITS = b"0123456789abcdef"
 """One for each grey of a look."""
 GREYS = bytes.maketrans(DIGITS, bytes(range(len(DIGITS))))
+BLOCK = 3
+"""Divides both sides of a look without its edge."""
 ROUNDING = 1e-9
 """Much larger than any rounding error in these sums."""
 
@@ -121,20 +125,47 @@ def likeness(look: str, other: str, least: float = -1) -> float:
         return 1.0
     # Sorted, so the order of the two does not change the result.
     fixed, moved = sorted((look, other))
-    (middle, _), (unshifted, reach) = _middle(fixed), _middle(moved)
-    unmoved = sumprod(middle, unshifted)
+    one, two = _middle(fixed), _middle(moved)
     # Angles add up at most: a shift brings the two no closer than it moves one away from itself.
-    if unmoved < cos(min(pi, acos(least) + reach)) - ROUNDING:
+    enough = cos(min(pi, acos(least) + two.reach)) - ROUNDING
+    # What the blocks leave out can add no more than this, and most pages are told apart without it.
+    at_most = sumprod(one.blocks, two.blocks) + one.left_out * two.left_out
+    if at_most < enough:
+        return at_most
+    middle = one.greys
+    unmoved = sumprod(middle, two.greys)
+    if unmoved < enough:
         return unmoved
     return max(sumprod(middle, window) for window in _windows(moved))
 
 
+class _Middle(NamedTuple):
+    """A look without its edge, taken as a direction."""
+
+    greys: tuple[float, ...]
+    reach: float
+    """The largest angle between it and a shift."""
+    blocks: tuple[float, ...]
+    """The same direction seen in squares of BLOCK by BLOCK pixels."""
+    left_out: float
+    """The length of what the squares do not show."""
+
+
 @cache  # small, and needed for every pair of pages, so none is dropped however long the book is
-def _middle(look: str) -> tuple[tuple[float, ...], float]:
-    """A look without its edge, and the largest angle between it and a shift, each taken as a direction."""
+def _middle(look: str) -> _Middle:
     windows = _windows(look)
     middle = windows[len(windows) // 2]
-    return middle, acos(min(1, *(sumprod(middle, window) for window in windows)))
+    reach = acos(min(1, *(sumprod(middle, window) for window in windows)))
+    across = [x + y + z for x, y, z in batched(middle, BLOCK, strict=True)]
+    rows = batched(across, (LOOK_WIDTH - 2) // BLOCK, strict=True)
+    blocks = tuple(
+        [
+            (x + y + z) / BLOCK
+            for band in batched(rows, BLOCK, strict=True)
+            for x, y, z in zip(*band, strict=True)
+        ]
+    )
+    return _Middle(middle, reach, blocks, sqrt(max(0, 1 - sumprod(blocks, blocks))))
 
 
 @lru_cache(maxsize=512)  # nine times as large, and needed only for pages that are nearly alike
@@ -155,9 +186,10 @@ def _windows(look: str) -> list[tuple[float, ...]]:
 
 def _standard(greys: bytes) -> tuple[float, ...]:
     """Mean 0 and length 1, so that a darker or paler scan makes no difference."""
-    mean = sum(greys) / len(greys)
+    # There are few greys, so each is counted and worked out once.
+    counts = [greys.count(grey) for grey in range(len(DIGITS))]
+    mean = sumprod(counts, range(len(DIGITS))) / len(greys)
     away = [grey - mean for grey in range(len(DIGITS))]
-    in_place = itemgetter(*greys)  # there are few greys, so each is worked out once
-    length = sqrt(sum(in_place([each**2 for each in away])))
-    window: tuple[float, ...] = in_place([each / (length or 1) for each in away])
+    length = sqrt(sumprod(counts, [each**2 for each in away]))
+    window: tuple[float, ...] = itemgetter(*greys)([each / (length or 1) for each in away])
     return window

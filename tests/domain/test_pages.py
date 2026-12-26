@@ -1,3 +1,4 @@
+from math import cos, pi
 from random import Random
 
 import pytest
@@ -68,6 +69,16 @@ def test_only_what_is_less_alike_than_asked_may_be_given_roughly(
     assert rough == exact or max(rough, exact) < least
 
 
+def test_pages_as_alike_as_asked_are_never_told_apart_by_their_blocks() -> None:
+    # Soft stripes: a block of three rows hides much of them, but a shift by one row changes little.
+    rows = [f"{round(7.5 + 7.5 * cos(2 * pi * row / 10)):x}" * LOOK_WIDTH for row in range(LOOK_HEIGHT)]
+    one = "".join(rows)
+    other = one[:700] + "0" + one[701:]
+    exact = likeness(one, other)
+    assert 0.99 < exact < 1
+    assert likeness(one, other, least=exact) == exact
+
+
 def test_a_look_of_another_size_is_refused() -> None:
     with pytest.raises(CannotContinue, match="Pin it again"):
         likeness(look(1), "0f")
@@ -84,7 +95,7 @@ def test_a_book_longer_than_any_cache_is_prepared_only_once(monkeypatch: pytest.
     monkeypatch.setattr(pages, "_standard", counted)
     book = [_blocks(Random(page)) for page in range(600)]
     for _ in range(2):
-        assert all(likeness(book[0], other, least=1) < 0.5 for other in book[1:])
+        assert all(likeness(book[0], other, least=1) < 1 for other in book[1:])
     assert len(prepared) == 9 * len(book)
 
 

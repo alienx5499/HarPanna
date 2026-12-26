@@ -109,6 +109,7 @@ def _part(region: Region, documents: Path, even_blank: bool) -> Image.Image:
     top, bottom = (round(edge * image.height) for edge in region.band)
     image = image.crop((0, top, image.width, bottom))
     # Checked per part: in a joined picture the red line alone would pass for something to read.
+    # Not with getextrema, which holds up the other pages that are being drawn.
     if np.ptp(np.asarray(image.convert("L"))) <= FAINTEST and not even_blank:
         raise Blank(f"{name} came out blank. Look at the page; if it is empty, remove the case.")
     return image.filter(ImageFilter.GaussianBlur(BLUR)) if region.damage is Damage.BLURRED else image

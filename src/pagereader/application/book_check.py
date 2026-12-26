@@ -133,9 +133,9 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
 
 
 @cache
-def _places_of_twins(looks: tuple[str, ...]) -> list[int | None]:
+def _places_of_twins(looks: tuple[str, ...]) -> tuple[int | None, ...]:
     """For each page, the earlier one it repeats. This does not depend on the reader either."""
-    return [_place_of_twin(look, looks[:index]) for index, look in enumerate(looks)]
+    return tuple(_place_of_twin(look, looks[:index]) for index, look in enumerate(looks))
 
 
 def _place_of_twin(look: str, earlier: Sequence[str]) -> int | None:
