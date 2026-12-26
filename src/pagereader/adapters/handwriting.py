@@ -30,13 +30,17 @@ PAIRS = DIRECTIONS**2
 NO_EDGE = -1
 STEP = 5
 """Pixels along the edge between the two directions of a pair."""
+WIDTHS = 16
+"""How many widths of a stroke are told apart, in pixels. The last one is that wide or wider."""
+SOFT = 2
+"""The blurred edge lies up to this far outside the ink, so this many pixels behind it may still be paper."""
 MARGIN, HEAD, FOOT = 40, 0.12, 0.97
 """The scanner's border, the printed page number and the stamp are not handwriting."""
 SMALL = 600
 MIDDLE, SCALE = 128, 8
 """Turn a trait into one byte. Pages of one writer differ by about 1 in a trait, so by 8 steps."""
 LEARNED = Path(__file__).with_name("hand_traits.npy")
-"""The usual share of each pair and what it says about each trait. See data/handwriting."""
+"""The usual share of each pair and width, and what they say about each trait. See data/handwriting."""
 SMUDGE, SMUDGE_WIDTH = 4, 350
 """Writing darkens the paper around it by more than this, also where a blur hides every stroke."""
 FEW_SMUDGES = 0.03
@@ -46,6 +50,7 @@ FULL = 99
 
 type Mask = NDArray[np.bool_]
 type Shares = NDArray[np.float64]
+type Places = NDArray[np.intp]
 
 
 def measure(page: Image.Image) -> tuple[str, Hand | None]:
@@ -80,7 +85,11 @@ def nth(histogram: Sequence[int], place: int) -> int:
 
 
 def turns(ink: Mask) -> tuple[Shares, int]:
-    """The root of how often each pair of directions follows each other on the edge, and how long that is."""
+    """What the edge of the ink is like, and how long it is.
+
+    First how often each pair of directions follows each other on it, then how often each direction has
+    each width of stroke behind it. Both as the root of the share.
+    """
     smooth = _grey(ink).filter(ImageFilter.GaussianBlur(1.2))
     down, right = np.gradient(np.asarray(smooth, np.float32))  # Halves of whole numbers, so exact.
     edge = np.flatnonzero(np.square(right) + np.square(down) > EDGE**2)
@@ -90,12 +99,37 @@ def turns(ink: Mask) -> tuple[Shares, int]:
     direction = np.full(ink.size, NO_EDGE, np.int8)
     direction[edge] = here
     along = angle + np.pi / 2
-    next_y = np.clip(np.rint(y + STEP * np.sin(along)).astype(int), 0, ink.shape[0] - 1)
-    next_x = np.clip(np.rint(x + STEP * np.cos(along)).astype(int), 0, ink.shape[1] - 1)
-    there = direction[next_y * ink.shape[1] + next_x]
+    there = direction[_at(y + STEP * np.sin(along), x + STEP * np.cos(along), ink)]
     on = there != NO_EDGE
     pairs = here[on] * DIRECTIONS + there[on]
-    return np.sqrt(np.bincount(pairs, minlength=PAIRS) / max(1, len(pairs))), len(edge)
+    widths = here * WIDTHS + _widths(ink, y, x, angle)
+    return np.concatenate([_roots(pairs, PAIRS), _roots(widths, DIRECTIONS * WIDTHS)]), len(edge)
+
+
+def _widths(ink: Mask, y: Places, x: Places, inward: Shares) -> Places:
+    """How many pixels of ink lie behind each place on the edge, up to WIDTHS - 1."""
+    flat, down, right = ink.ravel(), np.sin(inward), np.cos(inward)
+    wide = np.zeros(len(y), int)
+    for step in range(1, SOFT + 1):
+        wide += flat[_at(y + step * down, x + step * right, ink)]
+    # Further in, the first pixel of paper ends the stroke, so only the places still in ink are followed.
+    still = np.arange(len(y))
+    for step in range(SOFT + 1, WIDTHS):
+        still = still[flat[_at(y[still] + step * down[still], x[still] + step * right[still], ink)]]
+        wide[still] += 1
+    return wide
+
+
+def _at(rows: Shares, columns: Shares, ink: Mask) -> Places:
+    """The nearest pixel to each point, counted row by row. Never off the page."""
+    height, width = ink.shape
+    row = np.clip(np.rint(rows).astype(int), 0, height - 1)
+    places: Places = row * width + np.clip(np.rint(columns).astype(int), 0, width - 1)
+    return places
+
+
+def _roots(seen: Places, kinds: int) -> Shares:
+    return np.sqrt(np.bincount(seen, minlength=kinds) / max(1, len(seen)))
 
 
 def _traits(shares: Shares) -> str:

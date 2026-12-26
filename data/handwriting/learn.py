@@ -2,9 +2,10 @@
 
 uv run python data/handwriting/learn.py
 
-Every book has one writer. A trait is a mix of stroke shapes that differs much between the books and little
-between the pages of one book, so nobody has to say who wrote what. Every page is also learned from a copy
-that looks scanned again, or the traits would tell the scanners apart and not only the writers.
+Every book has one writer. A trait is a mix of stroke shapes and widths that differs much between the books
+and little between the pages of one book, so nobody has to say who wrote what. Every page is also learned from
+a copy that looks scanned again, or the traits would tell the scanners apart and not only the writers.
+A page with a known fault in the published PDF may not be of its book, so it does not teach.
 """
 
 from concurrent.futures import ProcessPoolExecutor
@@ -21,10 +22,15 @@ from pagereader.adapters.case_files import load_documents
 from pagereader.adapters.documents import download
 from pagereader.adapters.handwriting import LEARNED, Shares, turns, written_ink
 from pagereader.adapters.pictures import open_pdf, whole_page
+from pagereader.adapters.scan_files import load_books
 from pagereader.application.preparation import attempt_all
 from pagereader.domain.handwriting import FEWEST, LITTLE_INK, TRAITS
 
-SETS = ("handwriting", "books-2018", "books-2017", "books-2019", "hindi-2017", "hindi-2019")
+SETS = (
+    *("books-2017", "hindi-2017", "books-2018", "books-2019", "hindi-2019"),
+    *("books-2024", "hindi-2024", "books-2025", "hindi-2025", "books-2026", "hindi-2026"),
+)
+"""The books of 2022 and 2023 are kept for a test on books that taught nothing."""
 DOCUMENTS = Path("local/documents")
 ODD = 2.2
 """A page this many times as far from its book as is usual is a title page, a map or a stranger's page."""
@@ -33,16 +39,24 @@ CALM = 0.3
 
 
 def main() -> None:
-    documents = [each for name in SETS for each in load_documents(Path("data") / name)]
+    sets = [Path("data") / name for name in SETS]
+    documents = [each for folder in sets for each in load_documents(folder)]
+    faulty = {
+        book.document.removesuffix(".pdf"): {fault.place for fault in book.real_faults}
+        for folder in sets
+        for book in load_books(folder)
+    }
     attempt_all(documents, partial(download, folder=DOCUMENTS))
+    names = [each.name for each in documents]
     with ProcessPoolExecutor() as pool:
-        books = [book for book in pool.map(_pages, [each.name for each in documents]) if len(book) >= FEWEST]
+        read = pool.map(_pages, names, [faulty[name] for name in names])
+        books = [book for book in read if len(book) >= FEWEST]
     np.save(LEARNED, learn(books).astype(np.float32))
     print(f"{sum(map(len, books))} pages and copies of {len(books)} books")
 
 
 def learn(books: list[Shares]) -> Shares:
-    """First row: the usual share of each pair of directions. Then one row of weights for each trait."""
+    """First row: the usual share of each pair and width. Then one row of weights for each trait."""
     centres = np.array([book.mean(axis=0) for book in books])
     apart = np.concatenate([book - centre for book, centre in zip(books, centres, strict=True)])
     within = apart.T @ apart / len(apart)
@@ -67,11 +81,11 @@ def scanned_again(page: Image.Image, random: Random) -> Image.Image:
     return Image.open(file).convert("RGB")
 
 
-def _pages(name: str) -> Shares:
-    """The written pages of a book, then their copies."""
+def _pages(name: str, faulty: set[int]) -> Shares:
+    """The written pages of a book, then their copies. `faulty` are the places that do not teach."""
     with open_pdf(DOCUMENTS / f"{name}.pdf") as document:
         drawn = [whole_page(page) for page in document]
-    measured = [_shares(page) for page in drawn]
+    measured = [None if place in faulty else _shares(page) for place, page in enumerate(drawn, start=1)]
     copies = [_shares(scanned_again(page, Random(f"{name} {place}"))) for place, page in enumerate(drawn)]
     kept = [place for place, shares in enumerate(measured) if shares is not None]
     if len(kept) < FEWEST:

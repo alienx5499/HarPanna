@@ -17,7 +17,6 @@ file, the hash is that of the one PDF inside.
 | `page-numbers-2017-2019` | 996 pages | reading that number on pages that were unseen then |
 | `sideways-2019` | 617 written pages as published | noticing a page that lies on its side |
 | `page-streams` | 600 page pairs from TABME++ | finding the first page of a new document |
-| `handwriting` | 40 books of 2022 and 2023 | learning what differs between two hands |
 
 ## Where the labels come from
 

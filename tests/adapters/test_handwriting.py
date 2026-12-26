@@ -1,15 +1,16 @@
 from hashlib import sha256
 from math import cos, dist, radians, sin
 
+import numpy as np
 import pytest
 from PIL import Image, ImageDraw, ImageFilter
 
-from pagereader.adapters.handwriting import measure
+from pagereader.adapters.handwriting import DIRECTIONS, PAIRS, WIDTHS, measure, turns
 from pagereader.domain.handwriting import LITTLE_INK, NOTHING, Hand, strangeness
 from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, PAGE_WIDTH, likeness
 
 
-def page(slant: float, first: int = 0, rules: bool = True) -> Image.Image:
+def page(slant: float, first: int = 0, rules: bool = True, width: int = 4) -> Image.Image:
     """Lines of short strokes that lean by some degrees, on ruled paper."""
     image = Image.new("RGB", (PAGE_WIDTH, 900), (235, 232, 220))
     pen = ImageDraw.Draw(image)
@@ -21,7 +22,7 @@ def page(slant: float, first: int = 0, rules: bool = True) -> Image.Image:
             pen.line(
                 (x, row, x + tall * sin(radians(slant)), row - tall * cos(radians(slant))),
                 fill=(30, 30, 90),
-                width=4,
+                width=width,
             )
     return image
 
@@ -44,6 +45,11 @@ def moved(changed: Image.Image) -> float:
 def test_another_slant_stands_out_and_the_own_slant_does_not() -> None:
     assert stands_out(page(-25)) > 2
     assert stands_out(page(10)) < 1.5
+
+
+@pytest.mark.parametrize("width", [2, 6])
+def test_a_finer_or_thicker_pen_stands_out_though_it_leans_like_the_book(width: int) -> None:
+    assert stands_out(page(10, width=width)) > 2.5
 
 
 @pytest.mark.parametrize("turn", [-6, 4])
@@ -129,3 +135,14 @@ def test_a_page_scanned_again_looks_the_same_and_another_page_of_the_book_does_n
 def test_a_look_that_is_made_in_another_way_must_be_pinned_again() -> None:
     # `fetch` keeps the pins of pictures it has. If this fails, run `fetch --renew` on every set of scans.
     assert sha256(measure(written(20))[0].encode()).hexdigest()[:16] == "eff1bc909a9d7411"
+
+
+@pytest.mark.parametrize("wide", [4, 9, 30])
+def test_the_width_of_a_stroke_is_measured_behind_its_edge(wide: int) -> None:
+    ink = np.zeros((300, 200), bool)
+    ink[50:250, 100 : 100 + wide] = True
+    widths = turns(ink)[0][PAIRS:].reshape(DIRECTIONS, WIDTHS)
+    across = widths[[0, DIRECTIONS // 2]].sum(axis=0)  # the two long sides
+    # The blur puts the edge a pixel or so to either side, and more than the last step is not told apart.
+    assert abs(int(across.argmax()) - min(wide, WIDTHS - 1)) <= 1
+    assert np.square(widths).sum() == pytest.approx(1)
