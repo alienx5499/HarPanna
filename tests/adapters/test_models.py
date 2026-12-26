@@ -177,5 +177,5 @@ def test_a_missing_or_different_model_is_refused(tmp_path: Path) -> None:
     with pytest.raises(CannotContinue, match="hf download"):
         open_model(model, tmp_path, PictureFolder(tmp_path))
     (tmp_path / "config.json").write_text("{}")
-    with pytest.raises(CannotContinue, match="another model"):
+    with pytest.raises(CannotContinue, match="a different model"):
         open_model(model, tmp_path, PictureFolder(tmp_path))

@@ -29,7 +29,7 @@ class Hand:
     traits: str
     """Each as two hex digits. They differ much between writers and little between pages of one writer."""
     ink: int
-    """How many places on the edge were measured."""
+    """How many points on the edges of the strokes were measured."""
     empty: bool = False
     """The paper itself is sharp and nothing is written on it. A blurred page shows no ink either."""
 
@@ -49,7 +49,7 @@ def strangeness(hands: Sequence[Hand | None]) -> list[float | None]:
     traits = [_traits(hand.traits) for hand in written]
     usual_ink = median(hand.ink for hand in written)
     distances = [
-        # Three lines of writing vary more than thirty, so they count for less.
+        # Three lines of writing vary more than thirty do, so a page with little ink counts for less.
         fmean(sorted(row)[MOST_ALIKE]) * sqrt(hand.ink / usual_ink)
         for row, hand in zip(_distances(traits), written, strict=True)
     ]
@@ -61,7 +61,7 @@ def strangeness(hands: Sequence[Hand | None]) -> list[float | None]:
 
 
 def _distances(traits: Sequence[tuple[int, ...]]) -> list[list[float]]:
-    """From each page to every page. It is as far there as back, so each is worked out once."""
+    """From each page to every page. A to B is as far as B to A, so each pair is measured once."""
     onward = [list(map(dist, repeat(own), traits[place:])) for place, own in enumerate(traits)]
     return [
         [onward[other][place - other] for other in range(place)] + row for place, row in enumerate(onward)

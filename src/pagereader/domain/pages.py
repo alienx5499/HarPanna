@@ -20,7 +20,7 @@ DIGITS = b"0123456789abcdef"
 """One for each grey of a look."""
 GREYS = bytes.maketrans(DIGITS, bytes(range(len(DIGITS))))
 ROUNDING = 1e-9
-"""Far more than the last digits of a number can be wrong by."""
+"""Much larger than any rounding error in these sums."""
 
 
 class Damage(StrEnum):
@@ -118,7 +118,7 @@ def likeness(look: str, other: str, least: float = -1) -> float:
     # Sorted, so the order of the two does not change the result.
     fixed, moved = (_shifts(each) for each in sorted((look, other)))
     unmoved = sumprod(fixed.middle, moved.middle)
-    # As between directions: a shift brings the two no closer than it takes the one away from itself.
+    # Angles add up at most: a shift brings the two no closer than it moves one away from itself.
     if unmoved < cos(min(pi, acos(least) + moved.reach)) - ROUNDING:
         return unmoved
     return max(sumprod(fixed.middle, window) for window in moved.windows)

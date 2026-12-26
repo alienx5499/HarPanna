@@ -180,5 +180,5 @@ def test_a_set_without_good_books_is_refused() -> None:
 
 
 def test_a_planted_scan_without_its_untouched_book_is_refused() -> None:
-    with pytest.raises(CannotContinue, match="scan has no untouched scan"):
+    with pytest.raises(CannotContinue, match="scan needs the unchanged scan"):
         measure([checked(None, 0, document="good"), checked(Fault.MISSING, 5)])

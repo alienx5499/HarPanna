@@ -95,7 +95,7 @@ class ModelReader:
         except BrokenPipeError:
             reply = ""
         if not reply:
-            raise CannotContinue(f"The process of {self.identity} stopped. Its own message is above.")
+            raise CannotContinue(f"The process of {self.identity} stopped. See its message above.")
         return reply
 
 
@@ -108,7 +108,7 @@ def open_model(model: Model, folder: Path, pictures: PictureFolder) -> ModelRead
         )
     # shortcut: only the config is checked, not the gigabytes of weights; hash those if copies get edited.
     if sha256(config.read_bytes()).hexdigest() != model.config_sha256:
-        raise CannotContinue(f"{folder} holds another model than {model.identity}.")
+        raise CannotContinue(f"{folder} holds a different model, not {model.identity}.")
     worker = Path(__file__).parent / "workers" / model.worker
     command = [sys.executable, str(worker), str(folder.absolute())]
     blocked = [*NO_NETWORK, *command] if sys.platform == "darwin" else command

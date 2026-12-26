@@ -16,7 +16,7 @@ class Question:
     def __post_init__(self) -> None:
         if self.limit < 1 or self.given == "":
             raise CannotContinue(
-                f"{self} allows no answer. Use a limit above 0 and a given answer with text."
+                f"{self} leaves no room for an answer. Use a limit above 0, and do not give an empty answer."
             )
 
 

@@ -67,7 +67,7 @@ def test_a_site_that_stays_down_is_named(site: Site, tmp_path: Path) -> None:
 
 
 def test_a_changed_document_is_refused_and_not_kept(site: Site, tmp_path: Path) -> None:
-    with pytest.raises(CannotContinue, match="not the recorded one"):
+    with pytest.raises(CannotContinue, match="it is not the recorded file"):
         download(book(site, b"%PDF another book"), tmp_path, pause=0)
     assert not list(tmp_path.iterdir())
 

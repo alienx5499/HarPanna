@@ -8,7 +8,7 @@ class Reader(Protocol):
 
     @property
     def identity(self) -> str:
-        """What answered, exact enough that another version never passes for it."""
+        """Name and version of what answered, so that no other version is taken for it."""
 
     def ask(self, picture: str, question: Question) -> Answer:
         """Answer from the picture with this pixel hash."""

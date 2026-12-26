@@ -1,4 +1,4 @@
-"""Finds pages that are all there, but not in the right order."""
+"""Finds pages that are in the wrong order although none is missing."""
 
 from collections.abc import Sequence
 from dataclasses import replace
@@ -53,7 +53,7 @@ def _changed_places(
 
 
 NEAR = 4
-"""So many pages on, a number still tells which one to expect. A map or a cover in between changes that."""
+"""A number says what to expect for this many pages. Further away, a map or cover may lie in between."""
 
 
 def _in_step_at(place: int, page: Reading, readings: Sequence[Reading]) -> bool:

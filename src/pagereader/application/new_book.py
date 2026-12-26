@@ -1,4 +1,4 @@
-"""What only a new book from the scanner needs before and after it is checked like one of the evaluation."""
+"""The extra steps for a new book from the scanner. The check itself is the one from the evaluation."""
 
 from collections.abc import Callable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
@@ -30,7 +30,7 @@ def draw_book(
         drawn = {regions: pool.submit(draw, regions) for regions in wanted}
 
         def finished(regions: Sequence[Region]) -> Picture | None:
-            return drawn.pop(tuple(regions)).result()  # taken out, so a kept picture leaves the memory
+            return drawn.pop(tuple(regions)).result()  # removed here, so it is freed once saved
 
         try:
             attempt_all(

@@ -7,11 +7,11 @@ from .errors import CannotContinue
 from .pages import Damage
 
 NOT_READABLE = "blurred or not the right way up"
-"""In words for a person: a page can be sharp and still lie on its side or upside down."""
+"""Names both, because a sharp page can still lie on its side or upside down."""
 
 
 ANOTHER_HAND = 1.8
-"""Someone else wrote a page that is this many times as far as is usual from the pages most like it."""
+"""From this many times the usual distance on, the page counts as written by someone else."""
 
 
 class Fault(StrEnum):

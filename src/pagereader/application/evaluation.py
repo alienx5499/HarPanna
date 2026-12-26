@@ -46,9 +46,9 @@ class Tally:
     faulty_pages: int
     """All pages of the scans with a planted or a real fault."""
     other_places: int
-    """Flagged in those scans away from the planted and the real fault."""
+    """Places flagged in those scans that belong to no planted or real fault."""
     longest_stretch: int
-    """The most places that one finding names. A longer stretch is easier to be right with."""
+    """The most places that one finding names. A long stretch is more likely to be right by luck."""
 
     @property
     def all_caught(self) -> Score:
@@ -96,13 +96,13 @@ def measure(checked: Sequence[CheckedScan]) -> Tally:
             good.append(each)
             continue
         if scan.sheets[0].document not in untouched:
-            raise CannotContinue(f"{scan.id} has no untouched scan of its book beside it to compare with.")
+            raise CannotContinue(f"{scan.id} needs the unchanged scan of its book in the same set.")
         verdicts, others = _judged(each, untouched[scan.sheets[0].document])
         (real if scan.as_published else caught.setdefault(scan.faults[0].fault, [])).extend(verdicts)
         faulty_pages += len(scan.sheets)
         other_places += others
     if not good:
-        raise CannotContinue("There is no good book here to show how often one is wrongly flagged.")
+        raise CannotContinue("This set has no good book, so false alarms cannot be counted.")
     return Tally(
         caught={fault: Score.of(caught[fault]) for fault in Fault if fault in caught},
         real=Score.of(real),

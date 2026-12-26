@@ -9,7 +9,7 @@ EMPTY = Pin("empty paper", hand=NOTHING)
 
 
 def attempt_all[Item](items: Sequence[Item], action: Callable[[Item], None]) -> None:
-    """Try every item before giving up, so one run shows everything that is wrong."""
+    """Try every item, then report all failures together."""
     failures: list[str] = []
     for item in items:
         try:

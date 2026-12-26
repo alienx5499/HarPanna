@@ -21,7 +21,7 @@ PAPER = 25
 RULE = 90
 """A straight line this long is a printed rule. No pen stroke in a word is."""
 ALMOST_ALL = 77
-"""So many of its pixels are ink, also where the printing has small gaps."""
+"""The share of its pixels that must be ink. Printed lines have small gaps."""
 RULED = 5_000
 """So many pixels of sharp printed rules show that the paper is in focus. A blurred page has none."""
 EDGE = 30
@@ -75,7 +75,7 @@ def written_ink(grey: Image.Image) -> tuple[Mask, int]:
 
 
 def nth(histogram: Sequence[int], place: int) -> int:
-    """The value at this place, counted from 0, when all that were counted stand in order."""
+    """The value at this place, counted from 0, if every counted pixel stood in a sorted row."""
     return bisect_right(list(accumulate(histogram)), place)
 
 
@@ -143,7 +143,7 @@ def _ink(grey: Image.Image) -> Mask:
 
 
 def _skew(grey: Image.Image) -> float:
-    """The turn that puts the ruled lines and the writing into level rows."""
+    """How far to turn the page so that its lines run level."""
     ink = _ink(grey.resize((SMALL, round(grey.height * SMALL / grey.width))))
     small = _grey(ink)
 
@@ -161,7 +161,7 @@ def _skew(grey: Image.Image) -> float:
 
 
 def _rules(ink: Mask) -> Mask:
-    """Everything that is part of a long line from left to right."""
+    """The pixels that belong to a long line across the page."""
     count = ink.astype(np.uint8)
     # The ink on the line that starts at each pixel: on 2 pixels, on 3 times 2, on 3 times 6, on 5 times 18.
     for times, long in ((2, 1), (3, 2), (3, 6), (5, 18)):

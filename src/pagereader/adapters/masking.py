@@ -16,7 +16,7 @@ COVER = "#b9b9b4"
 type Box = tuple[float, float, float, float]
 """Left, top, right and bottom edge, as shares of the page width and height."""
 type Masks = Mapping[str, Mapping[int, Sequence[Box]]]
-"""The boxes to cover, by document and page. A document without any was looked at and has none."""
+"""The boxes to cover, by document and page. With an empty entry, somebody looked and found none."""
 
 
 def load_masks(file: Path) -> Masks:

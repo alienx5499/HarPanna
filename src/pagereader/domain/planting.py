@@ -10,7 +10,7 @@ from .errors import CannotContinue
 from .pages import Damage
 
 APART = 3
-"""Closer than this many places to a real fault, nobody could say which of the two was found."""
+"""Any closer to a real fault, nobody could say which of the two was found."""
 
 
 class Kind(StrEnum):
@@ -81,7 +81,7 @@ def _scans(book: KnownBook, books: Sequence[KnownBook], random: Random) -> Itera
         spoiled = replace(sheets[place - 1], damage=damage)
         yield planted(damage.value, Fault.UNREADABLE, place, place, spoiled)
 
-    # Drawn last, so the scans above stay the same for a seed that was used before.
+    # Chosen last, so the scans above stay the same for a seed that was used before.
     for count, place in enumerate(two([place for place in places if place + 1 in places]), start=1):
         changed = (*sheets[: place - 1], sheets[place], sheets[place - 1], *sheets[place + 1 :])
         yield Scan(

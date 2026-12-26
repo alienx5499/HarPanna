@@ -25,7 +25,7 @@ def check_numbers(readings: Sequence[Reading]) -> tuple[Finding, ...]:
 def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
     """Weighs the numbers, the handwriting and the look of the pages against each other.
 
-    What the reader could not tell is no proof for or against a page.
+    If the reader could not tell, that counts neither for nor against a page.
     """
     counted = with_cover(readings)
     mixed, line = wrong_order(counted)

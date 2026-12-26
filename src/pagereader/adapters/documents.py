@@ -69,7 +69,7 @@ def download(document: Document, folder: Path, pause: float = 1.0) -> None:
                     save_turned(content, document.turns, file)
             recorded.write_bytes(content)  # last, so a stopped run unpacks again
             return
-        problem = f"the site sent {len(content)} bytes that are not the recorded one"
+        problem = f"the site sent {len(content)} bytes, but it is not the recorded file"
     raise CannotContinue(f"{document.name}: {problem} ({document.url})")
 
 

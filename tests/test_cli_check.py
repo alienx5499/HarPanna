@@ -122,7 +122,7 @@ def test_a_file_in_the_answers_that_is_not_from_a_reader_is_named(
     assert main(["check", "books"]) == 1
     error = capsys.readouterr().err
     assert "has answers by patram-4bit-old, but the readers are patram-4bit, " in error
-    assert "Move other files out of that folder." in error
+    assert "Move the other files out of that folder." in error
 
 
 @pytest.mark.parametrize(

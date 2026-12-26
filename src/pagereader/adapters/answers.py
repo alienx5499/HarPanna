@@ -9,7 +9,7 @@ from ..domain.errors import CannotContinue
 from .json_lines import read_each
 
 type Key = tuple[str, str, Question]
-"""Reader identity, picture hash, and the question with its settings."""
+"""Who answered, the hash of the picture, and the question with its settings."""
 
 
 class AnswerFile:
@@ -25,7 +25,7 @@ class AnswerFile:
         key, answer = _parsed(entry)
         if self.answers.setdefault(key, answer) != answer:
             raise CannotContinue(
-                "another answer to this question is recorded above it. Remove one of the two"
+                "this question already has another answer higher up in the file. Remove one of them"
             )
 
     def save(self, key: Key, answer: Answer) -> None:

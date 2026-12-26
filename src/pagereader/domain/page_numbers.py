@@ -36,7 +36,7 @@ COVER = Numbered(place=1, number=1)
 
 
 def follows(before: Numbered, after: Numbered) -> bool:
-    """Whether the number goes up by no more than the places between. A page may have none."""
+    """Whether the number goes up by no more than the number of places passed. Some pages have no number."""
     return 0 < after.number - before.number <= after.place - before.place
 
 
@@ -84,7 +84,7 @@ def odd_steps(readings: Sequence[Reading]) -> list[tuple[Numbered, Numbered]]:
 
 
 def likeliest_line(numbers: Sequence[Numbered]) -> tuple[Numbered, ...]:
-    """The numbers left when the whole book is explained at the lowest cost. The others are out of place."""
+    """The numbers that fit the cheapest explanation of the whole book. The others are out of place."""
     return explained(numbers)[1]
 
 
@@ -140,7 +140,7 @@ def _cost(before: Numbered, after: Numbered) -> int:
         return ODD if between - left_out > after.uncounted - before.uncounted else 0
     if missing := lost(before, after):
         return ONE_LOST if missing == 1 and before != START and after.number > before.number else LOST
-    if follows(before, after):  # with a page between them that is there twice
+    if follows(before, after):  # there is a repeated page between them
         return 0
     # An extra booklet is one odd thing too, or it would excuse any low number that was misread.
     return ODD if after.number <= before.number else ODD * _graphs(before, after)

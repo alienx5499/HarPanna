@@ -1,4 +1,4 @@
-"""Gets the answers a command needs, from their recording or from a live reader, and tells how far it is."""
+"""Gets the answers a command needs, recorded or live, and shows the progress."""
 
 import sys
 from collections.abc import Iterator, Sequence
@@ -30,7 +30,7 @@ def recorded_readers(folder: Path) -> list[str]:
     if unknown := [name for name in names if name not in IDENTITIES]:
         raise CannotContinue(
             f"{folder / 'answers'} has answers by {', '.join(unknown)}, but the readers are "
-            f"{', '.join(IDENTITIES)}. Move other files out of that folder."
+            f"{', '.join(IDENTITIES)}. Move the other files out of that folder."
         )
     return names
 
