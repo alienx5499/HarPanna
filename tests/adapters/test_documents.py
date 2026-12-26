@@ -1,18 +1,19 @@
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import replace
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from io import BytesIO
 from pathlib import Path
-from threading import Thread
+from threading import Barrier, Thread
+from time import sleep
 from zipfile import ZipFile
 
 import pytest
 from PIL import Image
 
 from pagereader.adapters import documents
-from pagereader.adapters.documents import download
+from pagereader.adapters.documents import AT_ONCE, download, download_all
 from pagereader.adapters.pictures import open_pdf
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.pages import Document
@@ -159,3 +160,54 @@ def test_every_page_needs_its_turn(tmp_path: Path, sideways: Document) -> None:
     with pytest.raises(CannotContinue, match=r"2 pages, but 1 turns"):
         download(replace(sideways, turns=(90,)), tmp_path, pause=0)
     assert not list(tmp_path.iterdir())
+
+
+LISTED = [Document(str(number), "", "") for number in range(5 * AT_ONCE)]
+
+
+def test_several_are_fetched_at_once_and_failures_keep_their_order(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    together = Barrier(AT_ONCE, timeout=10)
+
+    def refuse_odd(document: Document, folder: Path) -> None:
+        together.wait()
+        sleep((len(LISTED) - int(document.name)) / 1000)  # the first of the four is done last
+        if int(document.name) % 2:
+            raise CannotContinue(f"{document.name} is refused")
+
+    monkeypatch.setattr(documents, "download", refuse_odd)
+    with pytest.raises(CannotContinue) as refused:
+        download_all(LISTED, tmp_path)
+    odd = [f"{number} is refused" for number in range(1, len(LISTED), 2)]
+    assert str(refused.value) == "\n- ".join([f"{len(odd)} of {len(LISTED)} failed:", *odd])
+
+
+def test_nothing_new_is_started_after_a_stop(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    started = []
+
+    def stopped(document: Document, folder: Path) -> None:
+        started.append(document)
+        sleep(0.05)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(documents, "download", stopped)
+    with pytest.raises(KeyboardInterrupt):
+        download_all(LISTED, tmp_path)
+    assert len(started) < len(LISTED)
+
+
+def test_only_one_book_is_turned_at_a_time(
+    site: Site, tmp_path: Path, sideways: Document, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    turning: list[Path] = []
+
+    def turn(content: bytes, turns: Sequence[int], file: Path) -> None:
+        turning.append(file)
+        sleep(0.02)
+        assert turning == [file]
+        turning.clear()
+
+    monkeypatch.setattr(documents, "save_turned", turn)
+    download_all([replace(sideways, name=str(number)) for number in range(AT_ONCE)], tmp_path)
+    assert len(list(tmp_path.glob("*.as-published.pdf"))) == AT_ONCE

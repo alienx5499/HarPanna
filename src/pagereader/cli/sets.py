@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ..adapters.book_page import book_page
 from ..adapters.case_files import load_cases, load_documents, load_pins, save_pins
-from ..adapters.documents import download
+from ..adapters.documents import download_all
 from ..adapters.masking import load_masks
 from ..adapters.page_streams import breaks_as_text
 from ..adapters.pictures import draw
@@ -26,7 +26,7 @@ from .local import DOCUMENTS, PICTURES, draw_unless_empty, write_screen
 
 
 def fetch(options: argparse.Namespace) -> None:
-    attempt_all(load_documents(options.set), partial(download, folder=DOCUMENTS))
+    download_all(load_documents(options.set), DOCUMENTS)
     pins = load_pins(options.set)
     prepare = partial(
         prepare_picture,

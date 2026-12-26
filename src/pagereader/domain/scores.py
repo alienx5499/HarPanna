@@ -1,6 +1,7 @@
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass
+from functools import cached_property
 from math import sqrt
 from statistics import quantiles
 from typing import Self
@@ -54,7 +55,11 @@ class Speed:
         return 60 * self.pages / sum(self.seconds)
 
     def percentile(self, percent: int) -> float:
-        return quantiles(self.seconds, n=100, method="inclusive")[percent - 1]
+        return self._percentiles[percent - 1]
+
+    @cached_property
+    def _percentiles(self) -> list[float]:
+        return quantiles(self.seconds, n=100, method="inclusive")
 
     def cost_per_1000_pages(self, price_per_hour: float) -> float:
         return 1000 * price_per_hour / (60 * self.pages_per_minute)
