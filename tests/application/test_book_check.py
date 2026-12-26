@@ -19,7 +19,7 @@ from pagereader.domain.books import Reading, Scan, Sheet
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.handwriting import NOTHING, TRAITS, Hand
 from pagereader.domain.pages import IN_FOCUS, LOOK_WIDTH, Damage, Pin, likeness
-from pagereader.domain.questions import KIND, NUMBER, READABLE
+from pagereader.domain.questions import KIND, LEAST_SURE, NUMBER, READABLE
 from tests.stand_ins import answer, pins_of
 
 RECORDED = Path(__file__).parents[2] / "data" / "books-2018"
@@ -74,6 +74,20 @@ def test_a_map_that_is_called_unreadable_has_no_answer_on_it() -> None:
 def test_a_map_and_a_graph_sheet_are_told_apart(word: str, seen: tuple[bool, bool]) -> None:
     reading = read_scan(SCAN, pins_of(SCAN), Scripted(readable=("No", 0.9), kind=(word, 0.9)))[0]
     assert (reading.is_map, reading.is_graph) == seen
+
+
+@pytest.mark.parametrize(
+    ("said", "may_be_empty"),
+    [
+        ({"readable": ("No", 0.9), "kind": ("writing", LEAST_SURE - 0.01)}, True),
+        ({"readable": ("No", 0.9), "kind": ("writing", LEAST_SURE)}, False),
+        ({}, False),
+    ],
+)
+def test_a_page_may_be_empty_when_the_reader_is_not_sure_what_is_on_it(
+    said: dict[str, tuple[str, float]], may_be_empty: bool
+) -> None:
+    assert read_scan(SCAN, pins_of(SCAN), Scripted(**said))[0].may_be_empty is may_be_empty
 
 
 def test_that_nothing_darkens_the_paper_comes_from_what_was_measured() -> None:

@@ -90,6 +90,10 @@ def is_empty(kind: Answer) -> bool:
     return _word(kind) == "empty"
 
 
+def is_sure(answer: Answer) -> bool:
+    return bool(answer.tokens) and answer.tokens[0].probability >= LEAST_SURE
+
+
 def _word(kind: Answer) -> str:
     return kind.text.strip(" .\n").casefold()
 
@@ -98,7 +102,7 @@ def yes_or_no(answer: Answer) -> bool | None:
     """The first word decides, when the reader was sure enough of it."""
     word = re.match(r"\W*(\w*)", answer.text)
     said = {"yes": True, "no": False}.get(word[1].casefold()) if word else None
-    return said if answer.tokens and answer.tokens[0].probability >= LEAST_SURE else None
+    return said if is_sure(answer) else None
 
 
 def _band(sheet: Sheet, top: float, bottom: float) -> Region:

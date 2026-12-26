@@ -94,6 +94,8 @@ class Reading:
     """Nothing on it darkens the paper around it. Measured, not asked."""
     no_answer: bool = False
     """It was called unreadable, and then a map, a graph sheet or empty. So are some blurred pages."""
+    may_be_empty: bool = False
+    """It was called unreadable, and the reader was not sure what is on it. Perhaps nothing is."""
     empty: bool = False
     """It was called unreadable, and then empty. A blurred page of writing often is, a turned one never."""
     is_map: bool = False

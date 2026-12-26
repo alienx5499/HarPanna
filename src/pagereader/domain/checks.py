@@ -155,7 +155,7 @@ def _another_hand(readings: Sequence[Reading], line: Sequence[Numbered]) -> list
         Finding(r.place, Fault.FOREIGN, reason if r.number is not None else unread)
         for r in readings
         if r.in_another_hand
-        and not r.no_answer
+        and not (r.no_answer or r.may_be_empty)
         and (r.place, r.number) != COVER[:2]
         and (r.number is not None or r.place in counted)
     ]

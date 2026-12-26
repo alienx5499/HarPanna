@@ -215,3 +215,10 @@ def test_a_change_of_places_is_ruled_out_early_only_if_it_would_not_be_shown(
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(page_order, "_can_be_shown", lambda *_: True)
         assert found(printed) == early
+
+
+def test_the_hand_on_a_page_that_may_be_empty_is_not_compared() -> None:
+    """Ink from the other side shows through an empty page. It is no handwriting of a stranger."""
+    seen = {**PLAIN, "no_answer": False}
+    assert found([3, 4, 5, 6], p3=seen) == [([3], Fault.FOREIGN)]
+    assert found([3, 4, 5, 6], p3={**seen, "may_be_empty": True}) == []
