@@ -1,7 +1,7 @@
 """What the tests of the screens share: books that are checked already, and a terminal that is not there."""
 
 import asyncio
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Collection, Sequence
 from pathlib import Path
 from typing import cast
 
@@ -11,7 +11,6 @@ from textual.pilot import Pilot
 from textual.widgets import Static
 
 from pagereader.adapters.terminal.app import BookApp, Job
-from pagereader.adapters.terminal.pages_view import DrawPage
 from pagereader.adapters.terminal.watching import CheckedBook
 from pagereader.domain.books import CheckedScan, Finding, Reading, Scan, Sheet
 
@@ -19,13 +18,13 @@ type Act = Callable[[Pilot[object]], Awaitable[None]]
 
 
 class PagesView(Static):
-    """Stands in for the pictures of the pages, also in the style sheets. It says which ones it would show."""
+    """Stands in for the large pictures, also in the style sheets. It says which ones it would show."""
 
-    def __init__(self, _draw: DrawPage) -> None:
+    def __init__(self, *_: object) -> None:
         super().__init__()
 
-    def show(self, pages: Sequence[int], flagged: Sequence[int]) -> None:
-        self.update(f"pictures {list(pages)} flagged {[page for page in pages if page in flagged]}")
+    def show(self, places: Sequence[int | None], look: Collection[int]) -> None:
+        self.update(f"pictures {list(places)} look at {[place for place in places if place in look]}")
 
 
 def scan_of(count: int) -> Scan:
@@ -44,7 +43,7 @@ def book_of(readings: Sequence[Reading], *findings: Finding, notes: tuple[str, .
 
 
 def app_of(count: int, job: Job, name: str = "accounts.pdf") -> BookApp:
-    return BookApp(name, scan_of(count), job, lambda _: Image.new("RGB", (7, 10)), light=False)
+    return BookApp(name, scan_of(count), job, lambda _: Image.new("RGB", (7, 10), "white"))
 
 
 def play(app: BookApp, act: Act, size: tuple[int, int] = (80, 24)) -> CheckedBook | BaseException | None:

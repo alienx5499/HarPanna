@@ -1,36 +1,30 @@
 import pytest
 
-from pagereader.adapters.terminal.sheets import GAP, Mark, grid, progress_marks, result_marks
-from pagereader.application.book_check import Seen
+from pagereader.adapters.terminal.sheets import GAP, HIGH, WIDE, grid
+
+LYING, UPRIGHT = 1.37 * 2.1, 0.71 * 2.1
+"""Width of a page over its height, both in cells: the Hindi book, and most paper."""
 
 
-def test_the_first_page_that_waits_is_the_one_being_read() -> None:
-    pages = [Seen(1, None, waits=False), Seen(2, 3, waits=False), Seen(3, 4, waits=True), Seen(4, None, True)]
-    assert progress_marks(pages) == [Mark.READ, Mark.READ, Mark.NOW, Mark.WAITS]
-
-
-def test_at_the_end_only_the_flagged_pages_stand_out() -> None:
-    pages = [Seen(place, place, waits=False) for place in range(1, 5)]
-    assert result_marks(pages, {2, 3}) == [Mark.READ, Mark.LOOK, Mark.LOOK, Mark.READ]
-
-
-def test_every_mark_can_be_told_without_colours() -> None:
-    assert len({mark.value[0] for mark in Mark}) == len(Mark)
-
-
+@pytest.mark.parametrize("shape", [LYING, UPRIGHT])
+@pytest.mark.parametrize("room", [(106, 25), (136, 33), (61, 28), (76, 17)])
 @pytest.mark.parametrize("count", [1, 12, 33, 40])
-def test_a_large_window_shows_the_whole_book_as_upright_sheets(count: int) -> None:
-    size = grid(count, 106, 25)
-    rows = -(-count // size.columns)
-    assert rows * size.lines <= 25
-    assert size.columns * (size.wide + GAP) - GAP <= 106
-    assert size.wide < 2 * size.high  # a letter is twice as high as wide
+def test_the_whole_book_is_there_and_every_page_is_whole(
+    count: int, room: tuple[int, int], shape: float
+) -> None:
+    width, height = room
+    size = grid(count, width, height, shape)
+    assert -(-count // size.columns) * size.lines <= height
+    assert size.columns * (size.wide + GAP) - GAP <= width
+    assert size.lines > size.high, "the line needs a row of its own"
+    # Cells are coarse, so a sheet may be a little too wide or too narrow for the page. It is never cut.
+    assert size.wide == WIDE or abs(size.wide - size.high * shape) <= max(1, size.high * shape / 5)
 
 
-@pytest.mark.parametrize("count", [40, 99])
-def test_a_small_window_gets_flat_sheets_as_wide_as_it_is(count: int) -> None:
-    assert grid(count, 56, 8) == (7, 6, 2, 2)
+def test_a_book_that_does_not_fit_gets_the_smallest_sheets_and_scrolls() -> None:
+    size = grid(99, 56, 8, UPRIGHT)
+    assert (size.columns, size.wide, size.high) == (7, WIDE, HIGH)
 
 
-def test_flat_sheets_get_an_empty_line_when_there_is_room() -> None:
-    assert grid(40, 76, 18).lines == 3
+def test_the_pages_of_the_hindi_book_are_large_enough_to_see_their_writing() -> None:
+    assert grid(33, 106, 25, LYING) == (7, 12, 4, 5)

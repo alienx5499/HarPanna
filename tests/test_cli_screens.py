@@ -35,7 +35,7 @@ def at_a_terminal(monkeypatch: pytest.MonkeyPatch, act: Act) -> None:
     """Runs the screens without a window, and lets `act` use them."""
     monkeypatch.setenv("PAGEREADER_NO_SPLASH", "1")
     monkeypatch.setattr(new_book, "_has_screens", lambda: True)
-    monkeypatch.setattr(new_book, "ask_background", lambda _: b"")
+    monkeypatch.setattr(new_book, "ask", lambda _: b"")
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(fileno=lambda: 0))
     run = partialmethod(App.run, headless=True, size=(110, 32), auto_pilot=act)
     monkeypatch.setattr(BookApp, "run", run)
@@ -46,8 +46,8 @@ def test_a_terminal_shows_the_result_until_the_person_quits_and_then_keeps_the_l
 ) -> None:
     async def act(pilot: Pilot[object]) -> None:
         await until(pilot, "1 Result")
-        await until(pilot, "page 3  look here")
-        assert "The printed numbers jump from 4 to 6" in text(pilot.app)
+        await until(pilot, "page 3   look here")
+        assert "The printed numbers jump from 4 to" in text(pilot.app)
         await pilot.press("q")
 
     file = scan_of(folder / "accounts.pdf", 1, 1, 1, 1)

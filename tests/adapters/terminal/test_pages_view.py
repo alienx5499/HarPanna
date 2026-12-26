@@ -1,12 +1,16 @@
 import asyncio
-import threading
 from collections.abc import Awaitable, Callable
+from threading import Event
 
+import pytest
 from PIL import Image
 from textual.app import App, ComposeResult
 from textual.pilot import Pilot
 
-from pagereader.adapters.terminal.pages_view import CORAL, CORAL_ON_LIGHT, DIM, KEPT, DrawPage, PagesView
+from pagereader.adapters.terminal.album import KEPT, Album, DrawPage
+from pagereader.adapters.terminal.look import theme
+from pagereader.adapters.terminal.pages_view import PagesView, arranged
+from pagereader.adapters.terminal.pictures import Pictures
 
 COLOURS = {1: "#404040", 2: "#808080", 3: "#606060"}  # Plain greys stay as they are.
 
@@ -18,7 +22,9 @@ def plain_page(number: int) -> Image.Image:
 class Host(App[None]):
     def __init__(self, draw: DrawPage) -> None:
         super().__init__()
-        self.view = PagesView(draw)
+        self.register_theme(theme(None))
+        self.theme = "paper"
+        self.view = PagesView(Album(40, draw, Pictures(None, lambda _: None, lambda: (10, 20))))
 
     def compose(self) -> ComposeResult:
         yield self.view
@@ -37,11 +43,11 @@ def on_screen(draw: DrawPage, look: Look, size: tuple[int, int] = (80, 24)) -> N
 
 
 def text(view: PagesView) -> str:
-    return "\n".join(view.render_line(y).text for y in range(view.size.height))
+    return "\n".join(view.render_line(y).text.rstrip() for y in range(view.size.height))
 
 
-def colours(view: PagesView, of: str = "") -> set[str]:
-    """The foreground colours of the segments that hold `of`."""
+def colours(view: PagesView, of: str) -> set[str]:
+    """The colours of the letters in the parts that hold `of`."""
     return {
         segment.style.color.triplet.hex
         for y in range(view.size.height)
@@ -51,31 +57,28 @@ def colours(view: PagesView, of: str = "") -> set[str]:
 
 
 async def settled(view: PagesView, pilot: Pilot[None]) -> None:
-    for _ in range(500):
-        await pilot.pause(0.01)
-        if not view._drawing and "drawing" not in text(view):
-            return
-    raise AssertionError(text(view))
+    await pilot.pause()
+    await view.app.workers.wait_for_complete()
+    await pilot.pause()
 
 
-def test_labels_frames_and_pixels() -> None:
+def test_the_pages_hang_beside_each_other_and_the_one_to_look_at_says_so() -> None:
     async def look(view: PagesView, pilot: Pilot[None]) -> None:
         view.show([1, 2], {2})
         await settled(view, pilot)
-        assert "page 1" in text(view) and "page 2" in text(view)
-        normal = view.rich_style.color
-        assert normal and normal.triplet
-        assert colours(view, "page 1") == {normal.triplet.hex}
-        assert colours(view, "page 2") == {CORAL}
-        assert "page 2  look here" in text(view) and "page 1  look" not in text(view)
-        assert colours(view, "┌") == {DIM, CORAL}
-        assert {COLOURS[1], COLOURS[2]} <= colours(view, "▀")
+        shown = text(view)
+        assert "page 1" in shown and "page 2   look here" in shown and "page 1   look" not in shown
+        assert shown.splitlines()[0].count("╂") == shown.splitlines()[0].count("█") == 2
+        paper = view.app.current_theme
+        assert colours(view, "page 1") == {paper.secondary}
+        assert colours(view, "page 2") == colours(view, "█") == {paper.error}
+        assert {COLOURS[1], COLOURS[2]} == colours(view, "▀")
 
     on_screen(plain_page, look)
 
 
 def test_the_page_keeps_its_shape() -> None:
-    def lying(number: int) -> Image.Image:
+    def lying(_: int) -> Image.Image:
         return Image.new("RGB", (200, 100), "#404040")
 
     async def look(view: PagesView, pilot: Pilot[None]) -> None:
@@ -87,26 +90,33 @@ def test_the_page_keeps_its_shape() -> None:
     on_screen(lying, look)
 
 
-def test_says_drawing_while_the_page_is_on_its_way() -> None:
-    go = threading.Event()
+@pytest.mark.parametrize(
+    ("shapes", "width", "height", "beside"), [([0.7, 0.7], 64, 20, True), ([1.4, 1.4], 40, 40, False)]
+)
+def test_the_pages_hang_the_way_that_makes_them_larger(
+    shapes: list[float], width: int, height: int, beside: bool
+) -> None:
+    how, rows = arranged(shapes, width, height, 2)
+    assert how == beside
+    assert rows <= height
+    assert (sum if beside else max)(round(rows * shape * 2) for shape in shapes) <= width + 2
 
-    def slow(number: int) -> Image.Image:
-        go.wait(5)
-        return plain_page(number)
 
+def test_a_missing_page_has_an_empty_place_with_red_pegs() -> None:
     async def look(view: PagesView, pilot: Pilot[None]) -> None:
-        view.show([1], {1})
-        await pilot.pause()
-        assert "drawing" in text(view) and "▀" not in text(view)
-        go.set()
+        view.show([1, None, 2], {2})
         await settled(view, pilot)
-        assert "▀" in text(view)
+        rope, *_, labels = [line for line in text(view).splitlines() if line]
+        assert labels.split() == ["page", "1", "missing", "page", "2", "look", "here"]
+        assert rope.count("█") == 4
+        middle = labels.index("missing") + 3
+        assert all(line[middle : middle + 1] in ("", " ") for line in text(view).splitlines()[1:18])
 
-    on_screen(slow, look)
+    on_screen(plain_page, look, (100, 24))
 
 
 def test_a_late_page_does_not_come_back() -> None:
-    go, asked = threading.Event(), []
+    go, asked = Event(), []
 
     def slow(number: int) -> Image.Image:
         asked.append(number)
@@ -115,7 +125,8 @@ def test_a_late_page_does_not_come_back() -> None:
 
     async def look(view: PagesView, pilot: Pilot[None]) -> None:
         view.show([1, 2], set())
-        await pilot.pause()
+        while not asked:
+            await pilot.pause(0.01)
         view.show([3], {3})
         go.set()
         await settled(view, pilot)
@@ -134,39 +145,31 @@ def test_a_page_that_cannot_be_drawn() -> None:
     async def look(view: PagesView, pilot: Pilot[None]) -> None:
         view.show([14, 1], {14})
         await settled(view, pilot)
-        said = " ".join(text(view).replace("│", " ").split())
-        assert "could not be" in said and "drawn" in said
+        assert "Page 14 could not be" in " ".join(text(view).split())
         assert "▀" in text(view)
 
     on_screen(broken, look)
 
 
-def test_a_narrow_screen_keeps_the_flagged_page() -> None:
+def test_a_narrow_screen_keeps_the_page_to_look_at() -> None:
     async def look(view: PagesView, pilot: Pilot[None]) -> None:
         view.show([1, 2, 3], {3})
         await settled(view, pilot)
-        assert "page 3 ▲" in text(view) and "page 1" not in text(view)
+        assert "3" in text(view) and "page 1" not in text(view)
 
-    on_screen(plain_page, look, size=(16, 24))
+    on_screen(plain_page, look, size=(16, 12))
 
 
-def test_a_low_screen_shows_only_the_labels() -> None:
-    asked: list[int] = []
-
-    def draw(number: int) -> Image.Image:
-        asked.append(number)
-        return plain_page(number)
-
+def test_a_low_screen_shows_nothing_until_there_is_room() -> None:
     async def look(view: PagesView, pilot: Pilot[None]) -> None:
         view.show([1, 2], {2})
-        await pilot.pause()
-        assert text(view).strip() == "page 1  page 2  look here"
-        assert not asked
+        await settled(view, pilot)
+        assert not text(view).strip()
         await pilot.resize_terminal(80, 24)
         await settled(view, pilot)
-        assert "▀" in text(view) and asked == [1, 2]
+        assert "▀" in text(view)
 
-    on_screen(draw, look, size=(80, 5))
+    on_screen(plain_page, look, size=(80, 5))
 
 
 def test_drawn_pages_are_kept_but_not_all_of_them() -> None:
@@ -186,7 +189,7 @@ def test_drawn_pages_are_kept_but_not_all_of_them() -> None:
 
 
 def test_faint_writing_is_made_darker() -> None:
-    def faint(number: int) -> Image.Image:
+    def faint(_: int) -> Image.Image:
         page = Image.new("RGB", (70, 100), "#f0f0f0")
         page.paste("#c0c0c0", (0, 40, 70, 50))
         return page
@@ -194,17 +197,6 @@ def test_faint_writing_is_made_darker() -> None:
     async def look(view: PagesView, pilot: Pilot[None]) -> None:
         view.show([1], {1})
         await settled(view, pilot)
-        assert min(colours(view, "▀") - {CORAL}) <= "#a0a0a0"
+        assert min(colours(view, "▀")) <= "#a0a0a0"
 
     on_screen(faint, look)
-
-
-def test_a_light_theme_gets_a_darker_coral() -> None:
-    async def look(view: PagesView, pilot: Pilot[None]) -> None:
-        view.show([1], {1})
-        await settled(view, pilot)
-        view.app.theme = "textual-light"
-        await pilot.pause()
-        assert colours(view, "┌") == {CORAL_ON_LIGHT}
-
-    on_screen(plain_page, look)

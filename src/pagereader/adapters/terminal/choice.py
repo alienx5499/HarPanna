@@ -1,14 +1,33 @@
-"""Rows of which one is chosen. It is bold and has a mark in the margin."""
+"""Rows of which one is chosen. It lies on a lighter surface and has a bar at its left."""
 
 from collections.abc import Sequence
-from typing import ClassVar
+from typing import Any, ClassVar
 
+from rich.segment import Segment, Segments
+from rich.style import Style
 from textual.binding import Binding, BindingType
 from textual.content import Content
+from textual.scrollbar import ScrollBarRender
 from textual.widgets import OptionList
 
 MARGIN = 2
-"""Columns for the mark. The text of a row starts below the text above the list."""
+"""Columns for the bar."""
+
+
+class ThinBar(ScrollBarRender):
+    """One quiet line, as long as the part that is shown."""
+
+    @classmethod
+    def render_bar(cls, *args: Any, **more: Any) -> Segments:
+        made = super().render_bar(*args, **more)
+        line = Style(color=more["bar_color"])
+        return Segments([_thin(part, line) for part in made.segments], new_lines=True)
+
+
+def _thin(part: Segment, line: Style) -> Segment:
+    if part.style is None or part.style.color is None:
+        return Segment(" ", Style(meta=part.style.meta if part.style else None))
+    return Segment("▕", line + Style(meta=part.style.meta))
 
 
 class Choice(OptionList):
@@ -22,7 +41,7 @@ class Choice(OptionList):
     }
     Choice > .option-list--option { padding: 0; }
     Choice > .option-list--option-highlighted, Choice:focus > .option-list--option-highlighted {
-        color: ansi_default; background: ansi_default; text-style: bold;
+        color: ansi_default; background: $chosen; text-style: bold;
     }
     Choice > .option-list--option-hover { background: ansi_default; }
     """
@@ -34,11 +53,12 @@ class Choice(OptionList):
     def __init__(self, rows: Sequence[Content], *, id: str | None = None) -> None:
         self._rows = rows
         super().__init__(*(self._row(index) for index in range(len(rows))), id=id)
+        self.vertical_scrollbar.renderer = ThinBar  # type: ignore[misc]
         if rows:
             self.highlighted = 0
 
     def _row(self, index: int, chosen: bool = False) -> Content:
-        return Content.assemble(("▸ " if chosen else " " * MARGIN, "$primary"), self._rows[index])
+        return Content.assemble(("▌ " if chosen else " " * MARGIN, "$primary"), self._rows[index])
 
     def watch_highlighted(self, highlighted: int | None) -> None:
         super().watch_highlighted(highlighted)

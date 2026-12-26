@@ -34,13 +34,14 @@ def test_the_reading_shows_every_page_and_how_far_it_is() -> None:
 
     async def act(pilot: Pilot[object]) -> None:
         assert "Drawing the pages" in text(pilot.app)
-        assert "accounts.pdf   4 pages" in text(pilot.app)
+        assert "har panna  accounts.pdf  4 pages\n" in text(pilot.app)
         pace = ("about 2 min left", "15 pages a minute")
         pilot.app.post_message(BookApp.Told(Progress("Reading page 3", HALF, 5, 8, pace)))
         await until(pilot, "Reading page 3")
         shown = text(pilot.app)
         assert "5 of 8 answers   about 2 min left   15 pages a minute" in shown
-        assert "7" in shown
+        assert "─ 3 ─" in shown  # the page that is read now, between its pegs
+        assert " 7\n" in shown
         assert "q stop" in shown
         assert "1 Result" not in shown
         answered.set()
@@ -60,7 +61,8 @@ def test_the_progress_is_never_cut_in_a_word(size: tuple[int, int]) -> None:
         await until(pilot, "Looking again at page 30")
         lines = text(pilot.app).splitlines()
         assert max(map(len, lines)) <= size[0]
-        assert any("150 of 198 answers   about 90 s left" in line for line in lines)
+        assert any("150 of 198 answers" in line for line in lines)
+        assert ("about 90 s left" in text(pilot.app)) == (size[0] >= 80)
         assert ("15 pages a minute" in text(pilot.app)) == ("15 pages" in text(pilot.app))
         await pilot.press("q")
         answered.set()
@@ -112,7 +114,7 @@ def test_an_error_ends_the_screens_and_comes_out_of_them(error: Exception) -> No
 def test_a_file_name_cannot_move_the_cursor_or_set_colours() -> None:
     async def act(pilot: Pilot[object]) -> None:
         await until(pilot, "1 Result")
-        assert "har panna: a[red]b\ufffd[31m\ufffdc.pdf   1 page\n" in text(pilot.app)
+        assert "har panna  a[red]b\ufffd[31m\ufffdc.pdf  1 page " in text(pilot.app)
 
     play(app_of(1, lambda _: book_of(readings_of(1)), "a[red]b\x1b[31m\nc.pdf"), act)
 

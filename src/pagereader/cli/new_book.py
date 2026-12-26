@@ -22,7 +22,7 @@ from .local import LOCAL, PICTURES, draw_unless_empty, write_screen
 
 # Lazy, so that nobody waits for the screens when the output goes to a file or another program.
 lazy from ..adapters.terminal.app import BookApp
-lazy from ..adapters.terminal.background import ask_background, is_light
+lazy from ..adapters.terminal.asking import ask
 
 
 def check_book(options: argparse.Namespace) -> None:
@@ -72,7 +72,7 @@ def _on_screens(name: str, scan: Scan, folder: Path, check: partial[CheckedBook]
             scan,
             partial(check, messages=messages),
             lambda page: masked_page(scan.sheets[page - 1], folder, masks=None),
-            light=is_light(ask_background(sys.stdin.fileno())),
+            answer=ask(sys.stdin.fileno()),
         ).run()
         if isinstance(ended, CheckedBook):
             return ended
