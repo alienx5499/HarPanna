@@ -1,0 +1,85 @@
+{
+ "2022-term-ii-x-hindi-a-002": {
+  "group": "hindi",
+  "pages": [
+   [null, "booklet cover"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "empty"],
+   [17, "written"],
+   [18, "empty"],
+   [19, "written"],
+   [20, "written"]
+  ]
+ },
+ "2022-term-ii-x-hindi-b-085": {
+  "group": "hindi",
+  "pages": [
+   [null, "booklet cover"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"]
+  ]
+ },
+ "2022-term-ii-xii-hindi-core-302": {
+  "group": "hindi",
+  "pages": [
+   [null, "booklet cover"],
+   [2, "written"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "empty"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "written"]
+  ]
+ },
+ "2022-term-ii-xii-hindi-elective-002": {
+  "group": "hindi",
+  "pages": [
+   [null, "booklet cover"],
+   [2, "written"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "written"]
+  ]
+ }
+}

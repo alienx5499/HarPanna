@@ -1,0 +1,434 @@
+{
+ "2022-term-ii-x-english-land-l-184": {
+  "group": "english",
+  "pages": [
+   [null, "booklet cover"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"]
+  ]
+ },
+ "2022-term-ii-x-mathematics-basic-241": {
+  "group": "maths",
+  "pages": [
+   [null, "booklet cover"],
+   [2, "written"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "written"]
+  ]
+ },
+ "2022-term-ii-x-mathematics-stadard-041": {
+  "group": "maths",
+  "pages": [
+   [null, "booklet cover"],
+   [2, "written"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "written"],
+   [17, "written"],
+   [18, "written"]
+  ]
+ },
+ "2022-term-ii-x-science-086": {
+  "group": "science",
+  "pages": [
+   [null, "booklet cover"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "written"]
+  ]
+ },
+ "2022-term-ii-x-social-science-087": {
+  "group": "humanities",
+  "pages": [
+   [null, "booklet cover"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [13, "written"],
+   [15, "written"],
+   [16, "written"],
+   [null, "map"]
+  ],
+  "real_faults": [
+   {
+    "fault": "page repeated",
+    "place": 13,
+    "seen": "PDF pages 12 and 13 are the same scan, both printed page 13."
+   },
+   {
+    "fault": "page missing",
+    "place": 14,
+    "seen": "After printed 13 comes printed 15, which starts mid-answer at item (e); items before it are not on any page."
+   }
+  ]
+ },
+ "2022-term-ii-xii-accountancy-055": {
+  "group": "commerce",
+  "pages": [
+   [null, "booklet cover"],
+   [2, "written"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "empty"],
+   [15, "empty"],
+   [16, "empty"],
+   [17, "written"],
+   [18, "written"],
+   [19, "written"],
+   [20, "written"],
+   [21, "written"],
+   [22, "written"],
+   [23, "written"],
+   [24, "written"]
+  ]
+ },
+ "2022-term-ii-xii-biology-044": {
+  "group": "science",
+  "pages": [
+   [null, "booklet cover"],
+   [2, "written"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"]
+  ]
+ },
+ "2022-term-ii-xii-business-studies-054": {
+  "group": "commerce",
+  "pages": [
+   [null, "booklet cover"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"]
+  ]
+ },
+ "2022-term-ii-xii-chemistry-043": {
+  "group": "science",
+  "pages": [
+   [null, "booklet cover"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "written"]
+  ]
+ },
+ "2022-term-ii-xii-economics-030": {
+  "group": "commerce",
+  "pages": [
+   [null, "booklet cover"],
+   [2, "written"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "written"],
+   [17, "written"],
+   [18, "written"],
+   [19, "written"],
+   [20, "written"],
+   [21, "written"],
+   [22, "written"],
+   [23, "written"]
+  ]
+ },
+ "2022-term-ii-xii-english-elective-001": {
+  "group": "english",
+  "pages": [
+   [null, "booklet cover"],
+   [2, "written"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"]
+  ]
+ },
+ "2022-term-ii-xii-englishcore-301": {
+  "group": "english",
+  "pages": [
+   [null, "booklet cover"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "written"],
+   [17, "written"],
+   [18, "written"],
+   [19, "written"],
+   [20, "written"],
+   [21, "written"]
+  ]
+ },
+ "2022-term-ii-xii-geography-029": {
+  "group": "humanities",
+  "pages": [
+   [null, "booklet cover"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [null, "map"],
+   [null, "empty"],
+   [13, "written"]
+  ]
+ },
+ "2022-term-ii-xii-history-027": {
+  "group": "humanities",
+  "pages": [
+   [null, "booklet cover"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [6, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "written"],
+   [17, "written"],
+   [18, "written"],
+   [null, "map"],
+   [null, "empty"],
+   [19, "written"]
+  ],
+  "real_faults": [
+   {
+    "fault": "page repeated",
+    "place": 5,
+    "seen": "PDF pages 4 and 5 are the same scan, both printed 6."
+   },
+   {
+    "fault": "page missing",
+    "place": 6,
+    "seen": "Printed 7 is absent: p5 (6) ends mid sentence about the Kanpur panchayat, p6 (8) starts mid sentence about letters on another question."
+   }
+  ]
+ },
+ "2022-term-ii-xii-mathematics-041": {
+  "group": "maths",
+  "pages": [
+   [null, "booklet cover"],
+   [2, "written"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "written"],
+   [17, "written"],
+   [18, "written"],
+   [19, "written"],
+   [20, "written"],
+   [21, "written"],
+   [22, "written"],
+   [null, "graph"],
+   [null, "empty"],
+   [null, "graph"],
+   [null, "empty"],
+   [27, "written"],
+   [28, "written"],
+   [29, "written"],
+   [30, "written"],
+   [31, "written"],
+   [32, "written"],
+   [33, "written"],
+   [34, "written"],
+   [35, "written"],
+   [36, "written"]
+  ]
+ },
+ "2022-term-ii-xii-physics-042": {
+  "group": "science",
+  "pages": [
+   [null, "booklet cover"],
+   [2, "written"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "written"],
+   [17, "written"],
+   [18, "written"],
+   [19, "written"],
+   [20, "written"],
+   [21, "written"],
+   [22, "written"],
+   [23, "written"],
+   [24, "written"],
+   [25, "written"],
+   [26, "written"],
+   [27, "written"],
+   [28, "written"],
+   [29, "written"]
+  ]
+ },
+ "2022-term-ii-xii-political-science-028": {
+  "group": "humanities",
+  "pages": [
+   [null, "booklet cover"],
+   [2, "written"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"],
+   [14, "written"],
+   [15, "written"],
+   [16, "written"]
+  ]
+ },
+ "2022-term-ii-xii-psychology-037": {
+  "group": "humanities",
+  "pages": [
+   [null, "booklet cover"],
+   [3, "written"],
+   [4, "written"],
+   [5, "written"],
+   [6, "written"],
+   [7, "written"],
+   [8, "written"],
+   [9, "written"],
+   [10, "written"],
+   [11, "written"],
+   [12, "written"],
+   [13, "written"]
+  ]
+ }
+}
