@@ -5,7 +5,7 @@ import pytest
 from PIL import Image, ImageDraw, ImageFilter
 
 from pagereader.adapters.handwriting import measure
-from pagereader.domain.handwriting import NOTHING, Hand, strangeness
+from pagereader.domain.handwriting import LITTLE_INK, NOTHING, Hand, strangeness
 from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, PAGE_WIDTH, likeness
 
 
@@ -67,6 +67,29 @@ def test_ruled_lines_are_not_writing() -> None:
 def test_paper_with_nothing_on_it_is_empty_however_it_was_scanned(rules: bool, blur: int) -> None:
     unused = page(10, first=40, rules=rules).filter(ImageFilter.GaussianBlur(blur))
     assert measure(unused) == ("", NOTHING)
+
+
+def bent_rules() -> Image.Image:
+    """Empty paper that did not lie flat, so its printed lines bend."""
+    image = Image.new("RGB", (PAGE_WIDTH, 900), (235, 232, 220))
+    pen = ImageDraw.Draw(image)
+    for row in range(160, 820, 60):
+        pen.line([(x, row + 12 * sin(x / 90)) for x in range(0, PAGE_WIDTH + 1, 10)], (120, 120, 120), 2)
+    return image
+
+
+def test_bent_rules_count_as_ink_and_still_leave_the_paper_unmarked() -> None:
+    hand = measure(bent_rules())[1]
+    assert hand and hand.ink >= LITTLE_INK and hand.unmarked
+
+
+def test_writing_marks_the_paper_also_when_most_of_the_page_is_blurred() -> None:
+    written = page(10)
+    soft = written.filter(ImageFilter.GaussianBlur(12))
+    soft.paste(written.crop((0, 700, PAGE_WIDTH, 900)), (0, 700))
+    for one in (written, soft):
+        hand = measure(one)[1]
+        assert hand and not hand.unmarked
 
 
 def test_blurred_writing_is_not_empty_paper_and_looks_like_no_other_page() -> None:

@@ -241,6 +241,15 @@ def test_a_sharp_page_with_its_own_number_at_the_top_can_be_read(
     assert found(findings) == ([] if passes else [(3, Fault.UNREADABLE)])
 
 
+def test_a_sharp_page_on_which_nothing_darkens_the_paper_is_not_unreadable() -> None:
+    """A struck page that shows the writing on its back is often called unreadable."""
+    struck = {"readable": False, "unmarked": True}
+    assert not check(book(3, 4, None, 6, 7, p3={**struck, "sharp": True}))
+    assert found(check(book(3, 4, None, 6, 7, p3=struck))) == [(3, Fault.UNREADABLE)]
+    turned = check(book(3, 4, None, 6, 7, p3={**struck, "sharp": True, "number_from_below": 5}))
+    assert found(turned) == [(3, Fault.UNREADABLE)]
+
+
 @pytest.mark.parametrize(
     ("numbers", "place", "number"),
     [

@@ -58,7 +58,7 @@ def measure(page: Image.Image) -> tuple[str, Hand | None]:
     ink, ruled = written_ink(grey)
     shares, edge = turns(ink)
     if edge >= LITTLE_INK:
-        return _look(ink), Hand(_traits(shares), edge)
+        return _look(ink), Hand(_traits(shares), edge, unmarked=_unmarked(grey))
     return "", NOTHING if ruled >= RULED or _unmarked(grey) else None
 
 

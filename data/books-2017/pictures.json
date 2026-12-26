@@ -6524,7 +6524,8 @@
   "hand": {
    "traits": "72a958a2a682998882676b9f62b84dce3c9b714da35e99578f989669cda58f5a69459b64ad7a756e",
    "ink": 4997,
-   "empty": false
+   "empty": false,
+   "unmarked": true
   },
   "steepest": 137
  },

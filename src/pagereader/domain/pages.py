@@ -97,6 +97,10 @@ class Pin:
         return self.hand is not None and self.hand.empty
 
     @property
+    def unmarked(self) -> bool:
+        return self.hand is not None and self.hand.unmarked
+
+    @property
     def sharp(self) -> bool:
         return self.steepest is not None and self.steepest >= IN_FOCUS
 

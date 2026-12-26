@@ -68,6 +68,12 @@ def test_a_map_and_a_graph_sheet_are_told_apart(word: str, seen: tuple[bool, boo
     assert (reading.is_map, reading.is_graph) == seen
 
 
+def test_that_nothing_darkens_the_paper_comes_from_what_was_measured() -> None:
+    pins = pins_of(SCAN)
+    pins["book/1 0-1"] = replace(pins["book/1 0-1"], hand=Hand("00" * TRAITS, 9_000, unmarked=True))
+    assert [each.unmarked for each in read_scan(SCAN, pins, Scripted())] == [True, False, False]
+
+
 def test_a_page_without_a_number_is_looked_at_from_below() -> None:
     said = read_scan(SCAN, pins_of(SCAN), Scripted(number=("none", 0.9), below=("7", 0.9)))[0]
     assert (said.number, said.number_from_below) == (None, 7)

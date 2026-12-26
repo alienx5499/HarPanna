@@ -32,6 +32,8 @@ class Hand:
     """How many points on the edges of the strokes were measured."""
     empty: bool = False
     """The paper itself is sharp and nothing is written on it. A blurred page shows no ink either."""
+    unmarked: bool = False
+    """Nothing darkens the paper around it, though ink was counted: bent rules, a single stroke."""
 
 
 NOTHING = Hand("", ink=0, empty=True)

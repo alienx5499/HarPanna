@@ -124,6 +124,7 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
                 repeats=twins[index],
                 strangeness=strange[index],
                 sharp=pages[index].sharp,
+                unmarked=pages[index].unmarked,
                 no_answer=place.kind in doubts and bool(told(place.kind, has_no_answer)),
                 empty=place.kind in doubts and bool(told(place.kind, is_empty)),
                 is_map=place.kind in doubts and bool(told(place.kind, is_map)),

@@ -83,6 +83,8 @@ class Reading:
     """How far the handwriting is from the rest of the book, where 1 is usual."""
     sharp: bool = False
     """The scan is in focus. Measured, not asked."""
+    unmarked: bool = False
+    """Nothing on it darkens the paper around it. Measured, not asked."""
     no_answer: bool = False
     """It was called unreadable, and then a map, a graph sheet or empty. So are some blurred pages."""
     empty: bool = False

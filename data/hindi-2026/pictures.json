@@ -1559,7 +1559,8 @@
   "hand": {
    "traits": "6aaa96779a97867f717a6d8177a682a5758c9f61ad74a49887987a8ca7a0937e725e8877a662a974",
    "ink": 8434,
-   "empty": false
+   "empty": false,
+   "unmarked": true
   },
   "steepest": 58
  },
@@ -1595,7 +1596,8 @@
   "hand": {
    "traits": "79a49a7d917c867c6f807f605c8880a172809188a6877b8b9b916886b6a975758b599778916eaa6b",
    "ink": 10117,
-   "empty": false
+   "empty": false,
+   "unmarked": true
   },
   "steepest": 57
  },
@@ -1631,7 +1633,8 @@
   "hand": {
    "traits": "80b8a966a9ac7e797687764d768774b55c868f5da2906d6f6f7f7293b492729362728f90815da85a",
    "ink": 7641,
-   "empty": false
+   "empty": false,
+   "unmarked": true
   },
   "steepest": 52
  },
@@ -1667,7 +1670,8 @@
   "hand": {
    "traits": "739fae7dad8e7c83867f7b7f5d8f6d99858591669e8e757976845199ada58673795a7f7caf6b9175",
    "ink": 16320,
-   "empty": false
+   "empty": false,
+   "unmarked": true
   },
   "steepest": 55
  },
@@ -1703,7 +1707,8 @@
   "hand": {
    "traits": "82939c6275a07c786c7f6b6b5194809a6085a25b86975d7b8da56f8e969d9297736f9c6da469a870",
    "ink": 4898,
-   "empty": false
+   "empty": false,
+   "unmarked": true
   },
   "steepest": 55
  },
