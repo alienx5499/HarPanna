@@ -39,7 +39,7 @@ def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
             *_unreadable(counted),
             *repeated,
             *mixed,
-            *_missing_pages(line),
+            *_missing_pages(line, _often_too_low(counted, line)),
             *_another_hand(counted, line),
         ]
     )
@@ -107,13 +107,39 @@ def _repeated(readings: Sequence[Reading]) -> list[Finding]:
     ]
 
 
-def _missing_pages(line: Sequence[Numbered]) -> list[Finding]:
-    """The gap is somewhere between the two numbers, so every page after the first of them is named."""
+def _missing_pages(line: Sequence[Numbered], often_too_low: bool = False) -> list[Finding]:
+    """The gap is somewhere between the two numbers, so every page after the first of them is named.
+
+    That one is named as well if it can be too low by one, because then the gap is right before it.
+    """
     return [
-        Finding(after.place, Fault.MISSING, _jump(before, after), _stretch(before.place + 1, after.place))
+        Finding(
+            after.place,
+            Fault.MISSING,
+            _jump(before, after),
+            _stretch(before.place + (not doubted), after.place),
+        )
         for before, after in pairwise(line)
         if lost(before, after)
+        for doubted in [often_too_low and _closed_by_one(before, after)]
     ]
+
+
+TOO_LOW_AGAIN = 2
+"""From this many such pages on, the scan makes numbers look one too low, and it is not a single misread."""
+
+
+def _often_too_low(readings: Sequence[Reading], line: Sequence[Numbered]) -> bool:
+    fitting = {each.place for each in line}
+    ahead = {each.number - each.place for each in line}
+    low = [r for r in readings if r.number and r.place not in fitting and r.number + 1 - r.place in ahead]
+    return len(low) >= TOO_LOW_AGAIN
+
+
+def _closed_by_one(before: Numbered, after: Numbered) -> bool:
+    """Whether nothing is lost between the two if the first is really one higher."""
+    higher = before._replace(number=before.number + 1)
+    return before != START and higher.number < after.number and not lost(higher, after)
 
 
 def _stretch(first: int, last: int) -> int | None:

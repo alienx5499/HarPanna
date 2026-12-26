@@ -53,6 +53,7 @@ def test_a_graph_sheet_does_not_hide_a_lost_page() -> None:
         pytest.param([3, 4, None, None, 9, 10], [], [3, 4, 5], id="no graph was seen"),
         pytest.param([3, 4, None, None, 10, 11], [3, 4], [3, 4, 5], id="both sides and a lost page"),
         pytest.param([3, 4, None, None, None, None, 11, 12], [3, 5], [3, 4, 5, 6, 7], id="two lost as well"),
+        pytest.param([3, 4, *[None] * 4, 11, 12], [3, 4, 5, 6], [3, 4, 5, 6, 7], id="backs taken for graphs"),
     ],
 )
 def test_a_graph_sheet_takes_four_numbers_however_many_sides_are_scanned(
@@ -68,6 +69,10 @@ def test_a_map_without_a_number_takes_none() -> None:
     assert found([3, 4, None, 6, 7], p3=MAP) == [([3, 4], Fault.MISSING)]
     assert found([3, 4, None, None, 6, 7], p3=MAP) == []  # page 5 was not read
     assert found([3, 4, 5, 6, 7], p3=MAP) == []  # its number is printed on it
+    assert found([3, 4, None, None, 5, 6], p3=MAP, p4=BLANK) == []
+    assert found([3, 4, None, None, 6, 7], p3=MAP, p4=BLANK) == [([3, 4, 5], Fault.MISSING)]
+    assert found([3, 4, None, None, None, 6, 7], p3=MAP, p4=BLANK, p5=BLANK) == []  # that may be page 5
+    assert found([3, 4, None, None, 5, 7, 8], p3=MAP) == []  # 6 was read as 5, and page 5 not at all
     blurred = {**MAP, "sharp": False}  # a blurred page of writing may be taken for a map
     assert found([3, 4, None, 6, 7], p3=blurred) == [([3], Fault.UNREADABLE)]
 
@@ -147,6 +152,13 @@ def test_where_the_scan_cuts_off_even_numbers_an_even_one_is_misread() -> None:
     odd_only = [3, None, 5, None, 7, None, 9, None, 11, None, 13, None, 15]
     assert found([*odd_only[:7], None, 10, None, *odd_only[10:]]) == []  # 11 was read as 10
     assert found([*odd_only[:6], None, 9, *odd_only[8:]]) == [([7, 8], Fault.SWAPPED)]
+
+
+def test_where_numbers_look_too_low_again_and_again_the_gap_may_be_one_page_earlier() -> None:
+    # 5, 7 and 9 were read as 4, 6 and 8. So the 10 may be page 11, and page 10 is gone.
+    assert found([2, 3, 4, 4, 6, 6, 8, 8, 10, 12, 13]) == [([9, 10], Fault.MISSING)]
+    assert found([2, 3, 4, 5, 6, 6, 8, 9, 10, 12, 13]) == [([10], Fault.MISSING)]  # it happened only once
+    assert found([2, 3, 4, 4, 6, 6, 8, 8, 10, 13, 14]) == [([10], Fault.MISSING)]  # 11 is gone in any case
 
 
 def test_a_strange_page_without_a_number_shows_if_the_numbers_count_it() -> None:

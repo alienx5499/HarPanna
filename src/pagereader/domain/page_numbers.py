@@ -63,7 +63,8 @@ def numbered(readings: Sequence[Reading], copies: Collection[int] = ()) -> list[
     unread = doubled = uncounted = graphs = pairs = 0
     before = None
     for reading in readings:
-        if reading.place in copies or reading.is_loose_map:
+        loose = reading.is_loose_map or (before is not None and _is_empty_back(before, reading))
+        if reading.place in copies or loose:
             doubled += 1
         elif reading.number is None:
             unread += 1
@@ -71,13 +72,14 @@ def numbered(readings: Sequence[Reading], copies: Collection[int] = ()) -> list[
             pairs += before is not None and _both_sides(before, reading)
         else:
             numbers.append(Numbered(reading.place, reading.number, unread, doubled, uncounted, graphs, pairs))
-        uncounted += (
-            reading.may_be_uncounted
-            and not reading.is_loose_map
-            and (reading.place, reading.number) != COVER[:2]
-        )
+        uncounted += reading.may_be_uncounted and not loose and (reading.place, reading.number) != COVER[:2]
         before = reading
     return numbers
+
+
+def _is_empty_back(front: Reading, page: Reading) -> bool:
+    """The other side of a loose map takes no number either."""
+    return front.is_loose_map and page.number is None and page.has_nothing
 
 
 def _both_sides(one: Reading, other: Reading) -> bool:
