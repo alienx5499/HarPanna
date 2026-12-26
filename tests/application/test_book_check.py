@@ -88,6 +88,11 @@ def test_a_repeated_page_points_to_its_first_place() -> None:
     assert [r.repeats for r in read_scan(twice, pins_of(twice), Scripted())] == [None, None, None, 2]
 
 
+def test_a_page_seen_twice_before_points_to_the_later_place() -> None:
+    thrice = Scan("thrice", "maths", (BOOK[0], BOOK[0], BOOK[1], BOOK[0]))
+    assert [r.repeats for r in read_scan(thrice, pins_of(thrice), Scripted())] == [None, 1, None, 2]
+
+
 def test_pages_with_nearly_the_same_layout_are_not_twins() -> None:
     pins = pins_of(SCAN)
     page = pins["book/1 0-1"].look

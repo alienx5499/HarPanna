@@ -34,6 +34,9 @@ type Round = Callable[[Reader], Asked]
 _likeness = cache(partial(likeness, least=NEARLY_THE_SAME))
 """The same two pages are compared again in every scan of their book."""
 
+_strangeness = cache(strangeness)
+"""Every reader is asked about the same scans, and the hands on them do not depend on the reader."""
+
 
 def shown(scans: Iterable[Scan]) -> list[View]:
     """Everything that can be asked about."""
@@ -106,7 +109,7 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
     places = views(scan)
     pages = [pinned(place.readable.regions, pins) for place in places]
     looks = [page.look for page in pages]
-    strange = strangeness([page.hand for page in pages])
+    strange = _strangeness(tuple(page.hand for page in pages))
     readings = []
     for index, place in enumerate(places):
         number, readable = _first_answers(place, pins, reader)

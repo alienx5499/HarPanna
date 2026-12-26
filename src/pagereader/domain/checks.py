@@ -28,9 +28,11 @@ def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
     What the reader could not tell is no proof for or against a page.
     """
     counted = with_cover(readings)
-    mixed = wrong_order(counted)
+    mixed, line = wrong_order(counted)
     repeated = _repeated(readings)
-    line = likeliest_line(numbered(put_in_order(counted, mixed), copies={copy.place for copy in repeated}))
+    if repeated:
+        copies = {copy.place for copy in repeated}
+        line = likeliest_line(numbered(put_in_order(counted, mixed), copies))
     findings = _one_per_place(
         [
             *_upside_down(readings),
@@ -47,10 +49,10 @@ def check(readings: Sequence[Reading]) -> tuple[Finding, ...]:
 def _unreadable(readings: Sequence[Reading]) -> list[Finding]:
     """A sharp page passes all the same, if no answer is on it or its own number was read at the top."""
     reason = f"This page is {NOT_READABLE}."
-    numbers = {page.place: page for page in numbered(readings)}
+    numbers = numbered(readings) if any(r.readable is False for r in readings) else []
 
     def upright(place: int) -> bool:
-        return place in numbers and _continues(numbers[place], list(numbers.values()))
+        return any(page.place == place and _continues(page, numbers) for page in numbers)
 
     return [
         Finding(r.place, Fault.UNREADABLE, reason)

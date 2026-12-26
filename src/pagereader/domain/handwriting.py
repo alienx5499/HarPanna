@@ -50,14 +50,22 @@ def strangeness(hands: Sequence[Hand | None]) -> list[float | None]:
     usual_ink = median(hand.ink for hand in written)
     distances = [
         # Three lines of writing vary more than thirty, so they count for less.
-        fmean(sorted(map(dist, repeat(own), traits))[MOST_ALIKE]) * sqrt(hand.ink / usual_ink)
-        for own, hand in zip(traits, written, strict=True)
+        fmean(sorted(row)[MOST_ALIKE]) * sqrt(hand.ink / usual_ink)
+        for row, hand in zip(_distances(traits), written, strict=True)
     ]
     usual = median(distances)
     if not usual:
         return [None] * len(hands)
     told = iter(distances)
     return [next(told) / usual if _is_written(hand) else None for hand in hands]
+
+
+def _distances(traits: Sequence[tuple[int, ...]]) -> list[list[float]]:
+    """From each page to every page. It is as far there as back, so each is worked out once."""
+    onward = [list(map(dist, repeat(own), traits[place:])) for place, own in enumerate(traits)]
+    return [
+        [onward[other][place - other] for other in range(place)] + row for place, row in enumerate(onward)
+    ]
 
 
 def _is_written(hand: Hand | None) -> TypeIs[Hand]:

@@ -7,6 +7,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from pagereader.domain import page_order
 from pagereader.domain.books import Fault, Finding, Reading
 from pagereader.domain.checks import check
 from pagereader.domain.page_numbers import ODD, explained, numbered
@@ -127,3 +128,19 @@ def test_no_other_choice_of_numbers_explains_a_book_at_a_lower_cost(printed: lis
         for chosen in combinations(numbers, count)
     }
     assert cost == costs[tuple(believed)] == min(costs.values())
+
+
+@given(
+    st.lists(st.one_of(st.none(), st.integers(1, 12)), min_size=10, max_size=10),
+    st.sets(st.integers(0, 9), max_size=4),
+    st.integers(0, 8),
+)
+def test_a_change_of_places_is_ruled_out_early_only_if_it_would_not_be_shown(
+    misread: list[int | None], where: set[int], swapped: int
+) -> None:
+    printed = [misread[i] if i in where else i + 3 for i in range(10)]
+    printed[swapped : swapped + 2] = reversed(printed[swapped : swapped + 2])
+    early = found(printed)
+    with pytest.MonkeyPatch.context() as patched:
+        patched.setattr(page_order, "_can_be_shown", lambda *_: True)
+        assert found(printed) == early

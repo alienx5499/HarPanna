@@ -39,8 +39,9 @@ def draw(regions: Sequence[Region], documents: Path) -> Picture:
     # Packing takes about as long as measuring, and neither needs the other.
     with ThreadPoolExecutor(1) as beside:
         png = beside.submit(_packed, image)
-        look, hand = measure(image)
-        return Picture(pixel_hash(image), png.result(), look, hand, steepest_step(image))
+        grey = image.convert("L")
+        look, hand = measure(grey)
+        return Picture(pixel_hash(image), png.result(), look, hand, steepest_step(grey))
 
 
 def joined(regions: Sequence[Region], documents: Path, *, even_blank: bool = False) -> Image.Image:

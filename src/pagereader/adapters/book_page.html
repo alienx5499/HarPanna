@@ -137,6 +137,7 @@
 <script>
   const book = [...document.querySelectorAll(".book button")];
   const sheets = document.querySelector(".sheets");
+  const readings = document.querySelectorAll("[data-readings]"), buttons = document.querySelectorAll("[data-place]");
   let place = 1;
 
   // Pages between two others are only a glimpse, so that the outer two are large enough to read.
@@ -165,8 +166,8 @@
     sheets.classList.toggle("same", "same" in button.dataset);
     sheets.style.setProperty("--ratios", figures.reduce((sum, each) => sum + Number(each.style.getPropertyValue("--ratio")), 0));
     sheets.replaceChildren(...figures);
-    for (const each of document.querySelectorAll("[data-readings]")) each.hidden = Number(each.dataset.readings) !== place;
-    for (const each of document.querySelectorAll("[data-place]")) {
+    for (const each of readings) each.hidden = Number(each.dataset.readings) !== place;
+    for (const each of buttons) {
       if (each === button || each === book[place - 1]) each.setAttribute("aria-current", "true");
       else each.removeAttribute("aria-current");
     }

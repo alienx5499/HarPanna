@@ -123,7 +123,10 @@ def _simplest(ways: Sequence[_Way], line: Sequence[Numbered], number: Numbered |
         if best and ODD * skipped > best.cost:
             break  # going back further only costs more
         so_far = ways[before]
-        cost = so_far.cost + ODD * skipped + (_cost(line[before], number) if number else 0)
+        cost = so_far.cost + ODD * skipped
+        if best and cost > best.cost:
+            continue
+        cost += _cost(line[before], number) if number else 0
         way = _Way(cost, so_far.unbelieved - 1, before)
         best = min(best, way) if best else way
     assert best
@@ -131,11 +134,14 @@ def _simplest(ways: Sequence[_Way], line: Sequence[Numbered], number: Numbered |
 
 
 def _cost(before: Numbered, after: Numbered) -> int:
+    between = _between(before, after)
+    left_out = after.number - before.number - 1
+    if 0 <= left_out <= between:  # nothing can be lost, which is so for nearly every pair
+        return ODD if between - left_out > after.uncounted - before.uncounted else 0
     if missing := lost(before, after):
         return ONE_LOST if missing == 1 and before != START and after.number > before.number else LOST
-    if follows(before, after):
-        too_few = _between(before, after) - (after.number - before.number - 1)
-        return ODD if too_few > after.uncounted - before.uncounted else 0
+    if follows(before, after):  # with a page between them that is there twice
+        return 0
     # An extra booklet is one odd thing too, or it would excuse any low number that was misread.
     return ODD if after.number <= before.number else ODD * _graphs(before, after)
 

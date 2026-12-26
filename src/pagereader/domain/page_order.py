@@ -8,8 +8,11 @@ from .books import Fault, Finding, Reading
 from .page_numbers import Numbered, explained, follows, lost, numbered
 
 
-def wrong_order(readings: Sequence[Reading]) -> list[Finding]:
-    """Neighbours that have all the numbers which belong at their places, but not in this order."""
+def wrong_order(readings: Sequence[Reading]) -> tuple[list[Finding], Sequence[Numbered]]:
+    """Neighbours that have all the numbers which belong at their places, but not in this order.
+
+    With them come the numbers that are believed once those pages are put in order.
+    """
     numbers = numbered(readings)
     findings = []
     start = 0
@@ -21,26 +24,32 @@ def wrong_order(readings: Sequence[Reading]) -> list[Finding]:
             reason = f"The printed page numbers follow each other as {seen}."
             findings.append(Finding(mix[-1].place, Fault.SWAPPED, reason, mix[0].place))
         start = end or start + 1
-    return [*findings, *_changed_places(put_in_order(readings, findings))]
+    if findings:
+        readings = put_in_order(readings, findings)
+        numbers = numbered(readings)
+    changes, line = _changed_places(readings, *explained(numbers))
+    return [*findings, *changes], line
 
 
-def _changed_places(readings: Sequence[Reading]) -> list[Finding]:
+def _changed_places(
+    readings: Sequence[Reading], cost: int, line: Sequence[Numbered]
+) -> tuple[list[Finding], Sequence[Numbered]]:
     """Two neighbours, where the numbers of the whole book are easier to explain once they change places."""
     findings: list[Finding] = []
-    cost = explained(numbered(readings))[0]
     while cost:
         ways = []
         for one, other in pairwise(readings):
-            if _in_step_at(other.place, one, readings) or _in_step_at(one.place, other, readings):
+            in_step = _in_step_at(other.place, one, readings) or _in_step_at(one.place, other, readings)
+            if in_step and _can_be_shown(one, other, readings):
                 changed = put_in_order(readings, [_change(one, other)])
-                less, line = explained(numbered(changed))
-                if less < cost and _shown_by(line, one, other):
-                    ways.append((less, one.place, changed, _change(one, other)))
+                less, believed = explained(numbered(changed))
+                if less < cost and _shown_by(believed, one, other):
+                    ways.append((less, one.place, changed, believed, _change(one, other)))
         if not ways:
             break
-        cost, _, readings, found = min(ways, key=lambda way: way[:2])
+        cost, _, readings, line, found = min(ways, key=lambda way: way[:2])
         findings.append(found)
-    return findings
+    return findings, line
 
 
 NEAR = 4
@@ -53,6 +62,28 @@ def _in_step_at(place: int, page: Reading, readings: Sequence[Reading]) -> bool:
         each.number is not None and each.number - each.place == page.number - place
         for each in readings[max(0, page.place - 1 - NEAR) : page.place + NEAR]
         if each.place != page.place
+    )
+
+
+def _can_be_shown(one: Reading, other: Reading, readings: Sequence[Reading]) -> bool:
+    """Whether `_shown_by` can hold after the change. It spares explaining the whole book when it cannot."""
+    if one.number is None:
+        place, number = one.place, other.number
+    else:
+        place, number = other.place, one.number
+        if other.number is not None and not lost(Numbered(one.place, other.number), Numbered(place, number)):
+            return True  # both can be believed
+    # Else only this one is believed, in step with a number on each side or where a booklet starts again.
+    return (
+        number is not None
+        and any(
+            each.number is not None and (each.number >= number or number - each.number == place - each.place)
+            for each in readings[: one.place - 1]
+        )
+        and any(
+            each.number is not None and (each.number <= number or each.number - number == each.place - place)
+            for each in readings[other.place :]
+        )
     )
 
 
@@ -93,18 +124,22 @@ def _change(one: Reading, other: Reading) -> Finding:
 
 def _end_of_mix(numbers: Sequence[Numbered], start: int) -> int | None:
     """Where the shortest mixed-up run ends that begins here and fits between the numbers around it."""
+    first = numbers[start]
+    least = most = first.number
+    seen = {first.number}
     for end in range(start + 2, len(numbers) + 1):
-        run = numbers[start:end]
-        if run[-1].place - run[0].place != len(run) - 1:
+        last = numbers[end - 1]
+        if last.place - first.place != end - start - 1:
             return None  # a page without a number is among them
-        least, most = min(each.number for each in run), max(each.number for each in run)
-        if run[0].number == least:
-            if not start or follows(numbers[start - 1], run[0]):
+        least, most = min(least, last.number), max(most, last.number)
+        seen.add(last.number)
+        if first.number == least:
+            if not start or follows(numbers[start - 1], first):
                 return None  # it is where it belongs
             continue
-        whole = most - least == len(run) - 1 == len({each.number for each in run}) - 1
-        fits_before = not start or follows(numbers[start - 1], run[0]._replace(number=least))
-        fits_after = end == len(numbers) or follows(run[-1]._replace(number=most), numbers[end])
+        whole = most - least == end - start - 1 == len(seen) - 1
+        fits_before = not start or follows(numbers[start - 1], first._replace(number=least))
+        fits_after = end == len(numbers) or follows(last._replace(number=most), numbers[end])
         if whole and fits_before and fits_after:
             return end
     return None
