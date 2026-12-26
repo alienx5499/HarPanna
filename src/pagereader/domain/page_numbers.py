@@ -63,7 +63,7 @@ def numbered(readings: Sequence[Reading], copies: Collection[int] = ()) -> list[
     unread = doubled = uncounted = graphs = pairs = 0
     before = None
     for reading in readings:
-        loose = reading.is_loose_map or (before is not None and _is_empty_back(before, reading))
+        loose = reading.number is None and _is_loose(reading, before)
         if reading.place in copies or loose:
             doubled += 1
         elif reading.number is None:
@@ -77,9 +77,9 @@ def numbered(readings: Sequence[Reading], copies: Collection[int] = ()) -> list[
     return numbers
 
 
-def _is_empty_back(front: Reading, page: Reading) -> bool:
-    """The other side of a loose map takes no number either."""
-    return front.is_loose_map and page.number is None and page.has_nothing
+def _is_loose(page: Reading, before: Reading | None) -> bool:
+    """Whether a page without a number is a loose map or the empty back of one."""
+    return page.is_loose_map or (before is not None and before.is_loose_map and page.has_nothing)
 
 
 def _both_sides(one: Reading, other: Reading) -> bool:

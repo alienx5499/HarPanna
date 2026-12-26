@@ -121,6 +121,7 @@ def test_a_written_page_always_counts_so_a_low_number_is_misread() -> None:
     [
         pytest.param([3, 4, 5, 6, 39, 8, 7, 9, 10], [6, 7], id="behind a misread number"),
         pytest.param([3, 4, 6, 39, 7, 8], [3, 4], id="one of the two is misread"),
+        pytest.param([3, 4, 5, 7, 6, 39], [4, 5], id="before a misread number at the end"),
         pytest.param([3, 4, 5, 6, 7, None, 8, 2, 3], [6, 7], id="at the end of a booklet"),
         pytest.param([3, 4, 39, 5, 7, 8], None, id="too low by one is the usual misread"),
     ],
