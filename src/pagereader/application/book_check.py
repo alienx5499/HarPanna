@@ -108,7 +108,7 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
     told = partial(_told, pins=pins, reader=reader)
     places = views(scan)
     pages = [pinned(place.readable.regions, pins) for place in places]
-    looks = [page.look for page in pages]
+    twins = _places_of_twins(tuple(page.look for page in pages))
     strange = _strangeness(tuple(page.hand for page in pages))
     readings = []
     for index, place in enumerate(places):
@@ -119,7 +119,7 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
                 place=index + 1,
                 number=number,
                 readable=readable,
-                repeats=_place_of_twin(looks[index], looks[:index]),
+                repeats=twins[index],
                 strangeness=strange[index],
                 sharp=pages[index].sharp,
                 no_answer=place.kind in doubts and bool(told(place.kind, has_no_answer)),
@@ -130,6 +130,12 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
             )
         )
     return tuple(readings)
+
+
+@cache
+def _places_of_twins(looks: tuple[str, ...]) -> list[int | None]:
+    """For each page, the earlier one it repeats. This does not depend on the reader either."""
+    return [_place_of_twin(look, looks[:index]) for index, look in enumerate(looks)]
 
 
 def _place_of_twin(look: str, earlier: Sequence[str]) -> int | None:

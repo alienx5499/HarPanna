@@ -39,17 +39,17 @@ def test_a_book_with_something_on_every_page_is_asked_the_questions_of_the_evalu
     assert {picture.sha256 for picture in kept} == {picture_key(view.regions) for view in shown([scan])}
 
 
-def test_four_pictures_are_drawn_at_once_and_kept_in_the_order_of_the_book() -> None:
-    together = Barrier(4, timeout=5)  # fails when fewer than four are drawn at the same time
+def test_eight_pictures_are_drawn_at_once_and_kept_in_the_order_of_the_book() -> None:
+    together = Barrier(8, timeout=5)  # fails when fewer than eight are drawn at the same time
 
     def draw(regions: Sequence[Region]) -> Picture:
         together.wait()
         return drawn(regions)
 
     kept: list[Picture] = []
-    scan = scanned("scan", 4)
+    scan = scanned("scan", 8)
     wanted = [picture_key(regions) for regions in dict.fromkeys(view.regions for view in shown([scan]))]
-    assert len(wanted) % 4 == 0
+    assert len(wanted) % 8 == 0
     assert list(draw_book(scan, draw, kept.append)) == wanted == [picture.sha256 for picture in kept]
 
 

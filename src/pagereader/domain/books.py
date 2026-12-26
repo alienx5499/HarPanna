@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import cached_property
 
 from .errors import CannotContinue
 from .pages import Damage
@@ -59,7 +60,7 @@ class Scan:
         if not self.sheets:
             raise CannotContinue(f"{self.id} has no pages. Scan the book again or leave it out.")
 
-    @property
+    @cached_property
     def as_published(self) -> bool:
         """Whether this is one published file, page by page, so a fault in it was not made here."""
         # shortcut: a file that lost its last pages passes too, compare the page count if such scans are made.

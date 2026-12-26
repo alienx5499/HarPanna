@@ -1,10 +1,9 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
-from functools import lru_cache
+from functools import cache, lru_cache
 from math import acos, cos, pi, sqrt, sumprod
 from operator import itemgetter
-from typing import NamedTuple
 
 from .errors import CannotContinue
 from .handwriting import Hand
@@ -58,6 +57,11 @@ class Region:
 
 def picture_key(regions: Sequence[Region]) -> str:
     """Names a picture by what it shows, so the same view of a page is drawn and asked about only once."""
+    return _key(tuple(regions))
+
+
+@cache
+def _key(regions: tuple[Region, ...]) -> str:
     return " + ".join(
         " ".join(
             [
@@ -116,38 +120,37 @@ def likeness(look: str, other: str, least: float = -1) -> float:
     if look == other:
         return 1.0
     # Sorted, so the order of the two does not change the result.
-    fixed, moved = (_shifts(each) for each in sorted((look, other)))
-    unmoved = sumprod(fixed.middle, moved.middle)
+    fixed, moved = sorted((look, other))
+    (middle, _), (unshifted, reach) = _middle(fixed), _middle(moved)
+    unmoved = sumprod(middle, unshifted)
     # Angles add up at most: a shift brings the two no closer than it moves one away from itself.
-    if unmoved < cos(min(pi, acos(least) + moved.reach)) - ROUNDING:
+    if unmoved < cos(min(pi, acos(least) + reach)) - ROUNDING:
         return unmoved
-    return max(sumprod(fixed.middle, window) for window in moved.windows)
+    return max(sumprod(middle, window) for window in _windows(moved))
 
 
-class _Shifts(NamedTuple):
-    """A look without its edge, once in the middle and once for every shift by one pixel."""
+@cache  # small, and needed for every pair of pages, so none is dropped however long the book is
+def _middle(look: str) -> tuple[tuple[float, ...], float]:
+    """A look without its edge, and the largest angle between it and a shift, each taken as a direction."""
+    windows = _windows(look)
+    middle = windows[len(windows) // 2]
+    return middle, acos(min(1, *(sumprod(middle, window) for window in windows)))
 
-    windows: list[tuple[float, ...]]
-    middle: tuple[float, ...]
-    reach: float
-    """The largest angle between the middle and a shift, each taken as a direction."""
 
-
-@lru_cache(maxsize=512)  # more pages than one book has
-def _shifts(look: str) -> _Shifts:
+@lru_cache(maxsize=512)  # nine times as large, and needed only for pages that are nearly alike
+def _windows(look: str) -> list[tuple[float, ...]]:
+    """A look without its edge, once for every shift by one pixel, with the unmoved one in the middle."""
     if len(look) != LOOK_WIDTH * LOOK_HEIGHT:
         raise CannotContinue(
             f"A look has {len(look)} pixels, not {LOOK_WIDTH} x {LOOK_HEIGHT}. Pin it again."
         )
     greys = look.encode().translate(GREYS)
     rows = [greys[i : i + LOOK_WIDTH] for i in range(0, len(greys), LOOK_WIDTH)]
-    windows = [
+    return [
         _standard(b"".join([row[left : left - 2 or None] for row in rows[down : LOOK_HEIGHT - 2 + down]]))
         for down in range(3)
         for left in range(3)
     ]
-    middle = windows[len(windows) // 2]
-    return _Shifts(windows, middle, acos(min(1, *(sumprod(middle, window) for window in windows))))
 
 
 def _standard(greys: bytes) -> tuple[float, ...]:

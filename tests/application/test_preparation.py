@@ -71,14 +71,14 @@ def test_a_page_that_was_recorded_and_is_now_empty_is_refused() -> None:
         prepare_picture(REGIONS, {KEY: Pin("older", "")}, (), lambda _: None, lambda _: None, False)
 
 
-def test_only_missing_pictures_are_drawn_and_four_of_them_at_once() -> None:
-    together = Barrier(4, timeout=5)  # fails when fewer than four are drawn at the same time
+def test_only_missing_pictures_are_drawn_and_eight_of_them_at_once() -> None:
+    together = Barrier(8, timeout=5)  # fails when fewer than eight are drawn at the same time
 
     def drawn(regions: Sequence[Region]) -> Picture:
         together.wait()
         return Picture(picture_key(regions), b"", "")
 
-    wanted = [(Region("maths", page),) for page in range(1, 7)]
+    wanted = [(Region("maths", page),) for page in range(1, 11)]
     here, empty, *missing = map(picture_key, wanted)
     pins, kept = {here: Pin(here), empty: EMPTY}, [here]
     prepare_all([*wanted, *wanted], pins, kept, drawn, lambda picture: kept.append(picture.sha256))

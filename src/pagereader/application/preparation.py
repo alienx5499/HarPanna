@@ -8,7 +8,7 @@ from ..domain.pages import Picture, Pin, Region, picture_key
 
 EMPTY = Pin("empty paper", hand=NOTHING)
 """Stands for every view with nothing on the paper. No picture of it is kept and no reader is asked."""
-AT_ONCE = 4
+AT_ONCE = 8
 """Pictures drawn at the same time."""
 
 

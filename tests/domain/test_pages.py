@@ -1,9 +1,12 @@
+from random import Random
+
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from pagereader.domain import pages
 from pagereader.domain.errors import CannotContinue
-from pagereader.domain.pages import LOOK_HEIGHT, LOOK_WIDTH, Damage, Region, likeness, picture_key
+from pagereader.domain.pages import DIGITS, LOOK_HEIGHT, LOOK_WIDTH, Damage, Region, likeness, picture_key
 from tests.stand_ins import look
 
 LOOKS = st.text("0123456789abcdef", min_size=LOOK_WIDTH * LOOK_HEIGHT, max_size=LOOK_WIDTH * LOOK_HEIGHT)
@@ -68,3 +71,24 @@ def test_only_what_is_less_alike_than_asked_may_be_given_roughly(
 def test_a_look_of_another_size_is_refused() -> None:
     with pytest.raises(CannotContinue, match="Pin it again"):
         likeness(look(1), "0f")
+
+
+def test_a_book_longer_than_any_cache_is_prepared_only_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    prepared: list[bytes] = []
+    standard = pages._standard
+
+    def counted(greys: bytes) -> tuple[float, ...]:
+        prepared.append(greys)
+        return standard(greys)
+
+    monkeypatch.setattr(pages, "_standard", counted)
+    book = [_blocks(Random(page)) for page in range(600)]
+    for _ in range(2):
+        assert all(likeness(book[0], other, least=1) < 0.5 for other in book[1:])
+    assert len(prepared) == 9 * len(book)
+
+
+def _blocks(dice: Random) -> str:
+    """Large enough that a shift by one pixel changes little, as on a real page."""
+    rows = ["".join(4 * dice.choice(DIGITS.decode()) for _ in range(LOOK_WIDTH // 4)) for _ in range(11)]
+    return "".join(row * 4 for row in rows)

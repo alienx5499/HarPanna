@@ -131,13 +131,15 @@ def _end_of_mix(numbers: Sequence[Numbered], start: int) -> int | None:
         last = numbers[end - 1]
         if last.place - first.place != end - start - 1:
             return None  # a page without a number is among them
+        if last.number in seen:
+            return None  # with a number twice, one that belongs here is not there
         least, most = min(least, last.number), max(most, last.number)
         seen.add(last.number)
         if first.number == least:
             if not start or follows(numbers[start - 1], first):
                 return None  # it is where it belongs
             continue
-        whole = most - least == end - start - 1 == len(seen) - 1
+        whole = most - least == end - start - 1
         fits_before = not start or follows(numbers[start - 1], first._replace(number=least))
         fits_after = end == len(numbers) or follows(last._replace(number=most), numbers[end])
         if whole and fits_before and fits_after:
