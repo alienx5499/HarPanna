@@ -87,6 +87,9 @@ class Reading:
     """It was called unreadable, and then a map, a graph sheet or empty. So are some blurred pages."""
     empty: bool = False
     """It was called unreadable, and then empty. A blurred page of writing often is, a turned one never."""
+    is_map: bool = False
+    is_graph: bool = False
+    """It was called unreadable, and then a map or a graph. Both are loose sheets, laid between the pages."""
     number_from_below: int | None = None
     """The page number seen after a half turn of the page, when none was seen before."""
 
@@ -98,6 +101,16 @@ class Reading:
     def may_be_uncounted(self) -> bool:
         """An empty page, a map or a cover: it often has no page number. A written page always counts."""
         return self.no_answer or self.strangeness is None or self.in_another_hand
+
+    @property
+    def has_nothing(self) -> bool:
+        """Empty paper, or called empty."""
+        return self.empty or self.strangeness is None
+
+    @property
+    def is_loose_map(self) -> bool:
+        """A map sheet that the printed numbers leave out. A blurred page may only look like a map."""
+        return self.number is None and self.is_map and self.sharp
 
 
 @dataclass(frozen=True)

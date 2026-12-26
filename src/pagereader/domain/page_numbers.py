@@ -10,7 +10,7 @@ from .books import Reading
 COVER_PAGES = 2
 """The cover pages are numbered but not scanned, so a whole book starts at page 3 or before."""
 GRAPH_PAGES = 4
-"""A graph sheet is one picture in the scan, but the printed numbers count it as four pages."""
+"""The printed numbers count a graph sheet as four pages, also where only one or two sides are scanned."""
 SHEET_PAGES = 4
 """A booklet is made of folded sheets, so its number of pages is a multiple of this."""
 ODD, LOST, ONE_LOST = 2, 3, 1
@@ -26,9 +26,13 @@ class Numbered(NamedTuple):
     unread: int = 0
     """How many places before it have no number."""
     copies: int = 0
-    """How many places before it hold a page that is in the book a second time."""
+    """How many places before it hold a page that takes no number: a loose map, or one that is there twice."""
     uncounted: int = 0
     """How many places before it hold a page that often has no number, like a map."""
+    graphs: int = 0
+    """How many of the unread places before it were seen to be graph paper."""
+    graph_pairs: int = 0
+    """How often two unread places before it lie side by side and can be both sides of a graph sheet."""
 
 
 START = Numbered(place=0, number=0)
@@ -56,16 +60,31 @@ def with_cover(readings: Sequence[Reading]) -> list[Reading]:
 def numbered(readings: Sequence[Reading], copies: Collection[int] = ()) -> list[Numbered]:
     """The places with a number. A copy takes up a place but is no page of its own, so it is left out."""
     numbers: list[Numbered] = []
-    unread = doubled = uncounted = 0
+    unread = doubled = uncounted = graphs = pairs = 0
+    before = None
     for reading in readings:
-        if reading.place in copies:
+        if reading.place in copies or reading.is_loose_map:
             doubled += 1
         elif reading.number is None:
             unread += 1
+            graphs += reading.is_graph
+            pairs += before is not None and _both_sides(before, reading)
         else:
-            numbers.append(Numbered(reading.place, reading.number, unread, doubled, uncounted))
-        uncounted += reading.may_be_uncounted and (reading.place, reading.number) != COVER[:2]
+            numbers.append(Numbered(reading.place, reading.number, unread, doubled, uncounted, graphs, pairs))
+        uncounted += (
+            reading.may_be_uncounted
+            and not reading.is_loose_map
+            and (reading.place, reading.number) != COVER[:2]
+        )
+        before = reading
     return numbers
+
+
+def _both_sides(one: Reading, other: Reading) -> bool:
+    """Whether the two can be one graph sheet. It is enough that graph paper was seen on one of them."""
+    return (
+        one.number is None and (one.is_graph or other.is_graph) and not (one.has_nothing or other.has_nothing)
+    )
 
 
 def odd_steps(readings: Sequence[Reading]) -> list[tuple[Numbered, Numbered]]:
@@ -167,7 +186,7 @@ def _cost(before: Numbered, after: Numbered) -> int:
     if follows(before, after):  # there is a repeated page between them
         return 0
     # An extra booklet is one odd thing too, or it would excuse any low number that was misread.
-    return ODD if after.number <= before.number else ODD * _graphs(before, after)
+    return ODD if after.number <= before.number else ODD * _graphs(before, after).sheets
 
 
 def _between(before: Numbered, after: Numbered) -> int:
@@ -183,12 +202,25 @@ def lost(before: Numbered, after: Numbered) -> int:
     if after.number <= before.number:
         own = after.number - 1  # An extra booklet starts again at 1, after the last page of the one before.
         return own - between if own > between else -(before.number + between - own) % SHEET_PAGES
-    graphs = _graphs(before, after)
-    # Every other page between them takes one number, or none if it is a map or was scanned twice.
-    return max(0, after.number - before.number - 1 - GRAPH_PAGES * graphs - (between - graphs))
+    return _graphs(before, after).lost
 
 
-def _graphs(before: Numbered, after: Numbered) -> int:
-    """How many of the unread places between two numbers must be graph sheets, if nothing is lost."""
-    too_many = after.number - before.number - 1 - _between(before, after)
-    return min(after.unread - before.unread, max(0, too_many) // (GRAPH_PAGES - 1))
+class _Graphs(NamedTuple):
+    lost: int
+    sheets: int
+
+
+def _graphs(before: Numbered, after: Numbered) -> _Graphs:
+    """How few pages are lost between two numbers, and how many graph sheets that takes.
+
+    Every page that is no graph sheet takes one number, or none if it is a map or was scanned twice.
+    """
+    too_many = max(0, after.number - before.number - 1 - _between(before, after))
+    seen = after.graphs - before.graphs
+    single = min(after.unread - before.unread, too_many // (GRAPH_PAGES - 1))
+    ways = [_Graphs(too_many, 0)]
+    if seen <= single:  # else some graph paper would count as a common page
+        ways.append(_Graphs(too_many - single * (GRAPH_PAGES - 1), single))
+    if too_many >= GRAPH_PAGES - 2 >= seen and after.graph_pairs > before.graph_pairs:
+        ways.append(_Graphs(too_many - (GRAPH_PAGES - 2), 1))
+    return min(ways)

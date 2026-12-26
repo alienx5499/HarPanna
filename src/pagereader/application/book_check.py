@@ -15,6 +15,8 @@ from ..domain.questions import (
     has_no_answer,
     in_doubt,
     is_empty,
+    is_graph,
+    is_map,
     page_number,
     views,
     views_of,
@@ -124,6 +126,8 @@ def read_scan(scan: Scan, pins: Mapping[str, Pin], reader: Reader) -> tuple[Read
                 sharp=pages[index].sharp,
                 no_answer=place.kind in doubts and bool(told(place.kind, has_no_answer)),
                 empty=place.kind in doubts and bool(told(place.kind, is_empty)),
+                is_map=place.kind in doubts and bool(told(place.kind, is_map)),
+                is_graph=place.kind in doubts and bool(told(place.kind, is_graph)),
                 number_from_below=(
                     told(place.number_from_below, page_number) if place.number_from_below in doubts else None
                 ),

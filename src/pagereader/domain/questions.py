@@ -74,12 +74,24 @@ def page_number(answer: Answer) -> int | None:
 
 def has_no_answer(kind: Answer) -> bool:
     """A map, a graph sheet or an empty page. It may be called unreadable, but no answer is on it."""
-    return kind.text.strip(" .\n").casefold() in ("map", "graph", "empty")
+    return is_map(kind) or is_graph(kind) or is_empty(kind)
+
+
+def is_map(kind: Answer) -> bool:
+    return _word(kind) == "map"
+
+
+def is_graph(kind: Answer) -> bool:
+    return _word(kind) == "graph"
 
 
 def is_empty(kind: Answer) -> bool:
     """Nobody marks an empty page, so it does not matter which way up it lies."""
-    return kind.text.strip(" .\n").casefold() == "empty"
+    return _word(kind) == "empty"
+
+
+def _word(kind: Answer) -> str:
+    return kind.text.strip(" .\n").casefold()
 
 
 def yes_or_no(answer: Answer) -> bool | None:

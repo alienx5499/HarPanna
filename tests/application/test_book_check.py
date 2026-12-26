@@ -60,6 +60,14 @@ def test_a_map_that_is_called_unreadable_has_no_answer_on_it() -> None:
     assert [each.sharp for each in readings] == [True, False, False]
 
 
+@pytest.mark.parametrize(
+    ("word", "seen"), [("map", (True, False)), ("Graph.", (False, True)), ("empty", (False, False))]
+)
+def test_a_map_and_a_graph_sheet_are_told_apart(word: str, seen: tuple[bool, bool]) -> None:
+    reading = read_scan(SCAN, pins_of(SCAN), Scripted(readable=("No", 0.9), kind=(word, 0.9)))[0]
+    assert (reading.is_map, reading.is_graph) == seen
+
+
 def test_a_page_without_a_number_is_looked_at_from_below() -> None:
     said = read_scan(SCAN, pins_of(SCAN), Scripted(number=("none", 0.9), below=("7", 0.9)))[0]
     assert (said.number, said.number_from_below) == (None, 7)

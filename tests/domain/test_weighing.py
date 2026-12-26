@@ -15,7 +15,10 @@ from pagereader.domain.page_numbers import ODD, explained, numbered
 WRITTEN: dict[str, Any] = {"readable": True, "strangeness": 1.0}
 COVER: dict[str, Any] = {"readable": True, "strangeness": 3.0}
 STRANGE: dict[str, Any] = {"readable": True, "strangeness": 3.0}
-MAP: dict[str, Any] = {"readable": False, "strangeness": 3.0, "sharp": True, "no_answer": True}
+BLANK: dict[str, Any] = {"readable": None, "strangeness": None}
+PLAIN: dict[str, Any] = {"readable": False, "strangeness": 3.0, "sharp": True, "no_answer": True}
+MAP: dict[str, Any] = {**PLAIN, "is_map": True}
+GRAPH: dict[str, Any] = {**PLAIN, "is_graph": True}
 
 
 def found(numbers: list[int | None], **places: dict[str, Any]) -> list[tuple[list[int], Fault]]:
@@ -37,6 +40,36 @@ def test_a_graph_sheet_does_not_hide_a_lost_page() -> None:
     # Four sides of graph paper are pages 5 to 8. The next number is 10, so page 9 is gone.
     assert found([3, 4, None, None, None, None, 10, 11]) == [([3, 4, 5, 6, 7], Fault.MISSING)]
     assert found([3, 4, None, 9, 10]) == []
+
+
+@pytest.mark.parametrize(
+    ("numbers", "graphs", "places"),
+    [
+        pytest.param([3, 4, None, None, 9, 10], [3, 4], None, id="both sides"),
+        pytest.param([3, 4, None, None, 9, 10], [4], None, id="one side was taken for writing"),
+        pytest.param([3, 4, None, None, None, 10], [4, 5], None, id="both sides beside an unread page"),
+        pytest.param([3, 4, None, None, None, None, 9], [3, 5], None, id="both sides and their empty backs"),
+        pytest.param([3, 4, None, None, 13, 14], [3, 4], None, id="one side each of two sheets"),
+        pytest.param([3, 4, None, None, 9, 10], [], [3, 4, 5], id="no graph was seen"),
+        pytest.param([3, 4, None, None, 10, 11], [3, 4], [3, 4, 5], id="both sides and a lost page"),
+        pytest.param([3, 4, None, None, None, None, 11, 12], [3, 5], [3, 4, 5, 6, 7], id="two lost as well"),
+    ],
+)
+def test_a_graph_sheet_takes_four_numbers_however_many_sides_are_scanned(
+    numbers: list[int | None], graphs: list[int], places: list[int] | None
+) -> None:
+    empty = {"p4": BLANK, "p6": BLANK} if graphs == [3, 5] and len(numbers) > 6 else {}
+    seen = found(numbers, **empty, **{f"p{place}": GRAPH for place in graphs})
+    assert seen == ([(places, Fault.MISSING)] if places else [])
+
+
+def test_a_map_without_a_number_takes_none() -> None:
+    assert found([3, 4, None, 5, 6], p3=MAP) == []
+    assert found([3, 4, None, 6, 7], p3=MAP) == [([3, 4], Fault.MISSING)]
+    assert found([3, 4, None, None, 6, 7], p3=MAP) == []  # page 5 was not read
+    assert found([3, 4, 5, 6, 7], p3=MAP) == []  # its number is printed on it
+    blurred = {**MAP, "sharp": False}  # a blurred page of writing may be taken for a map
+    assert found([3, 4, None, 6, 7], p3=blurred) == [([3], Fault.UNREADABLE)]
 
 
 @pytest.mark.parametrize(
