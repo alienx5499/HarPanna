@@ -1,15 +1,15 @@
 Reader                                        patram-4bit             patram-4bit               patram-official          patram-official
 Checked by                                    all signals             page numbers only         all signals              page numbers only
-Planted and caught: page missing              29 of 32, 76% to 97%    29 of 32, 76% to 97%      29 of 32, 76% to 97%     29 of 32, 76% to 97%
+Planted and caught: page missing              30 of 32, 80% to 98%    30 of 32, 80% to 98%      31 of 32, 84% to 99%     30 of 32, 80% to 98%
 Planted and caught: page repeated             31 of 32, 84% to 99%    21 of 32, 48% to 80%      31 of 32, 84% to 99%     23 of 32, 55% to 84%
-Planted and caught: page from another book    28 of 32, 72% to 95%    2 of 32, 2% to 20%        28 of 32, 72% to 95%     1 of 32, 1% to 16%
+Planted and caught: page from another book    30 of 32, 80% to 98%    2 of 32, 2% to 20%        30 of 32, 80% to 98%     1 of 32, 1% to 16%
 Planted and caught: page unreadable           31 of 32, 84% to 99%    1 of 32, 1% to 16%        31 of 32, 84% to 99%     1 of 32, 1% to 16%
-Planted and caught: pages in the wrong order  25 of 32, 61% to 89%    6 of 32, 9% to 35%        25 of 32, 61% to 89%     8 of 32, 13% to 42%
-Planted and caught: all                       144 of 160, 84% to 94%  59 of 160, 30% to 45%     144 of 160, 84% to 94%   62 of 160, 32% to 46%
-Real faults caught                            5 of 8, 31% to 86%      2 of 8, 7% to 59%         5 of 8, 31% to 86%       2 of 8, 7% to 59%
+Planted and caught: pages in the wrong order  26 of 32, 65% to 91%    6 of 32, 9% to 35%        26 of 32, 65% to 91%     8 of 32, 13% to 42%
+Planted and caught: all                       148 of 160, 87% to 96%  60 of 160, 30% to 45%     149 of 160, 88% to 96%   63 of 160, 32% to 47%
+Real faults caught                            6 of 8, 41% to 93%      3 of 8, 14% to 69%        6 of 8, 41% to 93%       3 of 8, 14% to 69%
 Good books wrongly flagged                    0 of 10, 0% to 28%      8 of 10, 49% to 94%       1 of 10, 2% to 40%       6 of 10, 31% to 83%
 Pages flagged in good books                   0 of 351, 0.0 per 100   22 of 351, 6.3 per 100    1 of 351, 0.3 per 100    20 of 351, 5.7 per 100
-Other places flagged in scans with a fault    0 of 5650, 0.0 per 100  249 of 5650, 4.4 per 100  11 of 5650, 0.2 per 100  227 of 5650, 4.0 per 100
+Other places flagged in scans with a fault    0 of 5650, 0.0 per 100  249 of 5650, 4.4 per 100  10 of 5650, 0.2 per 100  227 of 5650, 4.0 per 100
 Longest stretch of places in one finding      13                      11                        13                       11
 
 Ranges are 95% intervals. They treat all scans as independent, but several planted scans come from
@@ -22,5 +22,5 @@ Good books are published books without a known fault. Scans with a fault hold a 
 Places flagged there that are not part of either are counted as other places.
 
 Reader           Pages  Answers  Seconds p50  Seconds p95  Pages a minute  Cost of 1,000 pages
-patram-4bit      547    1232     0.70         1.49         26.0            4.00
-patram-official  547    1235     0.67         1.39         27.8            3.74
+patram-4bit      547    1232     0.70         1.49         26.0            no price given
+patram-official  547    1235     0.67         1.39         27.8            no price given

@@ -284,7 +284,7 @@ def test_another_number_after_a_half_turn_is_from_something_else(
 
 
 def test_a_page_in_another_hand_is_from_another_book() -> None:
-    readings = book(3, 4, 5, 6, p1={"strangeness": 1.7}, p3={"strangeness": 1.9})
+    readings = book(3, 4, 5, 6, p1={"strangeness": 1.6}, p3={"strangeness": 1.61})
     assert check(readings) == (
         Finding(3, Fault.FOREIGN, "The handwriting is not like the rest of the book."),
     )

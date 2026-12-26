@@ -5,6 +5,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from pagereader.domain.books import ANOTHER_HAND
 from pagereader.domain.errors import CannotContinue
 from pagereader.domain.handwriting import FEWEST, LITTLE_INK, NOTHING, TRAITS, Hand, strangeness
 
@@ -29,12 +30,12 @@ def test_a_page_in_another_hand_stands_out() -> None:
 
 def test_both_sides_of_a_strangers_sheet_stand_out() -> None:
     told = strangeness([*BOOK, hand(5), hand(5, spread=1)])
-    assert min(each or 0 for each in told[-2:]) > 1.8
+    assert min(each or 0 for each in told[-2:]) > ANOTHER_HAND
 
 
 def test_a_few_pages_of_another_kind_are_no_stranger() -> None:
     drawings = [hand(5, spread=page) for page in range(4)]
-    assert max(each or 0 for each in strangeness([*BOOK, *drawings])) < 1.8
+    assert max(each or 0 for each in strangeness([*BOOK, *drawings])) < ANOTHER_HAND
 
 
 def test_a_page_with_little_ink_needs_a_bigger_difference() -> None:

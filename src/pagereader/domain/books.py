@@ -11,8 +11,9 @@ NOT_READABLE = "blurred or not the right way up"
 """Names both, because a sharp page can still lie on its side or upside down."""
 
 
-ANOTHER_HAND = 1.8
-"""From this many times the usual distance on, the page counts as written by someone else."""
+ANOTHER_HAND = 1.6
+"""Above this many times the usual distance, the page counts as written by someone else. Low on purpose: a
+wrong flag costs a person one look, a page of another student that nobody sees costs marks."""
 
 
 class Fault(StrEnum):
