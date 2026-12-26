@@ -22,5 +22,5 @@ Good books are published books without a known fault. Scans with a fault hold a 
 Places flagged there that are not part of either are counted as other places.
 
 Reader           Pages  Answers  Seconds p50  Seconds p95  Pages a minute  Cost of 1,000 pages
-patram-4bit      121    283      1.87         2.88         15.4            no price given
-patram-official  121    284      1.73         2.53         16.6            no price given
+patram-4bit      121    283      1.87         2.88         15.4            6.74
+patram-official  121    284      1.73         2.53         16.6            6.28

@@ -12,7 +12,9 @@ file, the hash is that of the one PDF inside.
 | `no-numbers-2017` | 2 English books, 34 pages, whose printed numbers cannot be read in the scan | as above |
 | `books-2025`, `hindi-2025` | 17 and 4 books, 599 pages | second test, then building |
 | `books-2026`, `hindi-2026` | 18 and 4 books, 723 pages | third test, then building |
-| `books-2024`, `hindi-2024` | 15 and 4 books, 469 pages | **fourth and final test** |
+| `books-2024`, `hindi-2024` | 15 and 4 books, 469 pages | fourth test, then building |
+| `books-2022`, `hindi-2022` | 18 and 4 books, 381 pages | **fifth test**, then the fix for typed numbers |
+| `books-2023`, `hindi-2023` | 14 and 4 books, 448 pages | **fifth test** |
 | `page-numbers-2018` | 60 pages from 3 books | choosing how to ask for the small printed page number |
 | `page-numbers-2017-2019` | 996 pages | reading that number on pages that were unseen then |
 | `sideways-2019` | 617 written pages as published | noticing a page that lies on its side |
@@ -26,6 +28,11 @@ the labels, so the reader under test never marks its own work.
 
 `pages.json` also lists the faults that the published PDF already had, under `real_faults`. This says how the PDF on
 the website was put together. It does not say how the book was scanned for marking.
+
+## Answers of the fifth test
+
+The answers for 2022 were recorded again after the fifth test, when the program began to take typed archive numbers off
+a scan. The replay therefore gives 210 of 220 planted faults for 2022. In the test itself it was 151.
 
 ## Planted faults
 
