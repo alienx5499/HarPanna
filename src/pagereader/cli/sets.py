@@ -16,7 +16,7 @@ from ..adapters.scan_files import load_books, load_scans, save_scans
 from ..application.book_check import rounds, shown
 from ..application.checking import check_scan, compare_ways
 from ..application.evaluation import Outcome, Row, Tally, ask_each, case_rounds, rows
-from ..application.preparation import attempt_all, prepare_picture
+from ..application.preparation import prepare_all
 from ..domain.errors import CannotContinue
 from ..domain.pages import Region
 from ..domain.planting import plant
@@ -28,16 +28,9 @@ from .local import DOCUMENTS, PICTURES, draw_unless_empty, write_screen
 def fetch(options: argparse.Namespace) -> None:
     download_all(load_documents(options.set), DOCUMENTS)
     pins = load_pins(options.set)
-    prepare = partial(
-        prepare_picture,
-        pins=pins,
-        kept=PICTURES,
-        draw=partial(draw_unless_empty if _has_scans(options.set) else draw, documents=DOCUMENTS),
-        keep=PICTURES.keep,
-        renew=options.renew,
-    )
+    draw_view = partial(draw_unless_empty if _has_scans(options.set) else draw, documents=DOCUMENTS)
     try:
-        attempt_all(list(dict.fromkeys(_drawn(options.set))), prepare)
+        prepare_all(_drawn(options.set), pins, PICTURES, draw_view, PICTURES.keep, options.renew)
     finally:
         save_pins(options.set, pins)
 

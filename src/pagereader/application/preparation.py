@@ -1,4 +1,6 @@
-from collections.abc import Callable, Container, Mapping, MutableMapping, Sequence
+from collections.abc import Callable, Container, Iterable, Mapping, MutableMapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 
 from ..domain.errors import CannotContinue
 from ..domain.handwriting import NOTHING
@@ -6,6 +8,8 @@ from ..domain.pages import Picture, Pin, Region, picture_key
 
 EMPTY = Pin("empty paper", hand=NOTHING)
 """Stands for every view with nothing on the paper. No picture of it is kept and no reader is asked."""
+AT_ONCE = 4
+"""Pictures drawn at the same time."""
 
 
 def attempt_all[Item](items: Sequence[Item], action: Callable[[Item], None]) -> None:
@@ -27,6 +31,38 @@ def pinned(regions: Sequence[Region], pins: Mapping[str, Pin]) -> Pin:
     return pins[key]
 
 
+def prepare_all(
+    wanted: Iterable[tuple[Region, ...]],
+    pins: MutableMapping[str, Pin],
+    kept: Container[str],
+    draw: Callable[[Sequence[Region]], Picture | None],
+    keep: Callable[[Picture], None],
+    renew: bool = False,
+) -> None:
+    """Prepare every picture that is not here yet, several at a time. They are kept in the order given."""
+    due = [
+        regions
+        for regions in dict.fromkeys(wanted)
+        if renew or not _prepared(pins.get(picture_key(regions)), kept)
+    ]
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        drawn = {regions: pool.submit(draw, regions) for regions in due}
+
+        def finished(regions: Sequence[Region]) -> Picture | None:
+            return drawn.pop(tuple(regions)).result()  # removed here, so it is freed once saved
+
+        try:
+            attempt_all(
+                due, partial(prepare_picture, pins=pins, kept=kept, draw=finished, keep=keep, renew=renew)
+            )
+        finally:
+            pool.shutdown(cancel_futures=True)  # after Ctrl-C nothing new is started
+
+
+def _prepared(recorded: Pin | None, kept: Container[str]) -> bool:
+    return recorded is not None and (recorded == EMPTY or recorded.sha256 in kept)
+
+
 def prepare_picture(
     regions: Sequence[Region],
     pins: MutableMapping[str, Pin],
@@ -41,7 +77,7 @@ def prepare_picture(
     """
     key = picture_key(regions)
     recorded = pins.get(key)
-    if recorded and (recorded == EMPTY or recorded.sha256 in kept) and not renew:
+    if _prepared(recorded, kept) and not renew:
         return
     picture = draw(regions)
     pin = picture.pin if picture else EMPTY

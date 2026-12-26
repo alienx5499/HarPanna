@@ -1,10 +1,11 @@
 from collections.abc import Sequence
+from threading import Barrier
 
 import pytest
 
-from pagereader.application.preparation import EMPTY, attempt_all, prepare_picture
+from pagereader.application.preparation import EMPTY, attempt_all, prepare_all, prepare_picture
 from pagereader.domain.errors import CannotContinue
-from pagereader.domain.pages import Picture, Pin, Region
+from pagereader.domain.pages import Picture, Pin, Region, picture_key
 
 REGIONS, KEY = (Region("maths", 1),), "maths/1 0-1"
 
@@ -68,3 +69,24 @@ def test_empty_paper_is_pinned_without_a_picture_and_not_drawn_again() -> None:
 def test_a_page_that_was_recorded_and_is_now_empty_is_refused() -> None:
     with pytest.raises(CannotContinue, match="--renew"):
         prepare_picture(REGIONS, {KEY: Pin("older", "")}, (), lambda _: None, lambda _: None, False)
+
+
+def test_only_missing_pictures_are_drawn_and_four_of_them_at_once() -> None:
+    together = Barrier(4, timeout=5)  # fails when fewer than four are drawn at the same time
+
+    def drawn(regions: Sequence[Region]) -> Picture:
+        together.wait()
+        return Picture(picture_key(regions), b"", "")
+
+    wanted = [(Region("maths", page),) for page in range(1, 7)]
+    here, empty, *missing = map(picture_key, wanted)
+    pins, kept = {here: Pin(here), empty: EMPTY}, [here]
+    prepare_all([*wanted, *wanted], pins, kept, drawn, lambda picture: kept.append(picture.sha256))
+    assert kept == [here, *missing]
+    assert list(pins) == [here, empty, *missing]
+
+
+def test_all_are_drawn_again_when_the_pins_are_renewed() -> None:
+    pins, kept = {KEY: Pin("older")}, {"older"}
+    prepare_all([REGIONS], pins, kept, draw, lambda picture: kept.add(picture.sha256), renew=True)
+    assert pins == {KEY: Pin("drawn-maths")}
