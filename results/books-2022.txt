@@ -1,16 +1,16 @@
-Reader                                        patram-4bit              patram-4bit
-Checked by                                    all signals              page numbers only
-Planted and caught: page missing              34 of 36, 82% to 98%     33 of 36, 78% to 97%
-Planted and caught: page repeated             35 of 36, 86% to 100%    35 of 36, 86% to 100%
-Planted and caught: page from another book    34 of 36, 82% to 98%     0 of 36, 0% to 10%
-Planted and caught: page unreadable           36 of 36, 90% to 100%    0 of 36, 0% to 10%
-Planted and caught: pages in the wrong order  36 of 36, 90% to 100%    1 of 36, 0% to 14%
-Planted and caught: all                       175 of 180, 94% to 99%   69 of 180, 32% to 46%
-Real faults caught                            4 of 4, 51% to 100%      4 of 4, 51% to 100%
-Good books wrongly flagged                    2 of 16, 3% to 36%       2 of 16, 3% to 36%
-Pages flagged in good books                   2 of 283, 0.7 per 100    2 of 283, 0.7 per 100
-Other pages flagged in scans with a fault     34 of 3197, 1.1 per 100  21 of 3197, 0.7 per 100
-Longest stretch of pages in one finding       6                        2
+Reader                                        patram-4bit              patram-4bit              patram-official          patram-official
+Checked by                                    all signals              page numbers only        all signals              page numbers only
+Planted and caught: page missing              34 of 36, 82% to 98%     33 of 36, 78% to 97%     34 of 36, 82% to 98%     33 of 36, 78% to 97%
+Planted and caught: page repeated             35 of 36, 86% to 100%    35 of 36, 86% to 100%    35 of 36, 86% to 100%    35 of 36, 86% to 100%
+Planted and caught: page from another book    34 of 36, 82% to 98%     0 of 36, 0% to 10%       34 of 36, 82% to 98%     0 of 36, 0% to 10%
+Planted and caught: page unreadable           36 of 36, 90% to 100%    0 of 36, 0% to 10%       36 of 36, 90% to 100%    0 of 36, 0% to 10%
+Planted and caught: pages in the wrong order  36 of 36, 90% to 100%    1 of 36, 0% to 14%       36 of 36, 90% to 100%    1 of 36, 0% to 14%
+Planted and caught: all                       175 of 180, 94% to 99%   69 of 180, 32% to 46%    175 of 180, 94% to 99%   69 of 180, 32% to 46%
+Real faults caught                            4 of 4, 51% to 100%      4 of 4, 51% to 100%      4 of 4, 51% to 100%      2 of 4, 15% to 85%
+Good books wrongly flagged                    2 of 16, 3% to 36%       2 of 16, 3% to 36%       2 of 16, 3% to 36%       3 of 16, 7% to 43%
+Pages flagged in good books                   2 of 283, 0.7 per 100    2 of 283, 0.7 per 100    2 of 283, 0.7 per 100    3 of 283, 1.1 per 100
+Other pages flagged in scans with a fault     34 of 3197, 1.1 per 100  21 of 3197, 0.7 per 100  34 of 3197, 1.1 per 100  31 of 3197, 1.0 per 100
+Longest stretch of pages in one finding       6                        2                        6                        2
 
 Ranges are 95% intervals. They treat all scans as independent, but several planted scans come from
 each book, so the true ranges are wider.
@@ -21,5 +21,6 @@ scanned twice, or the wrong way round, is harder to find.
 Good books are published books without a known fault. Scans with a fault hold a planted or a real one.
 Pages flagged there that are not part of either are counted as other pages.
 
-Reader       Pages  Answers  Seconds p50  p75   p90   p95   p99   Pages a minute  Cost of 1,000 pages
-patram-4bit  318    675      2.53         4.53  6.27  7.77  9.05  8.9             11.76
+Reader           Pages  Answers  Seconds p50  p75   p90   p95   p99   Pages a minute  Cost of 1,000 pages
+patram-4bit      318    675      2.53         4.53  6.27  7.77  9.05  8.9             11.76
+patram-official  318    675      1.47         2.04  2.27  2.33  2.54  20.2            5.16
