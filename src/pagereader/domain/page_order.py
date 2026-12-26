@@ -43,7 +43,7 @@ def _changed_places(
             if in_step and _can_be_shown(one, other, readings):
                 changed = put_in_order(readings, [_change(one, other)])
                 now = explained(numbered(changed), known)
-                if now.cost < known.cost and _shown_by(now.believed, one, other):
+                if now.cost < known.cost and _shown_by(now.believed, one, other, readings):
                     ways.append((now.cost, one.place, changed, now, _change(one, other)))
         if not ways:
             break
@@ -67,16 +67,16 @@ def _in_step_at(place: int, page: Reading, readings: Sequence[Reading]) -> bool:
 
 def _can_be_shown(one: Reading, other: Reading, readings: Sequence[Reading]) -> bool:
     """Whether `_shown_by` can hold after the change. It spares explaining the whole book when it cannot."""
-    if one.number is None:
-        place, number = one.place, other.number
-    else:
-        place, number = other.place, one.number
-        if other.number is not None and not lost(Numbered(one.place, other.number), Numbered(place, number)):
-            return True  # both can be believed
-    # Else only this one is believed, in step with a number on each side or where a booklet starts again.
-    return (
-        number is not None
-        and any(
+    moved = [
+        Numbered(place, page.number)
+        for place, page in ((one.place, other), (other.place, one))
+        if page.number is not None
+    ]
+    if len(moved) == 2 and not lost(*moved):
+        return True  # both can be believed
+    # Else only one is believed, in step with a number on each side or where a booklet starts again.
+    return any(
+        any(
             each.number is not None and (each.number >= number or number - each.number == place - each.place)
             for each in readings[: one.place - 1]
         )
@@ -84,14 +84,15 @@ def _can_be_shown(one: Reading, other: Reading, readings: Sequence[Reading]) -> 
             each.number is not None and (each.number <= number or each.number - number == each.place - place)
             for each in readings[other.place :]
         )
+        for place, number, *_ in moved
     )
 
 
-def _shown_by(line: Sequence[Numbered], one: Reading, other: Reading) -> bool:
+def _shown_by(line: Sequence[Numbered], one: Reading, other: Reading, readings: Sequence[Reading]) -> bool:
     """Whether the numbers that are believed after the change leave no gap around the two.
 
     One number alone can be misread, so it must be in step with the numbers before and after it. If it is
-    too low by one, which is the usual misread, the other page must have none.
+    too low by one, which is the usual misread, the other page must have none, or one that says nothing.
     """
     moved = [index for index, each in enumerate(line) if each.place in (one.place, other.place)]
     if not moved:
@@ -102,7 +103,29 @@ def _shown_by(line: Sequence[Numbered], one: Reading, other: Reading) -> bool:
     in_step = (
         len(around) == 3 and around[0].place > 1 and all(_next_in_line(*two) for two in pairwise(around))
     )
-    return in_step and (line[moved[0]].place == other.place or one.number is None)
+    if not in_step or line[moved[0]].place == other.place:
+        return in_step
+    return _says_nothing(one.number, line, readings) and _is_often_read(line[moved[0]].number, line)
+
+
+MISREAD_AGAIN = 2
+"""From this many pages on, a number that does not belong there comes from the scan and not from the page."""
+
+
+def _says_nothing(number: int | None, line: Sequence[Numbered], readings: Sequence[Reading]) -> bool:
+    """None was seen, or the same wrong one again and again: cut off, or of another page that shows."""
+    seen = sum(each.number == number for each in readings)
+    return number is None or seen - sum(each.number == number for each in line) >= MISREAD_AGAIN
+
+
+RARE_SIDE = 0.5
+"""Numbers on one side of the sheets are cut off, if so few of them are read for each one on the other."""
+
+
+def _is_often_read(number: int, line: Sequence[Numbered]) -> bool:
+    """Whether the scan shows the numbers on this side of a sheet. Even numbers are all on one side."""
+    same = sum((each.number - number) % 2 == 0 for each in line)
+    return same >= RARE_SIDE * (len(line) - same)
 
 
 def _next_in_line(before: Numbered, after: Numbered) -> bool:

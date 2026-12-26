@@ -126,6 +126,29 @@ def test_pages_that_changed_places_show_beside_misread_numbers(
     assert found(numbers) == ([(places, Fault.SWAPPED)] if places else [])
 
 
+@pytest.mark.parametrize(
+    ("numbers", "places"),
+    [
+        pytest.param([3, 4, 5, 6, 1, 7, 9, 10, 11, 1, 13, 14], [5, 6], id="cut off to its first digit"),
+        pytest.param([2, 3, 32, 32, 5, 7, 32, 9, 32, 11], [4, 5], id="the last page shows from below"),
+        pytest.param([3, 4, 5, 6, 1, 7, 9, 10, 11, 12, 13, 14], None, id="misread only once"),
+        pytest.param(
+            [1, 2, 3, 4, 5, 6, 1, 7, 9, 10], None, id="misread once, and read once where it belongs"
+        ),
+    ],
+)
+def test_a_number_that_is_misread_again_and_again_says_nothing(
+    numbers: list[int | None], places: list[int] | None
+) -> None:
+    assert found(numbers) == ([(places, Fault.SWAPPED)] if places else [])
+
+
+def test_where_the_scan_cuts_off_even_numbers_an_even_one_is_misread() -> None:
+    odd_only = [3, None, 5, None, 7, None, 9, None, 11, None, 13, None, 15]
+    assert found([*odd_only[:7], None, 10, None, *odd_only[10:]]) == []  # 11 was read as 10
+    assert found([*odd_only[:6], None, 9, *odd_only[8:]]) == [([7, 8], Fault.SWAPPED)]
+
+
 def test_a_strange_page_without_a_number_shows_if_the_numbers_count_it() -> None:
     assert found([3, 4, None, 6, 7], p3=STRANGE) == [([3], Fault.FOREIGN)]
     assert found([3, 4, None, 5, 6], p3=STRANGE) == []  # it takes no number, so it is a map
