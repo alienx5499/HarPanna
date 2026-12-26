@@ -21,5 +21,5 @@ scanned twice, or the wrong way round, is harder to find.
 Good books are published books without a known fault. Scans with a fault hold a planted or a real one.
 Places flagged there that are not part of either are counted as other places.
 
-Reader       Pages  Answers  Seconds p50  Seconds p95  Pages a minute  Cost of 1,000 pages
-patram-4bit  72     172      0.86         1.96         20.1            5.17
+Reader       Pages  Answers  Seconds p50  p75   p90   p95   p99   Pages a minute  Cost of 1,000 pages
+patram-4bit  72     172      0.86         1.79  1.88  1.96  2.03  20.1            5.17

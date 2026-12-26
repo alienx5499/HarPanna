@@ -8,7 +8,7 @@ ROW = Row("model", "all", Score(3, 1, 0), Speed(4, (1.0, 1.0, 1.0, 1.0)))
 
 def test_cells_show_the_interval_speed_and_cost() -> None:
     assert cells(ROW, price_per_hour=3.6) == [
-        "model", "all", "4", "3", "1", "0", "30.1% to 95.4%", "1.00", "1.00", "60.0", "1.00"
+        "model", "all", "4", "3", "1", "0", "30.1% to 95.4%", *["1.00"] * 5, "60.0", "1.00"
     ]  # fmt: skip
 
 
@@ -17,9 +17,9 @@ def test_cost_is_left_open_without_a_price() -> None:
 
 
 def test_the_speed_counts_pages_and_not_answers() -> None:
-    lines = speeds_as_text({"model": Speed(2, (1.0, 2.0, 1.0, 2.0))}, price_per_hour=3.6).splitlines()
+    lines = speeds_as_text({"model": Speed(2, (1.0, 2.0, 3.0, 4.0))}, price_per_hour=3.6).splitlines()
     cells_of = {line.split()[0]: line.split() for line in lines}
-    assert cells_of["model"] == ["model", "2", "4", "1.50", "2.00", "20.0", "3.00"]
+    assert cells_of["model"] == ["model", "2", "4", "2.50", "3.25", "3.70", "3.85", "3.97", "12.0", "5.00"]
 
 
 def test_columns_line_up_as_text() -> None:

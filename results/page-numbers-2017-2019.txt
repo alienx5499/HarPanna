@@ -1,9 +1,9 @@
-Reader           Group        Cases  Right  Wrong  False alarms  Right, 95% interval  Seconds p50  Seconds p95  Pages a minute  Cost of 1,000 pages
-patram-4bit      all          996    961    31     4             95.2% to 97.5%       0.67         0.68         90.3            1.15
-patram-4bit      2017         454    428    22     4             91.7% to 96.1%       0.67         0.69         90.4            1.15
-patram-4bit      2019         406    399    7      0             96.5% to 99.2%       0.67         0.68         90.1            1.16
-patram-4bit      Hindi books  136    134    2      0             94.8% to 99.6%       0.66         0.67         91.0            1.14
-patram-official  all          996    959    32     5             94.9% to 97.3%       0.60         0.62         98.2            1.06
-patram-official  2017         454    430    19     5             92.3% to 96.4%       0.60         0.61         99.6            1.05
-patram-official  2019         406    395    11     0             95.2% to 98.5%       0.60         0.61         98.4            1.06
-patram-official  Hindi books  136    134    2      0             94.8% to 99.6%       0.59         0.65         93.4            1.12
+Reader           Group        Cases  Right  Wrong  False alarms  Right, 95% interval  Seconds p50  p75   p90   p95   p99   Pages a minute  Cost of 1,000 pages
+patram-4bit      all          996    961    31     4             95.2% to 97.5%       0.67         0.67  0.68  0.68  0.69  90.3            1.15
+patram-4bit      2017         454    428    22     4             91.7% to 96.1%       0.67         0.67  0.68  0.69  0.70  90.4            1.15
+patram-4bit      2019         406    399    7      0             96.5% to 99.2%       0.67         0.67  0.67  0.68  0.68  90.1            1.16
+patram-4bit      Hindi books  136    134    2      0             94.8% to 99.6%       0.66         0.67  0.67  0.67  0.67  91.0            1.14
+patram-official  all          996    959    32     5             94.9% to 97.3%       0.60         0.61  0.61  0.62  0.65  98.2            1.06
+patram-official  2017         454    430    19     5             92.3% to 96.4%       0.60         0.61  0.61  0.61  0.62  99.6            1.05
+patram-official  2019         406    395    11     0             95.2% to 98.5%       0.60         0.61  0.61  0.61  0.62  98.4            1.06
+patram-official  Hindi books  136    134    2      0             94.8% to 99.6%       0.59         0.60  0.64  0.65  2.51  93.4            1.12

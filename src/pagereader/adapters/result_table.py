@@ -4,7 +4,8 @@ from ..application.evaluation import Row, Tally
 from ..domain.books import Fault
 from ..domain.scores import Score, Speed
 
-SPEED = ("Seconds p50", "Seconds p95", "Pages a minute", "Cost of 1,000 pages")
+PERCENTS = (50, 75, 90, 95, 99)
+SPEED = ("Seconds p50", *(f"p{percent}" for percent in PERCENTS[1:]), "Pages a minute", "Cost of 1,000 pages")
 """The seconds are for one answer. A page needs two answers, and up to two more when there is a doubt."""
 HEADINGS = ("Reader", "Group", "Cases", "Right", "Wrong", "False alarms", "Right, 95% interval", *SPEED)
 
@@ -34,7 +35,7 @@ def _speed_cells(speed: Speed, price_per_hour: float | None) -> list[str]:
     if price_per_hour is not None:
         cost = f"{speed.cost_per_1000_pages(price_per_hour):.2f}"
     return [
-        *(f"{speed.percentile(percent):.2f}" for percent in (50, 95)),
+        *(f"{speed.percentile(percent):.2f}" for percent in PERCENTS),
         f"{speed.pages_per_minute:.1f}",
         cost,
     ]
