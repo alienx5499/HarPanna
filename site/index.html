@@ -10,6 +10,7 @@
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE0NSAxNDUgOTYzIDk2MyIgYXJpYS1oaWRkZW49InRydWUiPjxwYXRoIGlkPSJzaGVldCIgZmlsbD0iIzI2MzQ4ZiIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMzA4IDMxMEg0MDJWNDA0QTE0IDE0IDAgMCAwIDQxNiA0MThINDc1QTE0IDE0IDAgMCAwIDQ4OSA0MDRWMzEwSDc2M1Y0MDRBMTQgMTQgMCAwIDAgNzc3IDQxOEg4MzZBMTQgMTQgMCAwIDAgODUwIDQwNFYzMTBIOTQ2Vjg5NS41MDBINzQyLjUwMFYxMDg4SDMwOFpNMzg2IDU3My41MDBWNTk1SDg2OFY1NzMuNTAwWk0zODYgNzA1LjUwMFY3MjdIODY4VjcwNS41MDBaIi8+PHBhdGggaWQ9ImNvcm5lciIgZmlsbD0iIzI2MzQ4ZiIgZD0iTTc2MyA5MTVIOTM4TDc2MyAxMDg4WiIvPjxwYXRoIGlkPSJwZWctbGVmdCIgZmlsbD0iI2IwMjAxYSIgZD0iTTQyMiAxNjVINDcwQTE0IDE0IDAgMCAxIDQ4NCAxNzlWMjk3LjUwMEg0NzdWMzk1QTEwIDEwIDAgMCAxIDQ2NyA0MDVINDI1QTEwIDEwIDAgMCAxIDQxNSAzOTVWMjk3LjUwMEg0MDhWMTc5QTE0IDE0IDAgMCAxIDQyMiAxNjVaIi8+PHBhdGggaWQ9InBlZy1yaWdodCIgZmlsbD0iI2IwMjAxYSIgZD0iTTc4MiAxNjVIODMwQTE0IDE0IDAgMCAxIDg0NCAxNzlWMjk3LjUwMEg4MzdWMzk1QTEwIDEwIDAgMCAxIDgyNyA0MDVINzg1QTEwIDEwIDAgMCAxIDc3NSAzOTVWMjk3LjUwMEg3NjhWMTc5QTE0IDE0IDAgMCAxIDc4MiAxNjVaIi8+PC9zdmc+">
 <link rel="preload" as="image" type="image/avif" imagesrcset="img/hero-960.avif 960w, img/hero-1280.avif 1280w, img/hero-1920.avif 1920w, img/hero-2880.avif 2880w, img/hero-3840.avif 3840w" imagesizes="100vw" fetchpriority="high">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="loader.css">
 <link rel="stylesheet" href="check.css">
 <link rel="stylesheet" href="sections.css">
 <link rel="stylesheet" href="results.css">
@@ -18,7 +19,7 @@
 </head>
 <body>
 <svg class="unseen" aria-hidden="true"><symbol id="peg" viewBox="0 0 16 48"><path d="M5 1h6l1 3v40l-1.500 3h-5L4 44V4z"/><path class="spring" d="M7.500 1h1v46h-1zM2.500 17h11v2h-11zM2.500 21h11v2h-11z"/></symbol></svg>
-<a class="skip" href="#main">Skip to the content</a>
+<div class="loader" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="308 165 638 923" aria-hidden="true"><path id="sheet" fill="#26348f" fill-rule="evenodd" d="M308 310H402V404A14 14 0 0 0 416 418H475A14 14 0 0 0 489 404V310H763V404A14 14 0 0 0 777 418H836A14 14 0 0 0 850 404V310H946V895.500H742.500V1088H308ZM386 573.500V595H868V573.500ZM386 705.500V727H868V705.500Z"/><path id="corner" fill="#26348f" d="M763 915H938L763 1088Z"/><path id="peg-left" fill="#b0201a" d="M422 165H470A14 14 0 0 1 484 179V297.500H477V395A10 10 0 0 1 467 405H425A10 10 0 0 1 415 395V297.500H408V179A14 14 0 0 1 422 165Z"/><path id="peg-right" fill="#b0201a" d="M782 165H830A14 14 0 0 1 844 179V297.500H837V395A10 10 0 0 1 827 405H785A10 10 0 0 1 775 395V297.500H768V179A14 14 0 0 1 782 165Z"/><rect x="376" y="564" width="502" height="40"/><rect x="376" y="696" width="502" height="40"/></svg></div><a class="skip" href="#main">Skip to the content</a>
 
 <div class="scene hero">
 <div class="drawn"><img src="img/hero-3840.avif" srcset="img/hero-960.avif 960w, img/hero-1280.avif 1280w, img/hero-1920.avif 1920w, img/hero-2880.avif 2880w, img/hero-3840.avif 3840w" sizes="100vw" width="1920" height="1081" alt="A school courtyard. The ruled pages of one answer book hang in order on a line. There is one gap, with two red pegs, and a person with a cloth bag looks up at it." draggable="false" style="background: url(data:image/webp;base64,UklGRhYBAABXRUJQVlA4IAoBAAAQBwCdASowABsAPu1irFAppSQiqrgMATAdiUAYwTaONMNZQbW6jzKgNDzlfyfMDKMRx4gn/qL703AvOXTf3xE2oAD++Kd8Tc+OE4/PTEEKTIbC8uPYgtR6ZTsK0vKpebzipgL144/IzsGpeIdqqVNR9dVb2rqNAG8rS0yyeHev2+TbXXkRwo/NwTliyDvZgZOdBT0kwCnd0JpkVYITLXbPpXxs95zYGnjayy4sUSxp9/1f9dFGdULUv+Ip9Khq1xQrgMO/x0z9t4mrTPhaqL52L+2bCHaHtzmXaXOZFOu3bVM+ugtQuqIWP0mvNS1mnv83BfHdal0dQg9Qdr4oTsC0evdzpPYAtIAAAA==) 0 0 / 100% 100%" fetchpriority=high></div>
@@ -443,7 +444,8 @@
 </section>
 <p class="credit">The answer books on this page are published by CBSE, which <a href="https://www.cbse.gov.in/cbsenew/documents/WEBSITE_POLICY_U.pdf">allows reuse with credit</a>.</p>
 </div>
-</footer><script src="page.js"></script>
+</footer><script src="loader.js"></script>
+<script src="page.js"></script>
 <script src="closing.js"></script>
 </body>
 </html>
