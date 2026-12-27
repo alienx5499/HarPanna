@@ -95,6 +95,11 @@ def test_who_leaves_while_it_reads_waits_only_for_the_current_answer(way: str | 
         await until(pilot, "Stopping after this answer")
         assert "q stop" not in text(pilot.app)
         answered.set()
+        # The thread still has to say that it ended. Leaving here would close the app before that.
+        for _ in range(300):
+            if pilot.app.return_value is not None:
+                break
+            await pilot.pause(0.01)
 
     assert isinstance(play(app_of(4, job), act), KeyboardInterrupt)
     assert len(answers) == 1
