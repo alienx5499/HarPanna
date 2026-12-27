@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryFile
 from typing import IO
 
-from ..adapters.book_file import take_in
+from ..adapters.book_file import alone, take_in
 from ..adapters.book_page import book_page
 from ..adapters.masking import masked_page
 from ..adapters.terminal.watching import CheckedBook, Watcher
@@ -49,9 +49,10 @@ def _check(
             watcher.go_on()
         PICTURES.keep(picture)
 
-    pins = draw_book(scan, partial(draw_unless_empty, documents=folder), keep)
-    follow = partial(watcher.follow, pins) if watcher else None
-    answers = complete(reader, to_ask(scan, pins), folder, live=True, follow=follow, messages=messages)
+    with alone(folder):
+        pins = draw_book(scan, partial(draw_unless_empty, documents=folder), keep)
+        follow = partial(watcher.follow, pins) if watcher else None
+        answers = complete(reader, to_ask(scan, pins), folder, live=True, follow=follow, messages=messages)
     checked = check_scan(scan, pins, answers)
     noted = notes(checked, pins)
     screen = book_page(scan.id, checked, folder, masks=None, published=False, notes=noted)

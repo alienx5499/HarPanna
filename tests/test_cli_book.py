@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from pagereader.adapters.book_file import take_in
+from pagereader.adapters.book_file import alone, take_in
 from pagereader.adapters.scan_files import save_scans
 from pagereader.application.new_book import scanned
 from pagereader.cli import main
@@ -95,6 +95,18 @@ def test_a_stopped_check_goes_on_where_it_was(
     assert "2 of 2 asked, 0:00:00 left" in told
     assert (len(first.asked), len(second.asked)) == (4, 2)
     assert not set(first.asked) & set(second.asked)
+
+
+def test_a_book_is_not_checked_in_two_windows_at_once(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Both would record the same answers, and a file with an answer twice is refused from then on."""
+    file, books = scan_of(folder / "accounts.pdf", 1), Path("local/books")
+    model(monkeypatch, file, [3])
+    with alone(take_in(file, books)[0]):
+        assert main(["check-book", str(file)]) == 1
+    assert "error: This book is being checked in another window." in capsys.readouterr().err
+    assert main(["check-book", str(file)]) == 0
 
 
 def test_empty_paper_does_not_hold_a_book(
