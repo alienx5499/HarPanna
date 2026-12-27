@@ -92,6 +92,7 @@ with tempfile.TemporaryDirectory() as folder:
     record(here / "data", document, read_right)
     page = build.build(draft=False)
     assert 'class="gap"' not in page and "Check page 14." in page and "A reason." in page
+    assert f'<a href="{numbers["links"]["film"]}">Watch in 4K on YouTube</a>' in page
     assert (
         "Page 1, nothing in the top strip" in page and "with a probability of 0.81, in 1.07 seconds" in page
     )
