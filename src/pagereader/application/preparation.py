@@ -21,7 +21,9 @@ def attempt_all[Item](items: Sequence[Item], action: Callable[[Item], None]) -> 
         except CannotContinue as error:
             failures.append(str(error))
     if failures:
-        raise CannotContinue("\n- ".join([f"{len(failures)} of {len(items)} failed:", *failures]))
+        # A model that stopped fails in the same way for every question, so each reason is told once.
+        reasons = dict.fromkeys(failures)
+        raise CannotContinue("\n- ".join([f"{len(failures)} of {len(items)} failed:", *reasons]))
 
 
 def pinned(regions: Sequence[Region], pins: Mapping[str, Pin]) -> Pin:

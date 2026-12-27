@@ -27,6 +27,15 @@ def test_every_item_is_tried_and_all_failures_are_listed() -> None:
     assert done == [1, 3, 5]
 
 
+def test_a_failure_that_comes_again_and_again_is_told_once() -> None:
+    def stopped(_: int) -> None:
+        raise CannotContinue("The model stopped.")
+
+    with pytest.raises(CannotContinue) as failed:
+        attempt_all([1, 2, 3], stopped)
+    assert str(failed.value) == "3 of 3 failed:\n- The model stopped."
+
+
 @pytest.mark.parametrize(
     ("pinned", "kept", "renew", "after"),
     [
