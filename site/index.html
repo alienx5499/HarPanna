@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Har Panna checks a scanned answer book before a teacher marks it</title>
+<meta name="description" content="If a page is missing, repeated, unreadable, in the wrong order or from another student's book, Har Panna says so and shows the page.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f4f5f7">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjE0NSAxNDUgOTYzIDk2MyIgYXJpYS1oaWRkZW49InRydWUiPjxwYXRoIGlkPSJzaGVldCIgZmlsbD0iIzI2MzQ4ZiIgZmlsbC1ydWxlPSJldmVub2RkIiBkPSJNMzA4IDMxMEg0MDJWNDA0QTE0IDE0IDAgMCAwIDQxNiA0MThINDc1QTE0IDE0IDAgMCAwIDQ4OSA0MDRWMzEwSDc2M1Y0MDRBMTQgMTQgMCAwIDAgNzc3IDQxOEg4MzZBMTQgMTQgMCAwIDAgODUwIDQwNFYzMTBIOTQ2Vjg5NS41MDBINzQyLjUwMFYxMDg4SDMwOFpNMzg2IDU3My41MDBWNTk1SDg2OFY1NzMuNTAwWk0zODYgNzA1LjUwMFY3MjdIODY4VjcwNS41MDBaIi8+PHBhdGggaWQ9ImNvcm5lciIgZmlsbD0iIzI2MzQ4ZiIgZD0iTTc2MyA5MTVIOTM4TDc2MyAxMDg4WiIvPjxwYXRoIGlkPSJwZWctbGVmdCIgZmlsbD0iI2IwMjAxYSIgZD0iTTQyMiAxNjVINDcwQTE0IDE0IDAgMCAxIDQ4NCAxNzlWMjk3LjUwMEg0NzdWMzk1QTEwIDEwIDAgMCAxIDQ2NyA0MDVINDI1QTEwIDEwIDAgMCAxIDQxNSAzOTVWMjk3LjUwMEg0MDhWMTc5QTE0IDE0IDAgMCAxIDQyMiAxNjVaIi8+PHBhdGggaWQ9InBlZy1yaWdodCIgZmlsbD0iI2IwMjAxYSIgZD0iTTc4MiAxNjVIODMwQTE0IDE0IDAgMCAxIDg0NCAxNzlWMjk3LjUwMEg4MzdWMzk1QTEwIDEwIDAgMCAxIDgyNyA0MDVINzg1QTEwIDEwIDAgMCAxIDc3NSAzOTVWMjk3LjUwMEg3NjhWMTc5QTE0IDE0IDAgMCAxIDc4MiAxNjVaIi8+PC9zdmc+">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="check.css">
+<link rel="stylesheet" href="sections.css">
+<link rel="stylesheet" href="results.css">
+<link rel="stylesheet" href="closing.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<svg class="unseen" aria-hidden="true"><symbol id="peg" viewBox="0 0 16 48"><path d="M5 1h6l1 3v40l-1.500 3h-5L4 44V4z"/><path class="spring" d="M7.500 1h1v46h-1zM2.500 17h11v2h-11zM2.500 21h11v2h-11z"/></symbol></svg>
+<a class="skip" href="#main">Skip to the content</a>
+
+<div class="scene hero">
+<div class="drawn"><img src="img/hero-3840.avif" srcset="img/hero-960.avif 960w, img/hero-1280.avif 1280w, img/hero-1920.avif 1920w, img/hero-3840.avif 3840w" sizes="100vw" width="1920" height="1081" alt="A school courtyard. The ruled pages of one answer book hang in order on a line. There is one gap, with two red pegs, and a person with a cloth bag looks up at it." draggable="false"></div>
+
+<header class="wrap top">
+<a class="name" href="#"><svg xmlns="http://www.w3.org/2000/svg" viewBox="308 165 638 923" aria-hidden="true"><path id="sheet" fill="#26348f" fill-rule="evenodd" d="M308 310H402V404A14 14 0 0 0 416 418H475A14 14 0 0 0 489 404V310H763V404A14 14 0 0 0 777 418H836A14 14 0 0 0 850 404V310H946V895.500H742.500V1088H308ZM386 573.500V595H868V573.500ZM386 705.500V727H868V705.500Z"/><path id="corner" fill="#26348f" d="M763 915H938L763 1088Z"/><path id="peg-left" fill="#b0201a" d="M422 165H470A14 14 0 0 1 484 179V297.500H477V395A10 10 0 0 1 467 405H425A10 10 0 0 1 415 395V297.500H408V179A14 14 0 0 1 422 165Z"/><path id="peg-right" fill="#b0201a" d="M782 165H830A14 14 0 0 1 844 179V297.500H837V395A10 10 0 0 1 827 405H785A10 10 0 0 1 775 395V297.500H768V179A14 14 0 0 1 782 165Z"/></svg><span lang="hi">हर पन्ना</span> Har Panna</a>
+<nav class="wide" aria-label="On this page"><a href="#check">The check</a><a href="#decides">How it decides</a><a href="#results">Results</a></nav>
+<a class="button small" href="https://github.com/alienx5499/HarPanna">Code</a>
+<details class="menu"><summary>Menu</summary><nav aria-label="On this page"><a href="#check">The check</a><a href="#decides">How it decides</a><a href="#results">Results</a></nav></details>
+</header>
+<div class="wrap say">
+<h1>Every page counts</h1>
+<p class="lead"><b>Har Panna checks a scanned answer book before a teacher marks it.</b> If a page is missing, repeated, unreadable, out of order or from another student&rsquo;s book, it says so and shows the page.</p>
+<p class="actions"><a class="button" href="#check">Check a real book</a><a class="button quiet-button" href="#results">See the results</a></p>
+</div>
+</div>
+
+<main id="main">
+<section class="wrap check" id="check" aria-labelledby="check-title">
+<div class="window">
+<header class="bar">
+<h2 id="check-title">Class 10 Hindi, exam of 2026</h2>
+<p>33 scans, in the order of the file</p>
+</header>
+<div class="stage">
+<ol class="pages">
+<li>
+<img src="img/book/01.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 1, nothing in the top strip</span></span>
+</li>
+<li>
+<img src="img/book/02.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 2, Patram reads </span>2</span>
+</li>
+<li>
+<img src="img/book/03.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 3, Patram reads </span>3</span>
+</li>
+<li>
+<img src="img/book/04.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 4, Patram reads </span>4</span>
+</li>
+<li>
+<img src="img/book/05.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 5, Patram reads </span>5</span>
+</li>
+<li>
+<img src="img/book/06.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 6, Patram reads </span>6</span>
+</li>
+<li>
+<img src="img/book/07.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 7, Patram reads </span>7</span>
+</li>
+<li>
+<img src="img/book/08.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 8, Patram reads </span>8</span>
+</li>
+<li>
+<img src="img/book/09.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 9, Patram reads </span>9</span>
+</li>
+<li>
+<img src="img/book/10.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 10, Patram reads </span>10</span>
+</li>
+<li>
+<img src="img/book/11.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 11, Patram reads </span>11</span>
+</li>
+<li>
+<img src="img/book/12.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 12, Patram reads </span>12</span>
+</li>
+<li>
+<img src="img/book/13.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 13, Patram reads </span>13</span>
+</li>
+<li class="held">
+<svg class="peg red" aria-hidden="true"><use href="#peg"/></svg><svg class="peg red" aria-hidden="true"><use href="#peg"/></svg><img src="img/book/14.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 14, Patram reads </span>13</span>
+</li>
+<li>
+<img src="img/book/15.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 15, Patram reads </span>14</span>
+</li>
+<li>
+<img src="img/book/16.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 16, Patram reads </span>15</span>
+</li>
+<li>
+<img src="img/book/17.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 17, Patram reads </span>16</span>
+</li>
+<li>
+<img src="img/book/18.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 18, Patram reads </span>17</span>
+</li>
+<li>
+<img src="img/book/19.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 19, Patram reads </span>18</span>
+</li>
+<li>
+<img src="img/book/20.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 20, Patram reads </span>19</span>
+</li>
+<li>
+<img src="img/book/21.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 21, Patram reads </span>20</span>
+</li>
+<li>
+<img src="img/book/22.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 22, Patram reads </span>21</span>
+</li>
+<li>
+<img src="img/book/23.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 23, Patram reads </span>22</span>
+</li>
+<li>
+<img src="img/book/24.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 24, Patram reads </span>23</span>
+</li>
+<li>
+<img src="img/book/25.avif" alt="" draggable="false" width="480" height="370" loading="lazy">
+<span class="read"><span class="unseen">Page 25, Patram reads </span>24</span>
+</li>
+<li>
+<img src="img/book/26.avif" alt="" draggable="false" width="370" height="480" loading="lazy">
+<span class="read"><span class="unseen">Page 26, Patram reads </span>none</span>
+</li>
+<li>
+<img src="img/book/27.avif" alt="" draggable="false" width="370" height="480" loading="lazy">
+<span class="read"><span class="unseen">Page 27, Patram reads </span>none</span>
+</li>
+<li>
+<img src="img/book/28.avif" alt="" draggable="false" width="370" height="480" loading="lazy">
+<span class="read"><span class="unseen">Page 28, Patram reads </span>none</span>
+</li>
+<li>
+<img src="img/book/29.avif" alt="" draggable="false" width="370" height="480" loading="lazy">
+<span class="read"><span class="unseen">Page 29, Patram reads </span>none</span>
+</li>
+<li>
+<img src="img/book/30.avif" alt="" draggable="false" width="370" height="480" loading="lazy">
+<span class="read"><span class="unseen">Page 30, Patram reads </span>none</span>
+</li>
+<li>
+<img src="img/book/31.avif" alt="" draggable="false" width="370" height="480" loading="lazy">
+<span class="read"><span class="unseen">Page 31, Patram reads </span>none</span>
+</li>
+<li>
+<img src="img/book/32.avif" alt="" draggable="false" width="370" height="480" loading="lazy">
+<span class="read"><span class="unseen">Page 32, Patram reads </span>none</span>
+</li>
+<li>
+<img src="img/book/33.avif" alt="" draggable="false" width="370" height="480" loading="lazy">
+<span class="read"><span class="unseen">Page 33, Patram reads </span>none</span>
+</li>
+</ol>
+<span class="frame" aria-hidden="true"></span>
+<div>
+<div class="desk">
+<svg class="rope" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2Q50 8 100 2"/></svg>
+<figure>
+<div class="paper">
+<svg class="peg " aria-hidden="true"><use href="#peg"/></svg><svg class="peg " aria-hidden="true"><use href="#peg"/></svg>
+<img src="img/place-13-800.avif" srcset="img/place-13-800.avif 800w, img/place-13-1600.avif 1600w" sizes="(max-width: 48rem) 90vw, 35rem" width="1600" height="1234" loading="lazy" draggable="false" alt="A scanned page of ruled paper with seven lines of Hindi in blue ink. The number 13 is printed in the top right corner.">
+</div>
+<figcaption>Page 13 of the file, printed 13</figcaption>
+</figure>
+<figure>
+<div class="paper">
+<svg class="peg red" aria-hidden="true"><use href="#peg"/></svg><svg class="peg red" aria-hidden="true"><use href="#peg"/></svg>
+<img src="img/place-14-800.avif" srcset="img/place-14-800.avif 800w, img/place-14-1600.avif 1600w" sizes="(max-width: 48rem) 90vw, 35rem" width="1600" height="1234" loading="lazy" draggable="false" alt="The same page again: the same seven lines, the same red pencil stroke, and 13 printed in the corner.">
+</div>
+<figcaption>Page 14 of the file, printed 13</figcaption>
+</figure>
+<div class="verdict">
+<h3>Hold this book</h3>
+<p>Page 14 of the file has the printed number 13 again. The pen strokes meet: it is one sheet, in the file twice.</p>
+<p class="quiet">The fault is in <a href="https://www.cbse.gov.in/cbsenew/model-answer/2026/X/Hindi_Core_002.pdf">the PDF that CBSE published</a>. It does not mean that the exam was scanned wrongly.</p>
+<p class="quiet">The program also flags pages 26, 28 and 32 of this book. They are unused pages that are not the right way up.</p></div>
+</div>
+<div class="controls">
+<p class="now"></p><p class="unseen" role="status"></p>
+<label class="slide"><span>Slide the second page onto the first</span><input type="range" min="0" max="100" value="0"></label>
+<button class="button" type="button" data-check>Check this book</button>
+</div>
+</div>
+</div>
+</div>
+<p class="note">The first page, with its typed words, is part of CBSE&rsquo;s own PDF. This replays recorded answers of Patram, <span class="nobr">4-bit</span> copy. Nothing is computed in your browser. The replay stops at the fault, the program itself reads all 33 pages. It asks for the number in the top strip. The last scans are unused pages that are not the right way up, with the number at the bottom, so <q>none</q> is right there. The pale patches with a thin outline are mine: they cover what the examiner wrote.</p>
+</section><section class="scene problem" aria-labelledby="problem">
+<div class="drawn"><img src="img/problem-3840.avif" srcset="img/problem-960.avif 960w, img/problem-1280.avif 1280w, img/problem-1920.avif 1920w, img/problem-3840.avif 3840w" sizes="100vw" width="1920" height="1081" alt="The long hall of a school, with tied answer books stacked as high as the walls. A person carries a bundle out through the bright door. One loose page lies on the floor behind them, beside a red peg." draggable="false" loading=lazy></div>
+
+<div class="wrap">
+<h2 id="problem">If a page is lost, the marker may never know</h2>
+<p class="big">In 2026 CBSE scanned more than <a href="https://www.freepressjournal.in/education/cbse-on-screen-marking-system-hit-by-20-answer-sheet-mix-ups-scanning-errors-iits-review-digital-evaluation-process">98 lakh</a> Class&nbsp;12 answer books. About <a href="https://www.freepressjournal.in/education/cbse-on-screen-marking-system-hit-by-20-answer-sheet-mix-ups-scanning-errors-iits-review-digital-evaluation-process">68,000</a> were scanned again for quality, and about <a href="https://www.freepressjournal.in/education/cbse-on-screen-marking-system-hit-by-20-answer-sheet-mix-ups-scanning-errors-iits-review-digital-evaluation-process">20</a> students got someone else&rsquo;s pages.</p>
+<p class="quiet">All three numbers: <a href="https://www.freepressjournal.in/education/cbse-on-screen-marking-system-hit-by-20-answer-sheet-mix-ups-scanning-errors-iits-review-digital-evaluation-process">Free Press Journal, from PTI, 30 May 2026</a></p>
+</div>
+</section><section class="wrap" aria-labelledby="books">
+<div class="head"><h2 id="books">Three checked books</h2>
+<p>These are the real result screens. Open one and pick any of its pages.</p></div>
+<div class="books swipe" role="radiogroup" aria-labelledby="books">
+<input type="radio" name="book" id="book-1">
+<label for="book-1">
+<b>This book can go to a marker.</b>
+<span class="quiet">Class 12 Political Science, 2026. The published PDF, unchanged.</span>
+</label>
+<a class="window" href="books/ready.html" aria-label="Open the result, ready for a marker" draggable="false">
+<span class="bar"><span>Ready for a marker</span><span class="link">Open the result</span></span>
+<span class="shot"><picture><source media="(max-width: 48rem)" srcset="img/phone-screen-ready-720.avif" width="720" height="960"><img src="img/screen-ready-1920.avif" srcset="img/screen-ready-960.avif 960w, img/screen-ready-1920.avif 1920w" sizes="(max-width: 78rem) 95vw, 75rem" width="1920" height="1032" loading="lazy" alt="" draggable="false"></picture></span>
+</a>
+<input type="radio" name="book" id="book-2" checked>
+<label for="book-2">
+<b>Hold this book. Check page 21.</b>
+<span>The handwriting is not like the rest of the book.</span>
+<span class="quiet">The same Political Science book. I put one page from another student into this book. The printed number fits.</span>
+</label>
+<a class="window" href="books/swapped.html" aria-label="Open the result, held" draggable="false">
+<span class="bar"><span><svg class="peg red" aria-hidden="true"><use href="#peg"/></svg><svg class="peg red" aria-hidden="true"><use href="#peg"/></svg>Held</span><span class="link">Open the result</span></span>
+<span class="shot"><picture><source media="(max-width: 48rem)" srcset="img/phone-screen-swapped-720.avif" width="720" height="960"><img src="img/screen-swapped-1920.avif" srcset="img/screen-swapped-960.avif 960w, img/screen-swapped-1920.avif 1920w" sizes="(max-width: 78rem) 95vw, 75rem" width="1920" height="1032" loading="lazy" alt="" draggable="false"></picture></span>
+</a>
+<input type="radio" name="book" id="book-3">
+<label for="book-3">
+<b>Hold this book. 4 things to check.</b>
+<span>This page looks the same as page 13.</span>
+<span class="quiet">Class 10 Hindi, 2026. The published PDF, unchanged. The fault is in that file.</span>
+</label>
+<a class="window" href="books/held.html" aria-label="Open the result, held" draggable="false">
+<span class="bar"><span><svg class="peg red" aria-hidden="true"><use href="#peg"/></svg><svg class="peg red" aria-hidden="true"><use href="#peg"/></svg>Held</span><span class="link">Open the result</span></span>
+<span class="shot"><picture><source media="(max-width: 48rem)" srcset="img/phone-screen-held-720.avif" width="720" height="960"><img src="img/screen-held-1920.avif" srcset="img/screen-held-960.avif 960w, img/screen-held-1920.avif 1920w" sizes="(max-width: 78rem) 95vw, 75rem" width="1920" height="1032" loading="lazy" alt="" draggable="false"></picture></span>
+</a>
+</div>
+<p class="teachers">I showed a book that Har Panna had stopped to a small group of teachers, and all of them said a check like this before marking would help.</p>
+</section><section class="decides" aria-labelledby="decides">
+<div class="wrap head">
+<h2 id="decides">Patram reads, plain code compares, fixed rules decide</h2>
+<p><a href="https://huggingface.co/bharatgenai/Patram1.5-7B">Patram</a> is BharatGen&rsquo;s document model. It says what it sees on a page. It does not decide about the book.</p>
+</div>
+<ol class="wrap cards swipe">
+<li><div class="card"><img src="img/card-1-480.avif" width="480" height="514" loading="lazy" draggable="false" alt=""><h3>The scan comes in</h3></div>
+<p>It takes the PDF from the scanner, one answer book in one file.</p></li>
+<li><div class="card"><img src="img/card-2-480.avif" width="480" height="514" loading="lazy" draggable="false" alt=""><h3>Patram reads</h3></div>
+<p>It reads the printed page number and says whether a teacher can read the page. A yes or no with a probability under 0.6 counts as <q>could not tell</q>.</p></li>
+<li><div class="card"><img src="img/card-3-480.avif" width="480" height="514" loading="lazy" draggable="false" alt=""><h3>Code compares</h3></div>
+<p>Plain code finds pages that are there twice and measures how sharp the scan is. A page whose handwriting is 1.6 times the usual distance from the rest is flagged as another student&rsquo;s.</p></li>
+<li><div class="card"><img src="img/card-4-480.avif" width="480" height="514" loading="lazy" draggable="false" alt=""><h3>Rules decide</h3></div>
+<p>They know that a graph sheet counts as four printed pages, and that an extra booklet starts again at one. One misread number does not mean that a page is gone.</p></li>
+</ol>
+<div class="wrap proof">
+<div class="strip"><img src="img/strip-14.avif" width="1609" height="331" draggable="false" loading="lazy" alt="The top strip of the page: Hindi in blue ink, and a small red 13 at the right."><span class="eye"></span></div>
+<div>
+<p class="answer"><b>13</b><span>is what Patram read here, with a probability of 0.94, in 1.07 seconds</span></p>
+<p>This is the top strip of page 14 in the book above. My question was: <q>Read only the small printed page number. If no printed page number is visible, answer: none.</q></p>
+<p class="quiet">On 996 unseen pages from 2017 and 2019, the <span class="nobr">4-bit</span> copy read 961 numbers right.</p>
+</div>
+</div>
+</section><section class="wrap results" aria-labelledby="results">
+<div class="head"><h2 id="results">Tested on books it had never seen</h2>
+<p>A script plants faults in copies of CBSE&rsquo;s published books, so the right answer for every scan is known. I froze the rules before each test.</p></div>
+<div class="sheet">
+<p class="figure"><b>314</b><span>of 400 planted faults caught in a blind test on the books of 2022 and 2023, by the <span class="nobr">4-bit</span> copy that runs on a laptop</span></p>
+<dl>
+<div><dt>Patram, official weights</dt><dd>305 of 400</dd></div>
+<div><dt>After the fix this test led to, not blind any more: <span class="nobr">4-bit</span> copy and official weights</dt><dd>373 and 374 of 400</dd></div>
+<div><dt>Page numbers alone</dt><dd>100 and 95 of 400</dd></div>
+<div><dt>Good books wrongly held, <span class="nobr">4-bit</span> copy</dt><dd>16 of 38</dd></div>
+<div><dt>Good books wrongly held, official weights</dt><dd>17 of 38</dd></div>
+<div><dt>Good books wrongly held after the fix, not blind any more</dt><dd>8 of 38</dd></div>
+<div><dt>Size of the test</dt><dd>40 books, 829 pages</dd></div>
+</dl>
+<div class="kinds">
+<p>Every small page is one planted fault. A red outline is one that the <span class="nobr">4-bit</span> copy missed.</p>
+<ul>
+<li><span>Page missing</span><span class="units" aria-hidden="true" style="--all: 80; --half: 40"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i></span><b>60 of 80</b></li>
+<li><span>Page repeated</span><span class="units" aria-hidden="true" style="--all: 80; --half: 40"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i></span><b>72 of 80</b></li>
+<li><span>Page from another student</span><span class="units" aria-hidden="true" style="--all: 80; --half: 40"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i></span><b>69 of 80</b></li>
+<li><span>Page unreadable</span><span class="units" aria-hidden="true" style="--all: 80; --half: 40"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i></span><b>66 of 80</b></li>
+<li><span>Pages in the wrong order</span><span class="units" aria-hidden="true" style="--all: 80; --half: 40"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i><i class="missed"></i></span><b>47 of 80</b></li>
+</ul>
+</div>
+</div>
+<div class="older">
+<div>
+<p>After each test I looked at the mistakes and improved the rules, also after the last one. Only the first run of a test is blind.</p>
+<p><q>Page numbers alone</q> leaves out Patram&rsquo;s view of the whole page, the comparison of pages and the handwriting. Where it has two numbers, the first belongs to the <span class="nobr">4-bit</span> copy.</p>
+<p>Claude read the labels from enlarged pictures of the pages, so Patram never marks its own work.</p>
+</div>
+<table>
+<caption>The older tests, planted faults caught</caption>
+<thead><tr><th scope="col">Exams of</th><th scope="col">4-bit copy</th><th scope="col">Official weights</th><th scope="col">Numbers alone</th></tr></thead>
+<tbody>
+<tr><th scope="row">2024 <span class="quiet">190 faults in 19 books, 469 pages</span></th>
+<td>164</td><td>162</td><td>66 and 64</td></tr>
+<tr><th scope="row">2026 <span class="quiet">220 faults in 22 books, 723 pages</span></th>
+<td>197</td><td>197</td><td>125 and 127</td></tr>
+<tr><th scope="row">2025 <span class="quiet">210 faults in 21 books, 599 pages</span></th>
+<td>192</td><td>194</td><td>119 and 118</td></tr>
+<tr><th scope="row">2017 and 2019 <span class="quiet">336 faults in 42 books, 1,308 pages</span></th>
+<td>234</td><td>238</td><td>112</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="tables">
+<div>
+<h3>The public benchmark</h3>
+<p class="quiet">Finding the first page of a new document.</p>
+<table class="scores">
+<caption class="unseen">F1 on TABME++</caption>
+<thead><tr><th scope="col">Reader</th><th scope="col">95% interval</th><th scope="col">F1</th></tr></thead>
+<tbody>
+<tr class="model">
+<th scope="row">Patram, official weights</th>
+<td class="interval"><span class="scale" style="--at:88.0%;--from:77.8%;--to:96.2%"></span><span class="unseen">0.811 to 0.885</span></td>
+<td>0.852</td>
+</tr>
+<tr class="model">
+<th scope="row">Patram, 4-bit copy</th>
+<td class="interval"><span class="scale" style="--at:76.0%;--from:64.2%;--to:86.0%"></span><span class="unseen">0.757 to 0.844</span></td>
+<td>0.804</td>
+</tr>
+<tr>
+<th scope="row">Rule: a new page size means a new document</th>
+<td class="interval"><span class="scale" style="--at:60.8%"></span><span class="unseen">not given</span></td>
+<td>0.743</td>
+</tr>
+<tr>
+<th scope="row">Rule: every page starts a new document</th>
+<td class="interval"><span class="scale" style="--at:11.3%"></span><span class="unseen">not given</span></td>
+<td>0.545</td>
+</tr>
+</tbody>
+</table>
+<p class="quiet">600 page pairs from <a href="https://huggingface.co/datasets/bevaya/TABMEpp">TABME++</a>: does the second page belong to the same document as the first?</p>
+</div>
+<div>
+<h3>Speed, price and memory</h3>
+<p class="quiet">On an Apple M5 Max with 36 GB, one page at a time, the same 64 pages for both.</p>
+<table class="speed">
+<caption class="unseen">Speed, price and memory</caption>
+<thead><tr><td></td><th scope="col">4-bit copy</th><th scope="col">Official weights</th></tr></thead>
+<tbody>
+<tr><th scope="row">Half of the answers within</th><td>0.98 s</td><td>0.93 s</td></tr>
+<tr><th scope="row">95% of the answers within</th><td>1.81 s</td><td>1.80 s</td></tr>
+<tr><th scope="row">Pages a minute</th><td>27.9</td><td>28.1</td></tr>
+<tr><th scope="row">Price for 1,000 pages</th><td>$3.73</td><td>$3.71</td></tr>
+<tr><th scope="row">Memory</th><td>11 GB</td><td>18 GB</td></tr>
+</tbody>
+</table>
+<p class="quiet">Eight pages at once did not make it faster: the 4-bit copy then did 24.9 pages a minute and held 21 GB. With the official weights eight did not fit.</p>
+<p class="quiet">The price counts 6.25 dollars an hour for the nearest Mac that AWS rents, mac-m4max.metal.</p>
+</div>
+</div>
+</section><section class="misses" aria-labelledby="misses">
+<div class="scene">
+<div class="drawn"><img src="img/misses-3840.avif" srcset="img/misses-960.avif 960w, img/misses-1280.avif 1280w, img/misses-1920.avif 1920w, img/misses-3840.avif 3840w" sizes="100vw" width="1920" height="1081" alt="The desk of a marker, at a window to the courtyard. A tied answer book lies in the tray, and the wind has blown its last pages across the room." draggable="false" loading=lazy><img class="loose" src="img/loose-1.avif" style="--left: 63.2%; --top: 59.5%; --wide: 6.2%; --x: 210%; --y: 20%; --from: 40%; --to: 56%" width="300" height="300" alt="" loading="lazy" draggable="false"><img class="loose" src="img/loose-2.avif" style="--left: 27.9%; --top: 68.2%; --wide: 6.9%; --x: 695%; --y: -52%; --from: 34%; --to: 58%" width="300" height="300" alt="" loading="lazy" draggable="false"><img class="loose" src="img/loose-3.avif" style="--left: 12.8%; --top: 78.9%; --wide: 9%; --x: 690%; --y: -122%; --from: 28%; --to: 54%" width="300" height="300" alt="" loading="lazy" draggable="false"></div>
+<div class="wrap">
+<h2 id="misses">What it misses</h2>
+<p class="lead">A scan that lost its last pages can pass. No later number is there to give the gap away.</p>
+<ul>
+<li>In the last test the 4-bit copy missed 86 of 400 planted faults. 69 of them are in the books of 2022, where numbers typed onto the PDF later were read as page numbers. Pages in the wrong order were the weakest kind, 47 of 80.</li>
+<li>It held 16 of 38 good books. After the fix, which is not a blind test, it held 8, and in four of these the handwriting of one page looked like someone else&#39;s.</li>
+</ul>
+</div>
+</div>
+<ul class="wrap">
+<li>The repeated pages I planted are exact copies. A page that was scanned twice for real is harder to find.</li>
+<li>CBSE published these books as model answers. I expect an average book to be harder to read.</li>
+<li>A few dozen books cannot show a very low rate of false alarms, and at the size of CBSE a small rate is still many books.</li>
+</ul>
+</section>
+
+<section class="wrap film" aria-labelledby="film">
+<div class="head"><h2 id="film">One book, from the scanner to the answer</h2>
+<p>The video is not on this page yet.</p></div>
+<div class="window"><img class="poster" src="video/poster.webp" width="1920" height="1080" alt="" loading="lazy" draggable="false"></div>
+</section>
+
+<section class="wrap own" aria-labelledby="own">
+<div class="head"><h2 id="own">Check your own scan</h2>
+<p>This page cannot check a PDF. The command does. It runs on your own computer, and the pages never leave it.</p></div>
+<div class="command"><pre tabindex="0"><code>uv run --extra mlx pagereader check-book FILE.pdf</code></pre><button class="button" type="button" data-copy>Copy</button></div>
+<figure class="terminal">
+<a href="img/terminal-1920.avif"><img src="img/terminal-1920.avif" srcset="img/terminal-960.avif 960w, img/terminal-1920.avif 1920w" sizes="(max-width: 66rem) 95vw, 62rem" width="1920" height="1169" loading="lazy" draggable="false" alt="The terminal screen of Har Panna: Hold this book, 3 of 33 pages to look at, with pages 13 and 14 side by side."></a>
+<figcaption class="quiet">The same Hindi book in the terminal, from a copy with the square codes covered. On this copy it flags pages 14, 26 and 28, and not page 32.</figcaption>
+</figure>
+<div class="columns">
+<p>It needs a Mac with Apple Silicon. The <span class="nobr">4-bit</span> copy held 11 GB of memory when I measured it. Patram has to be on the disk first. <a href="https://github.com/alienx5499/HarPanna">The README</a> has the steps.</p>
+<p>It prints the answer and writes a screen like the three above. Names are not covered on that one, because nobody has looked at your book. Keep the file on your computer.</p>
+</div>
+</section></main>
+
+<footer class="foot">
+<div class="closing">
+<h2 class="wrap">Every page counts</h2>
+<div class="yard" role="img" aria-label="The same courtyard. No gap is left on the line, the page that was missing hangs from the two red pegs, and the person walks away." data-layers="{&#34;day-2&#34;: {&#34;from&#34;: [0, 0, 206, 264], &#34;at&#34;: [-145.2, 465.8, 227.6, 291.7]}, &#34;day-3&#34;: {&#34;from&#34;: [208, 0, 206, 264], &#34;at&#34;: [106.7, 464.6, 227.6, 291.7]}, &#34;day-4&#34;: {&#34;from&#34;: [416, 0, 205, 263], &#34;at&#34;: [357.6, 465.8, 226.5, 290.6]}, &#34;day-5&#34;: {&#34;from&#34;: [623, 0, 201, 263], &#34;at&#34;: [605.1, 465.8, 222.1, 290.6]}, &#34;day-6&#34;: {&#34;from&#34;: [826, 0, 205, 264], &#34;at&#34;: [852.6, 464.6, 226.5, 291.7]}, &#34;day-7&#34;: {&#34;from&#34;: [0, 266, 202, 263], &#34;at&#34;: [1100.1, 464.6, 223.2, 290.6]}, &#34;day-8&#34;: {&#34;from&#34;: [204, 266, 202, 261], &#34;at&#34;: [1346.5, 464.6, 223.2, 288.4]}, &#34;day-9&#34;: {&#34;from&#34;: [408, 266, 182, 257], &#34;at&#34;: [1587.4, 464.6, 201.1, 284.0]}, &#34;day-shade&#34;: {&#34;from&#34;: [592, 266, 247, 71], &#34;at&#34;: [830.5, 767.4, 272.9, 78.5]}, &#34;day-peg-a&#34;: {&#34;from&#34;: [841, 266, 20, 50], &#34;at&#34;: [883.5, 435.9, 22.1, 55.2]}, &#34;day-peg-b&#34;: {&#34;from&#34;: [863, 266, 20, 50], &#34;at&#34;: [1022.8, 435.9, 22.1, 55.2]}, &#34;clerk-look&#34;: {&#34;from&#34;: [885, 266, 120, 230], &#34;at&#34;: [150, 618, 126, 242]}, &#34;clerk-body&#34;: {&#34;from&#34;: [0, 531, 119, 224], &#34;at&#34;: [1205, 624, 125, 236]}, &#34;clerk-arm&#34;: {&#34;from&#34;: [121, 531, 143, 82], &#34;at&#34;: [1270, 648, 150, 86]}, &#34;clerk-carry&#34;: {&#34;from&#34;: [266, 531, 198, 230], &#34;at&#34;: [840, 624, 208, 242]}, &#34;shoe&#34;: {&#34;from&#34;: [466, 531, 53, 34], &#34;at&#34;: [216, 928, 56, 36]}, &#34;cloth&#34;: {&#34;from&#34;: [521, 531, 21, 61], &#34;at&#34;: null}, &#34;peg-red-open&#34;: {&#34;from&#34;: [544, 531, 65, 110], &#34;at&#34;: [1252, 28, 152, 258]}}" data-sheet="img/layers.avif">
+<img src="img/yard-1920.avif" srcset="img/yard-960.avif 960w, img/yard-1920.avif 1920w" sizes="(max-width: 48rem) 900px, 100vw" width="1920" height="900" alt="" loading="lazy" draggable="false">
+<canvas></canvas>
+<noscript><img src="img/courtyard-1920.avif" width="1920" height="900" alt="" loading="lazy" draggable="false"></noscript>
+</div>
+</div>
+<div class="wrap ending">
+<div>
+<p class="mark">Har Panna <span lang="hi">हर पन्ना</span></p>
+<nav aria-label="At the end"><a href="#check">The check</a><a href="#decides">How it decides</a><a href="#results">Results</a><a href="https://github.com/alienx5499/HarPanna">Code</a><a href="https://www.apache.org/licenses/LICENSE-2.0">Apache licence</a></nav>
+</div>
+<section class="built" aria-labelledby="built">
+<h2 id="built">Built with</h2>
+<ul>
+<li><a href="https://huggingface.co/bharatgenai/Patram1.5-7B" class="chip patram"><span>Patram by</span><img src="img/logos/bharatgen-logo.svg" alt="BharatGen" loading="lazy" draggable="false"></a></li>
+<li><a href="https://huggingface.co" class="chip hugging-face"><img src="img/logos/hf-mark.svg" alt="" loading="lazy" draggable="false"><span>Hugging Face</span></a></li>
+<li><a href="https://pytorch.org" class="chip pytorch"><img src="img/logos/pytorch.svg" alt="PyTorch" loading="lazy" draggable="false"></a></li>
+<li><a href="https://github.com/ml-explore/mlx" class="chip mlx"><img src="img/logos/mlx-ink.webp" alt="MLX" loading="lazy" draggable="false"></a></li>
+<li><a href="https://www.python.org" class="chip python"><img src="img/logos/python.svg" alt="Python" loading="lazy" draggable="false"></a></li>
+<li><a href="https://numpy.org" class="chip numpy"><img src="img/logos/numpy.svg" alt="NumPy" loading="lazy" draggable="false"></a></li>
+<li><a href="https://docs.astral.sh/uv/" class="chip uv"><img src="img/logos/uv.svg" alt="" loading="lazy" draggable="false"><span>uv</span></a></li>
+</ul>
+</section>
+<p class="credit">The answer books on this page are published by CBSE, which <a href="https://www.cbse.gov.in/cbsenew/documents/WEBSITE_POLICY_U.pdf">allows reuse with credit</a>.</p>
+</div>
+</footer><script src="page.js"></script>
+<script src="closing.js"></script>
+</body>
+</html>
