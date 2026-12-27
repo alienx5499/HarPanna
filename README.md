@@ -78,7 +78,7 @@ I showed a book that Har Panna had stopped to a small group of teachers and aske
 
 CBSE publishes scanned answer books as model answers. A script plants ten faults in copies of each book, so the right answer for every scan is known: two missing pages, two repeated ones, two pages from another student with the same printed number, one blurred page, one page upside down and two pairs of pages in the wrong order. In test 1 there were eight per book: I added the wrong order after it.
 
-I tested five times, each time on books the program had never seen, with rules that were frozen before the first answer. That is what I mean by a blind test:
+I tested five times, each time on books the program had never seen, with rules that were frozen before the first score. That is what I mean by a blind test. In test 2 I still changed rules during the first 15 minutes of answers. The rules from before the first answer catch 192 and 193 of 210, the frozen ones 192 and 194:
 
 <p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/charts/blind-tests-dark.svg"><img src="docs/charts/blind-tests.svg" alt="Share of planted faults found in each blind test with its 95% range, beside what page numbers alone find" width="860"></picture></p>
 
