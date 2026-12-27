@@ -1,17 +1,10 @@
-# Only what the page loads goes online. The scripts, drafts and old versions stay here.
-/*
-!/index.html
-!/style.css
-!/check.css
-!/sections.css
-!/results.css
-!/closing.css
-!/page.js
-!/closing.js
-!/write-up.pdf
-!/books
-!/fonts
-!/img
-!/video
-!/vercel.json
-/img/layers.json
+# Only what the page loads goes online.
+# Vercel reads this list from the top of the repository, so no line may start with a slash.
+*.py
+*.mjs
+README.md
+parts/
+page.html
+codes.json
+numbers.json
+layers.json

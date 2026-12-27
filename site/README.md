@@ -13,7 +13,7 @@ Both Python scripts need Python 3.15, because `recorded.py` takes the rules for 
 
 ## Putting it online
 
-Vercel builds from GitHub with Root Directory `site` and runs no build step. So `index.html` is committed, and it has to be built again after every change. `.vercelignore` lets through only what the page loads.
+Vercel builds from GitHub with Root Directory `site` and runs no build step. So `index.html` is committed, and it has to be built again after every change. `.vercelignore` keeps the scripts and the parts of the page out.
 
 ## The film and the write-up
 
