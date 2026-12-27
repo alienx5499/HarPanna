@@ -7,10 +7,14 @@ import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const chrome = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+// A hidden copy of the Chrome on your desk keeps you from opening it, so this needs a separate one, such as chrome-headless-shell.
+const chrome = process.env.CHROME;
+if (!chrome) throw new Error("Set CHROME to the path of a chrome-headless-shell.");
 const here = import.meta.dirname;
 mkdirSync(join(here, "shots"), { recursive: true });
 const run = spawn(chrome, ["--headless=new", "--remote-debugging-port=0", "--no-first-run", `--user-data-dir=${mkdtempSync(join(tmpdir(), "shoot-"))}`, "about:blank"]);
+process.on("exit", () => run.kill());
+for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => process.exit(1));
 const socket = await new Promise((found) => {
   let said = "";
   run.stderr.on("data", (text) => { said += text; const address = said.match(/ws:\/\/\S+/); if (address) found(new WebSocket(address[0])); });
@@ -104,4 +108,4 @@ const outside = seen.filter((m) => m.method === "Network.requestWillBeSent" && !
 const errors = seen.filter((m) => m.method === "Runtime.exceptionThrown" || (m.method === "Log.entryAdded" && m.params.entry.level === "error")).map((m) => m.params.exceptionDetails?.text ?? m.params.entry.text);
 console.log("requests to the outside:", outside.length ? outside : "none", "| errors:", errors.length ? errors : "none");
 socket.close();
-run.kill();
+process.exit();
