@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.15"
-# dependencies = ["jinja2==3.1.6"]
+# dependencies = ["jinja2==3.1.6", "pillow==13.0.0"]
 # ///
 """Writes index.html from page.html and numbers.json.
 
@@ -12,11 +12,13 @@ import json
 import re
 import sys
 from base64 import b64encode
+from io import BytesIO
 from pathlib import Path
 
 import recorded
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 from markupsafe import Markup
+from PIL import Image
 
 HERE = Path(__file__).parent
 gaps: list[str] = []
@@ -70,6 +72,16 @@ def widths(name: str) -> list[int]:
     if not found:
         gaps.append(f"file img/{name}-*.avif")
     return found or [960]
+
+
+def blurred(name: str) -> str:
+    """The picture 48 pixels wide, as part of the page. It shows until the large one is there."""
+    small = BytesIO()
+    file = HERE / "img" / f"{name}-{widths(name)[0]}.avif"
+    if file.exists():
+        with Image.open(file) as picture:
+            picture.convert("RGB").resize((48, 27), Image.Resampling.LANCZOS).save(small, "WEBP", quality=40)
+    return "data:image/webp;base64," + b64encode(small.getvalue()).decode()
 
 
 def is_there(file: str) -> bool:
@@ -149,6 +161,7 @@ def build(draft: bool) -> str:
     )
     pages.tests["gap"] = is_gap
     pages.globals["widths"] = widths
+    pages.globals["blurred"] = blurred
     pages.filters["there"] = has
     pages.filters["is_there"] = is_there
     pages.filters["inside"] = inside

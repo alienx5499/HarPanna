@@ -1,4 +1,4 @@
-{% from "parts/draw.html" import pegs, scene, both, with_commas, seconds %}
+{% from "parts/draw.html" import pegs, scene, sizes_of, both, with_commas, seconds %}
 {% macro links_on_page() %}<a href="#check">The check</a><a href="#decides">How it decides</a><a href="#results">Results</a>{% if finished %}<a href="{{ links.write_up }}">Write-up</a>{% endif %}{% endmacro %}
 {% set finished = links.write_up | is_there %}
 <!doctype html>
@@ -14,6 +14,7 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#f4f5f7">
 <link rel="icon" href="{{ logo("145 145 963 963") | icon }}">
+<link rel="preload" as="image" type="image/avif" imagesrcset="{{ sizes_of("hero") }}" imagesizes="100vw" fetchpriority="high">
 {% for part in ["style", "check", "sections", "results", "closing"] %}
 <link rel="stylesheet" href="{{ part }}.css">
 {% endfor %}

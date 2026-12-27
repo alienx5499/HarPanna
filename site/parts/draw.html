@@ -1,7 +1,9 @@
 {% macro pegs(kind="") %}<svg class="peg {{ kind }}" aria-hidden="true"><use href="#peg"/></svg><svg class="peg {{ kind }}" aria-hidden="true"><use href="#peg"/></svg>{% endmacro %}
 
+{% macro sizes_of(name) %}{% for width in widths(name) %}img/{{ name }}-{{ width }}.avif {{ width }}w{{ ", " if not loop.last }}{% endfor %}{% endmacro %}
+
 {% macro scene(name, words) %}
-<div class="drawn"><img src="img/{{ name }}-{{ widths(name)[-1] }}.avif" srcset="{% for width in widths(name) %}img/{{ name }}-{{ width }}.avif {{ width }}w{{ ", " if not loop.last }}{% endfor %}" sizes="100vw" width="1920" height="1081" alt="{{ words }}" draggable="false"{{ " loading=lazy" if name != "hero" }}>{{ caller() if caller is defined }}</div>
+<div class="drawn"><img src="img/{{ name }}-{{ widths(name)[-1] }}.avif" srcset="{{ sizes_of(name) }}" sizes="100vw" width="1920" height="1081" alt="{{ words }}" draggable="false" style="background: url({{ blurred(name) }}) 0 0 / 100% 100%" {{ "loading=lazy" if name != "hero" else "fetchpriority=high" }}>{{ caller() if caller is defined }}</div>
 {% endmacro %}
 
 {% macro both(values) %}{% if values["4-bit"] is gap or values["4-bit"] != values["official"] %}{{ values["4-bit"] }} and {% endif %}{{ values["official"] }}{% endmacro %}

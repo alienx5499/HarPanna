@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.15"
-# dependencies = ["jinja2==3.1.6"]
+# dependencies = ["jinja2==3.1.6", "pillow==13.0.0"]
 # ///
 """uv run test_build.py: the page builds when all is there, and stops when one thing is not."""
 
@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 import build
+from PIL import Image
 from recorded import NUMBER
 
 HOLD = '<h1>Hold this book. Check page 14.</h1><button class="open" data-found>Page 14</button>\n'
@@ -73,13 +74,16 @@ with tempfile.TemporaryDirectory() as folder:
         numbers["links"]["write_up"],
         *(numbers["video"][kind] for kind in ("file", "poster", "captions")),
     ]
-    files += [f"img/{name}-960.avif" for name in ("hero", "problem", "misses")] + ["img/layers.json"]
+    drawn = [f"img/{name}-960.avif" for name in ("hero", "problem", "misses")]
+    files += [*drawn, "img/layers.json"]
     for book in numbers["books"]:
         name = Path(book["screen"]).stem
         files += [book["screen"], f"img/screen-{name}-960.avif", f"img/phone-screen-{name}-720.avif"]
     for file in files:
         (here / file).parent.mkdir(exist_ok=True)
         (here / file).write_text(HOLD if "held" in file or "swapped" in file else READY, encoding="utf-8")
+    for file in drawn:
+        Image.new("RGB", (96, 54), "white").save(here / file)
 
     def write() -> None:
         (here / "numbers.json").write_text(json.dumps(numbers), encoding="utf-8")

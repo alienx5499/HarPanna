@@ -13,7 +13,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 HERE = Path(__file__).parent
 ASSETS, SHEETS = HERE / "../../assets", HERE / "../../video/film/assets/art"
 OUT = HERE / "img"
-WIDTHS = (960, 1280, 1920, 3840)  # 1280 is for phones.
+WIDTHS = (960, 1280, 1920, 2880, 3840)  # 1280 is for phones, 2880 for laptops with a sharp screen.
 PAPER = (244, 245, 247)  # The colour of the page itself, --paper in style.css.
 
 
