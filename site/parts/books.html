@@ -15,7 +15,7 @@
 </label>
 <a class="window" href="{{ book.screen if seen else '#books' }}" aria-label="Open the result, {{ 'held' if book.held else 'ready for a marker' }}" draggable="false">
 <span class="bar"><span>{% if book.held %}{{ pegs("red") }}Held{% else %}Ready for a marker{% endif %}</span><span class="link">Open the result</span></span>
-<span class="shot"><picture><source media="(max-width: 48rem)" srcset="img/phone-{{ picture }}-{{ widths("phone-" ~ picture)[-1] }}.avif" width="720" height="960"><img src="img/{{ picture }}-{{ widths(picture)[-1] }}.avif" srcset="{% for width in widths(picture) %}img/{{ picture }}-{{ width }}.avif {{ width }}w{{ ", " if not loop.last }}{% endfor %}" sizes="(max-width: 78rem) 95vw, 75rem" width="1920" height="1032" loading="lazy" alt="" draggable="false"></picture></span>
+<span class="shot"><picture><source media="(max-width: 48rem)" srcset="img/phone-{{ picture }}-{{ widths("phone-" ~ picture)[-1] }}.avif" width="720" height="960"><img src="img/{{ picture }}-{{ widths(picture)[0] }}.avif" data-best="{% for width in widths(picture) %}img/{{ picture }}-{{ width }}.avif {{ width }}w{{ ", " if not loop.last }}{% endfor %}" sizes="(max-width: 78rem) 95vw, 75rem" width="1920" height="1032" loading="lazy" alt="" draggable="false"></picture></span>
 </a>
 {% endfor %}
 </div>

@@ -141,6 +141,11 @@ def inside(file: str) -> str:
     return "data:text/vtt;base64," + b64encode((HERE / file).read_bytes()).decode()
 
 
+def styles(file: str) -> Markup:
+    """A style sheet as part of the page, so that the first paint waits for one file only."""
+    return Markup((HERE / file).read_text(encoding="utf-8"))
+
+
 def with_marks(html: str) -> str:
     """Adds a mark of its content to the address of each file. Browsers keep a file until its mark changes."""
 
@@ -183,6 +188,7 @@ def build(draft: bool) -> str:
     pages.filters["is_there"] = is_there
     pages.filters["inside"] = inside
     pages.filters["icon"] = icon
+    pages.filters["styles"] = styles
     html = pages.get_template("page.html").render(
         numbers,
         draft=draft,

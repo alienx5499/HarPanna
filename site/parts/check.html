@@ -23,7 +23,7 @@
 <figure>
 <div class="paper">
 {{ pegs("red" if loop.last else "") }}
-<img src="img/place-{{ page }}-800.avif" srcset="img/place-{{ page }}-800.avif 800w, img/place-{{ page }}-1600.avif 1600w" sizes="(max-width: 48rem) 90vw, 35rem" width="1600" height="1234" loading="lazy" draggable="false" alt="{% if loop.first %}A scanned page of ruled paper with seven lines of Hindi in blue ink. The number {{ find.printed }} is printed in the top right corner.{% else %}The same page again: the same seven lines, the same red pencil stroke, and {{ find.printed }} printed in the corner.{% endif %}">
+<img src="img/place-{{ page }}-800.avif" data-best="img/place-{{ page }}-800.avif 800w, img/place-{{ page }}-1600.avif 1600w" sizes="(max-width: 48rem) 90vw, 35rem" width="1600" height="1234" loading="lazy" draggable="false" alt="{% if loop.first %}A scanned page of ruled paper with seven lines of Hindi in blue ink. The number {{ find.printed }} is printed in the top right corner.{% else %}The same page again: the same seven lines, the same red pencil stroke, and {{ find.printed }} printed in the corner.{% endif %}">
 </div>
 <figcaption>Page {{ page }} of the file, printed {{ find.printed }}</figcaption>
 </figure>

@@ -72,7 +72,8 @@ read_right = [*map(str, range(2, 13)), "13", "13.", "none"]
 with tempfile.TemporaryDirectory() as folder:
     here = Path(folder) / "site"
     shutil.copytree(build.HERE / "parts", here / "parts")
-    shutil.copy(build.HERE / "page.html", here)
+    for file in (build.HERE / "page.html", *build.HERE.glob("*.css")):
+        shutil.copy(file, here)
     (Path(folder) / "docs").mkdir()
     shutil.copy(build.HERE / "../docs/logo.svg", Path(folder) / "docs")
     build.HERE = here
@@ -81,7 +82,7 @@ with tempfile.TemporaryDirectory() as folder:
         *(numbers["video"][kind] for kind in ("file", "poster", "captions")),
     ]
     drawn = [f"img/{name}-960.avif" for name in ("hero", "problem", "misses")]
-    files += [*drawn, "img/layers.json"]
+    files += [*drawn, "img/layers.json", "img/ground.avif"]
     for book in numbers["books"]:
         name = Path(book["screen"]).stem
         files += [book["screen"], f"img/screen-{name}-960.avif", f"img/phone-screen-{name}-720.avif"]
@@ -101,6 +102,10 @@ with tempfile.TemporaryDirectory() as folder:
     assert f'<a href="{numbers["links"]["film"]}">Watch in 4K on YouTube</a>' in page
     assert page.count('<div class="loader" aria-hidden="true"><svg') == 1 and 'src="loader.js"' in page
     assert re.fullmatch(r"\?v=[0-9a-f]{8}", mark_of_hero(page))
+    assert "img/hero-960.avif?v=" in re.search(r'<link rel="preload"[^>]*href="([^"]*)', page)[1]
+    assert 'rel="stylesheet"' not in page  # The styles are in the page, so nothing holds up the first paint.
+    assert re.search(r'url\("img/ground\.avif\?v=[0-9a-f]{8}"\)', page)
+    assert not re.search(r"<img[^>]* srcset=", page)  # The large size waits for the small one.
     Image.new("RGB", (96, 54), "black").save(here / "img/hero-960.avif")
     assert mark_of_hero(build.build(draft=False)) != mark_of_hero(page)
     assert (

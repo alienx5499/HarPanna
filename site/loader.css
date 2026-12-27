@@ -1,15 +1,19 @@
-/* The logo covers the page until the first picture is there. loader.js takes it away, and without that script it goes by itself. */
+/* The logo covers the page until the pictures are there. loader.js shows it and takes it away, and without that script the cover goes by itself. */
 .loader { display: none; }
-.js .loader { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; animation: loader-gone 0s 6s forwards; }
+.js .loader { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; animation: loader-gone 0s 6s forwards !important; }
 .loader::before { content: ""; position: absolute; inset: 0; background: var(--paper); }
-.loader svg { position: relative; width: 88px; height: 128px; overflow: visible; transform-origin: 50% 14%; animation: loader-sway 2.8s ease-in-out .9s infinite; }
+.loader svg { position: relative; width: 88px; height: 128px; overflow: visible; transform-origin: 50% 14%; visibility: hidden; }
+.shown svg { visibility: visible; animation: loader-sway 2.8s ease-in-out .9s infinite; }
 .loader path, .loader rect { transform-box: fill-box; }
-.loader path:nth-of-type(1) { animation: loader-unroll .5s var(--ease) both; }
-.loader path:nth-of-type(2) { transform-origin: 0 0; animation: loader-fold .3s .4s var(--ease) both; }
-.loader path:nth-of-type(n + 3) { animation: loader-peg .35s .15s cubic-bezier(.3, 1.5, .5, 1) both; }
-.loader path:nth-of-type(4) { animation-delay: .25s; }
-.loader rect { fill: var(--pen); transform-origin: 100% 0; --late: .45s; --from: .07s; animation: loader-write .35s var(--late) cubic-bezier(.5, 0, .3, 1) both, loader-appear 1ms var(--from) both; }
-.loader rect:nth-of-type(2) { --late: .65s; --from: .13s; }
+.shown path:nth-of-type(1) { animation: loader-unroll .5s var(--ease) both; }
+.shown path:nth-of-type(2) { transform-origin: 0 0; animation: loader-fold .3s .4s var(--ease) both; }
+.shown path:nth-of-type(n + 3) { animation: loader-peg .35s .15s cubic-bezier(.3, 1.5, .5, 1) both; }
+.shown path:nth-of-type(4) { animation-delay: .25s; }
+/* --done goes from 0 to 1 while the pictures come. The first half writes one line of the logo, the second half the other. */
+.loader rect { fill: var(--pen); transform-origin: 100% 0; transform: scaleX(calc(1 - clamp(0, var(--done, 0) * 2 - var(--line, 0), 1))); transition: transform .3s cubic-bezier(.5, 0, .3, 1); }
+.loader rect:nth-of-type(2) { --line: 1; }
+.shown rect { animation: loader-appear 1ms .07s both; }
+.shown rect:nth-of-type(2) { animation-delay: .13s; }
 .landing .name svg { visibility: hidden; }
 
 @keyframes loader-gone { to { visibility: hidden; } }
@@ -17,6 +21,4 @@
 @keyframes loader-fold { from { transform: scale(0); } }
 @keyframes loader-peg { from { transform: translateY(-160px); opacity: 0; } }
 @keyframes loader-appear { from { opacity: 0; } }
-@keyframes loader-write { to { transform: scaleX(0); } }
 @keyframes loader-sway { 25% { transform: rotate(3.5deg); } 75% { transform: rotate(-3.5deg); } }
-@media (prefers-reduced-motion: reduce) { .loader rect { display: none; } }

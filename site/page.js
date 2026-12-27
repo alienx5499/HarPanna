@@ -119,9 +119,3 @@ copy.addEventListener("click", async () => {
 });
 
 document.querySelector(".menu nav").addEventListener("click", ({ target }) => target.closest("a") && (target.closest("details").open = false));
-
-// Once the page itself is there, fetch the pictures further down too, so that none of them comes late.
-addEventListener("load", () => {
-  if (navigator.connection?.saveData) return;
-  for (const picture of document.querySelectorAll("img[loading=lazy]")) picture.loading = "eager";
-});
