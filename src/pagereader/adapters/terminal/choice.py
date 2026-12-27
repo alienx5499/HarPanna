@@ -57,6 +57,10 @@ class Choice(OptionList):
         if rows:
             self.highlighted = 0
 
+    def check_action(self, action: str, parameters: tuple[object, ...]) -> bool | None:
+        # In a window that is too small the list has no lines, and a step of one page would look for them.
+        return bool(self.size) or action not in ("page_up", "page_down")
+
     def _row(self, index: int, chosen: bool = False) -> Content:
         return Content.assemble(("▌ " if chosen else " " * MARGIN, "$primary"), self._rows[index])
 

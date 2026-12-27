@@ -149,6 +149,15 @@ def test_a_small_window_says_what_it_needs_until_it_is_larger(size: tuple[int, i
     look(BOOK, act)
 
 
+@pytest.mark.parametrize("key", ["pagedown", "pageup"])
+def test_a_page_key_in_a_window_that_is_too_small_does_not_end_the_screens(key: str) -> None:
+    async def act(pilot: Pilot[object]) -> None:
+        await pilot.resize_terminal(59, 14)
+        await press(pilot, "3", key, "1", key, "q")
+
+    assert look(BOOK, act) is BOOK
+
+
 class Opening(Screen[None]):
     def __init__(self, caption: str) -> None:
         super().__init__()
