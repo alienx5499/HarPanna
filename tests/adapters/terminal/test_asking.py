@@ -73,13 +73,23 @@ def test_the_answer_is_read_and_the_terminal_is_left_as_it_was() -> None:
     said = b"\x1b]11;rgb:ffff/ffff/ffff\x07\x1b[?62;c"
     with terminal(said) as program:
         before = termios.tcgetattr(program)
-        assert ask(program) == said
+        assert ask(program, program) == said
         assert termios.tcgetattr(program) == before
+
+
+def test_the_keys_may_come_from_where_nothing_can_be_written() -> None:
+    said = b"\x1b[?62;c"
+    with terminal(said) as program:
+        keys = os.open(os.ttyname(program), os.O_RDONLY | os.O_NOCTTY)
+        try:
+            assert ask(keys, program) == said
+        finally:
+            os.close(keys)
 
 
 def test_nobody_waits_long_for_a_terminal_that_says_nothing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(asking, "PATIENCE", 0.01)
     with terminal(b"") as program:
         before = termios.tcgetattr(program)
-        assert ask(program) == b""
+        assert ask(program, program) == b""
         assert termios.tcgetattr(program) == before

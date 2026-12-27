@@ -51,14 +51,15 @@ def way(answer: bytes) -> Way | None:
     return how if (int(found[2]), int(found[3] or 0)) >= since else None
 
 
-def ask(terminal: int) -> bytes:
-    """What the terminal behind this file descriptor answers."""
-    answer, before = b"", termios.tcgetattr(terminal)
+def ask(keys: int, screen: int = 2) -> bytes:
+    """What the terminal answers. The keys may come from `< /dev/tty`, where nothing can be written, so it is
+    asked where the screens are drawn, on the error output."""
+    answer, before = b"", termios.tcgetattr(keys)
     try:
-        tty.setcbreak(terminal)
-        os.write(terminal, ASK)
-        while not KIND.search(answer) and select([terminal], [], [], PATIENCE)[0]:
-            answer += os.read(terminal, 1024)
+        tty.setcbreak(keys)
+        os.write(screen, ASK)
+        while not KIND.search(answer) and select([keys], [], [], PATIENCE)[0]:
+            answer += os.read(keys, 1024)
     finally:
-        termios.tcsetattr(terminal, termios.TCSAFLUSH, before)
+        termios.tcsetattr(keys, termios.TCSAFLUSH, before)
     return answer
