@@ -52,6 +52,7 @@ class Choice(OptionList):
 
     def __init__(self, rows: Sequence[Content], *, id: str | None = None) -> None:
         self._rows = rows
+        self._marked: int | None = None
         super().__init__(*(self._row(index) for index in range(len(rows))), id=id)
         self.vertical_scrollbar.renderer = ThinBar  # type: ignore[misc]
         if rows:
@@ -66,5 +67,7 @@ class Choice(OptionList):
 
     def watch_highlighted(self, highlighted: int | None) -> None:
         super().watch_highlighted(highlighted)
-        for index in range(len(self._rows)):
-            self.replace_option_prompt_at_index(index, self._row(index, chosen=index == highlighted))
+        for index in {self._marked, highlighted}:
+            if index is not None:
+                self.replace_option_prompt_at_index(index, self._row(index, chosen=index == highlighted))
+        self._marked = highlighted

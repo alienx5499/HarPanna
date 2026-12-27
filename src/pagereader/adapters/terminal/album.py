@@ -53,7 +53,7 @@ class Album:
 
     async def small(self, page: int, columns: int, rows: int, *, light: bool) -> Drawn:
         """In at most this many columns, for whoever asks to keep, and then to `forget`."""
-        return await self._made(partial(self._drawn_small, light=light), page, columns, rows)
+        return await self._made(self._drawn_small, page, columns, rows, light=light)
 
     def forget(self, drawn: Iterable[Drawn]) -> None:
         for each in drawn:
@@ -62,9 +62,9 @@ class Album:
     def close(self) -> None:
         self._one.shutdown(wait=False, cancel_futures=True)
 
-    async def _made[**P, T](self, make: Callable[P, T], *args: P.args, **_: P.kwargs) -> T:
+    async def _made[**P, T](self, make: Callable[P, T], *args: P.args, **named: P.kwargs) -> T:
         # One at a time and only while somebody waits, so pages passed by are never drawn.
-        return await asyncio.get_running_loop().run_in_executor(self._one, make, *args)
+        return await asyncio.get_running_loop().run_in_executor(self._one, partial(make, *args, **named))
 
     def _shape(self, page: int) -> float:
         picture = self._page(page)
