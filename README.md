@@ -15,8 +15,10 @@ I built it for the person at a scanning centre who sends books on to markers. Pa
 In 2026 CBSE scanned more than 98 lakh Class 12 answer books. About 68,000 were scanned again for quality, and a little over 13,000 were still not readable enough ([Free Press Journal, from PTI, 30 May 2026](https://www.freepressjournal.in/education/cbse-on-screen-marking-system-hit-by-20-answer-sheet-mix-ups-scanning-errors-iits-review-digital-evaluation-process)).
 
 - **Web page with a real check:** https://harpanna.0xprabal.com
-- **Video (2:58), with captions:** https://harpanna.0xprabal.com/#film
+- **Video (2:58), with captions:** https://youtu.be/oVK-Pc4uJ9M
 - **Write-up, two pages:** [WRITE_UP.pdf](WRITE_UP.pdf)
+
+https://github.com/user-attachments/assets/94c1f0cb-6071-43b7-98d2-2667d94f2cba
 
 | What is judged | In short | Proof |
 |---|---|---|
