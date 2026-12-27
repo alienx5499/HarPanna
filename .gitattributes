@@ -1,0 +1,3 @@
+# Built by scripts, so GitHub leaves these pages out of the language count and folds them in a diff.
+site/index.html linguist-generated
+site/books/*.html linguist-generated
