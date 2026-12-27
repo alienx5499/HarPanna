@@ -61,3 +61,5 @@ The logo is `../docs/logo.svg`, with one shape each for the sheet, its corner an
 `style.css` has the colours, the fonts and what several parts share. `loader.css`, `check.css`, `sections.css`, `results.css` and `closing.css` each belong to the parts they are named after. The page is light only.
 
 Geist Serif, IBM Plex Sans and Noto Serif Devanagari are under the SIL Open Font License. Its notice is inside the font files.
+
+Each picture, script and style sheet has a mark of its content in its address, like `?v=1a2b3c4d`. Browsers keep it for a year (`vercel.json`), and a changed file gets a new mark from `build.py`.

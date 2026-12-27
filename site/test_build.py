@@ -5,6 +5,7 @@
 """uv run test_build.py: the page builds when all is there, and stops when one thing is not."""
 
 import json
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -33,6 +34,11 @@ def stops_with(text: str) -> None:
         assert text in str(stop), stop
     else:
         raise AssertionError(f"should have stopped because of {text}")
+
+
+def mark_of_hero(page: str) -> str:
+    """What follows the name of the picture. Browsers keep the file until this changes."""
+    return re.search(r"img/hero-960\.avif(\S*) 960w", page)[1]
 
 
 def record(data: Path, document: str, said: list[str]) -> None:
@@ -94,6 +100,9 @@ with tempfile.TemporaryDirectory() as folder:
     assert 'class="gap"' not in page and "Check page 14." in page and "A reason." in page
     assert f'<a href="{numbers["links"]["film"]}">Watch in 4K on YouTube</a>' in page
     assert page.count('<div class="loader" aria-hidden="true"><svg') == 1 and 'src="loader.js"' in page
+    assert re.fullmatch(r"\?v=[0-9a-f]{8}", mark_of_hero(page))
+    Image.new("RGB", (96, 54), "black").save(here / "img/hero-960.avif")
+    assert mark_of_hero(build.build(draft=False)) != mark_of_hero(page)
     assert (
         "Page 1, nothing in the top strip" in page and "with a probability of 0.81, in 1.07 seconds" in page
     )

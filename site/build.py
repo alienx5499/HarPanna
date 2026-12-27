@@ -12,6 +12,8 @@ import json
 import re
 import sys
 from base64 import b64encode
+from functools import cache
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 
@@ -139,6 +141,21 @@ def inside(file: str) -> str:
     return "data:text/vtt;base64," + b64encode((HERE / file).read_bytes()).decode()
 
 
+def with_marks(html: str) -> str:
+    """Adds a mark of its content to the address of each file. Browsers keep a file until its mark changes."""
+
+    @cache
+    def mark(file: str) -> str:
+        there = HERE / file
+        return f"{file}?v={sha256(there.read_bytes()).hexdigest()[:8]}" if there.is_file() else file
+
+    return re.sub(
+        r"""(?<=["'\s])(?:(?:img|video)/[\w/.-]+|[\w-]+\.(?:css|js))(?=["'\s])""",
+        lambda found: mark(found[0]),
+        html,
+    )
+
+
 def typed_digits(page: str) -> list[str]:
     """Numbers in the text of page.html. All of them belong in numbers.json, only names like F1 stay."""
     text = re.sub(r"\{#.*?#\}|\{%.*?%\}|\{\{.*?\}\}", " ", page, flags=re.S)
@@ -181,7 +198,7 @@ def build(draft: bool) -> str:
             + "\n  ".join(dict.fromkeys(gaps))
             + "\nFill them in numbers.json, or add --draft to see the page with the gaps marked."
         )
-    return html
+    return with_marks(html)
 
 
 if __name__ == "__main__":
