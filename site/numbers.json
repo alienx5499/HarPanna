@@ -233,7 +233,7 @@
     "file": "video/har-panna.mp4",
     "poster": "video/poster.webp",
     "captions": "video/har-panna.vtt",
-    "length": null
+    "length": "2:58"
   },
   "command": "uv run --extra mlx pagereader check-book FILE.pdf",
   "teachers": "I showed a book that Har Panna had stopped to a small group of teachers, and all of them said a check like this before marking would help.",
