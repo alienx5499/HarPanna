@@ -1,6 +1,7 @@
 """The `check-book` command on small PDFs that are really drawn. Only the model is a stand-in."""
 
 import json
+import os
 from hashlib import sha256
 from pathlib import Path
 
@@ -183,6 +184,22 @@ def test_a_file_that_cannot_be_checked_is_a_clear_error(
     assert message in output.err
     assert output.out == ""
     assert not (folder / "local").exists()
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root may do everything")
+def test_a_file_or_folder_without_permission_is_named(
+    folder: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """On a Mac a terminal may also be kept out of a folder like Downloads."""
+    file = scan_of(folder / "accounts.pdf", 1)
+    file.chmod(0)
+    assert main(["check-book", str(file)]) == 1
+    assert capsys.readouterr().err == f"error: No permission for {file}. Allow it, or use another folder.\n"
+    file.chmod(0o600)
+    folder.chmod(0o500)
+    assert main(["check-book", str(file)]) == 1
+    folder.chmod(0o700)
+    assert capsys.readouterr().err == "error: No permission for local. Allow it, or use another folder.\n"
 
 
 def test_a_scan_of_the_wrong_side_of_the_paper_is_an_error(

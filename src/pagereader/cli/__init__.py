@@ -22,6 +22,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
     except FileNotFoundError as error:
         print(f"error: {error.filename} is not there. Check the folder you gave.", file=sys.stderr)
         return 1
+    except PermissionError as error:
+        print(f"error: No permission for {error.filename}. Allow it, or use another folder.", file=sys.stderr)
+        return 1
     return 0
 
 

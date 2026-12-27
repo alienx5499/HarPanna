@@ -22,9 +22,9 @@ def take_in(file: Path, books: Path) -> tuple[Path, int]:
     """
     if not file.is_file():
         raise CannotContinue(f"{file} is not a file on this computer.")
+    content = file.read_bytes()  # first, because PDFium calls a file it may not read damaged
     with open_pdf(file) as document:
         pages = len(document)
-    content = file.read_bytes()
     folder = books / f"{file.stem[:SHORT]}-{sha256(content).hexdigest()[:8]}"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{file.stem}.pdf").write_bytes(content)
