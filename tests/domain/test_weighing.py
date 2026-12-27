@@ -222,3 +222,17 @@ def test_the_hand_on_a_page_that_may_be_empty_is_not_compared() -> None:
     seen = {**PLAIN, "no_answer": False}
     assert found([3, 4, 5, 6], p3=seen) == [([3], Fault.FOREIGN)]
     assert found([3, 4, 5, 6], p3={**seen, "may_be_empty": True}) == []
+
+
+@pytest.mark.parametrize(
+    ("page", "faults"),
+    [
+        pytest.param({"no_answer": True}, [], id="a map"),
+        pytest.param({"readable": False}, [([3], Fault.UNREADABLE)], id="a blurred page"),
+    ],
+)
+def test_what_changes_the_ink_is_no_other_hand(
+    page: dict[str, Any], faults: list[tuple[list[int], Fault]]
+) -> None:
+    number = None if "no_answer" in page else 5
+    assert found([3, 4, number, 6], p3={**WRITTEN, "strangeness": 5.0, **page}) == faults

@@ -293,14 +293,3 @@ def test_a_page_in_another_hand_is_from_another_book() -> None:
         Finding(3, Fault.FOREIGN, "The handwriting is not like the rest of the book."),
     )
     assert check_numbers(readings) == ()
-
-
-@pytest.mark.parametrize(
-    ("changes", "faults"),
-    [
-        pytest.param({"number": None, "no_answer": True}, [], id="a map"),
-        pytest.param({"readable": False}, [(3, Fault.UNREADABLE)], id="a blurred page"),
-    ],
-)
-def test_what_changes_the_ink_is_no_other_hand(changes: Changes, faults: list[tuple[int, Fault]]) -> None:
-    assert found(check(book(3, 4, 5, 6, p3={"strangeness": 5.0, **changes}))) == faults
