@@ -105,6 +105,11 @@ def test_a_page_of_another_shape_is_whole_and_has_paper_around_it() -> None:
     assert points(short, (2, 2), (77, 38), (40, 79)) == [RED, BLUE, paper]
 
 
+def test_a_page_as_low_as_a_line_is_still_a_picture() -> None:
+    made, _ = pictures(Way.PIECES)
+    assert made._kept[made.draw(page(1200, 2), 6, 2).number or 0].picture.size == (60, 40)
+
+
 def test_on_a_light_terminal_the_paper_ends_in_an_edge() -> None:
     made, _ = pictures(Way.PIECES)
     white = Image.new("RGB", (80, 80), "white")

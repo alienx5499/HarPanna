@@ -174,7 +174,7 @@ def _packed(picture: Image.Image, kind: str, **how: int) -> bytes:
 
 def _on_paper(picture: Image.Image, width: int, height: int, *, edge: bool) -> Image.Image:
     """The whole page, with paper beside or below it when it has another shape than the sheet."""
-    long = round(width * picture.height / picture.width)
+    long = max(1, round(width * picture.height / picture.width))
     if abs(long - height) < 0.08 * height:  # Only because cells are coarse: no eye sees the difference.
         long = height
     fits = min(1.0, height / long)
