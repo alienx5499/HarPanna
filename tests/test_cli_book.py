@@ -124,6 +124,17 @@ def test_empty_paper_does_not_hold_a_book(
     assert "Looks the same as" not in html
 
 
+def test_a_very_long_name_does_not_stop_the_check_at_its_end(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    file = scan_of(folder / f"{'a' * 243}.pdf", 1)
+    model(monkeypatch, file, [3])
+    assert main(["check-book", file.name]) == 0
+    line, screen = capsys.readouterr().out.splitlines()
+    assert line == "This book can go to a marker."
+    assert f"<p>{'a' * 243}</p>" in Path(screen).read_text()
+
+
 def test_a_new_scan_under_an_old_name_starts_afresh(folder: Path) -> None:
     file = scan_of(folder / "scan.pdf", 1)
     (first, pages), (again, _) = take_in(file, folder / "books"), take_in(file, folder / "books")

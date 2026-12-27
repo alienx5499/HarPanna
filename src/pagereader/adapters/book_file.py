@@ -9,6 +9,10 @@ lazy import fcntl
 from ..domain.errors import CannotContinue
 from .pictures import open_pdf
 
+SHORT = 60
+"""Letters of the file's name in the name of the folder. The page with the result is named after the folder,
+and a file system takes 255 bytes, of which a Hindi letter needs three."""
+
 
 def take_in(file: Path, books: Path) -> tuple[Path, int]:
     """Copies the PDF into a folder of its own among the books. Gives that folder and the number of pages.
@@ -21,7 +25,7 @@ def take_in(file: Path, books: Path) -> tuple[Path, int]:
     with open_pdf(file) as document:
         pages = len(document)
     content = file.read_bytes()
-    folder = books / f"{file.stem}-{sha256(content).hexdigest()[:8]}"
+    folder = books / f"{file.stem[:SHORT]}-{sha256(content).hexdigest()[:8]}"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / f"{file.stem}.pdf").write_bytes(content)
     return folder, pages
