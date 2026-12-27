@@ -9,7 +9,8 @@
   "hand": {
    "traits": "338395866486528b8b778967746d6979668c659090908e77768371ac7981947f7f766f996d809f80",
    "ink": 56541,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 190
  },
@@ -23,7 +24,8 @@
   "hand": {
    "traits": "39809c836f8358928e79806d7f7e878576797c8f858596757f9680a88c7c817080766f9385838f8b",
    "ink": 90821,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 187
  },
@@ -37,7 +39,8 @@
   "hand": {
    "traits": "32709c8365765e8e8a748b78767d7a7e6d8e678b928f946c727f729e817b95797a83759582829386",
    "ink": 64441,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 190
  },
@@ -51,7 +54,8 @@
   "hand": {
    "traits": "467691837478698a9d6b7a7d6e7a837f6f826d8a89928c6b6c9481a383858b7e8c817a9085769686",
    "ink": 30295,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 173
  },
@@ -65,7 +69,8 @@
   "hand": {
    "traits": "3b7e9d8a667f5e8d987d876f6b69797c7291598b92878b737f8d7b98757e857b8a7871947c899f86",
    "ink": 37348,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 182
  },
@@ -79,7 +84,8 @@
   "hand": {
    "traits": "3b859d8a708960909375886f7b7683836c877395958397797a9075a7857c8586857b6a9c7b819485",
    "ink": 54608,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 180
  },
@@ -93,7 +99,8 @@
   "hand": {
    "traits": "357d9a85687e63908c6b7e7685707c7576816b85978892777b8584a383838b7d8577708a7e7d9686",
    "ink": 41383,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 174
  },
@@ -107,7 +114,8 @@
   "hand": {
    "traits": "3285a77f7189528d947182706d79847e698a699b8e8896716d9473ab818795828b746fa072859883",
    "ink": 49319,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 182
  },
@@ -121,7 +129,8 @@
   "hand": {
    "traits": "307f9e8463835792917983777c71757a69926d928e8999746c9173a8837b948380797394767e9980",
    "ink": 66993,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 198
  },
@@ -135,7 +144,8 @@
   "hand": {
    "traits": "2d869f866b7c549089737d74777b7b7b6a8a658c958e986b708b6ba28c81947d8873699f70859784",
    "ink": 87276,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 189
  },
@@ -149,7 +159,8 @@
   "hand": {
    "traits": "297ca28b697a588c867888777c7b6e79688b628e93929e69748a7aa0867999777e7a719b727c9781",
    "ink": 85086,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 198
  },
@@ -163,7 +174,8 @@
   "hand": {
    "traits": "3385aa846e7d518d8e6f7a707c73857966816d9b928d9c746e9078a4837b8d798b6f7a9770819c87",
    "ink": 80365,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 186
  },
@@ -177,7 +189,8 @@
   "hand": {
    "traits": "296ea5876a766c918e6f886a7e80777865876b8c928a9c6e758a7a9d847b8e7d88757d9a8483917b",
    "ink": 75223,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 195
  },
@@ -191,7 +204,8 @@
   "hand": {
    "traits": "2d82aa816983588c8f7479747c797f7d63866e8897899a7172947598887e8f6c89777a9770809280",
    "ink": 83123,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 183
  },
@@ -205,7 +219,8 @@
   "hand": {
    "traits": "2e709b8867756f8e8a73807874826e8366886589898b8d716e8c82a285759680857880907c7a8f77",
    "ink": 68266,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 188
  },
@@ -219,7 +234,8 @@
   "hand": {
    "traits": "2b82a8856a7f5d918c717d7675737c7e68856891908b9a74708c81a48b7e917e88796d9b78819c83",
    "ink": 102689,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 195
  },
@@ -233,7 +249,8 @@
   "hand": {
    "traits": "36719e825d7b5f8f976b7b7b787b757d738868869886936d6e807ba47e7597888673798d7c7f9c85",
    "ink": 34301,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 175
  },
@@ -247,7 +264,8 @@
   "hand": {
    "traits": "3181af7d697e578e8f6d7e6f7871788365895f9692889e706a9579a884858f777f77799e767d9789",
    "ink": 75558,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 193
  },
@@ -261,7 +279,8 @@
   "hand": {
    "traits": "2b6fa587677664948e76857078756d8465896d8d8c8d9d6670847d9a817a927d847e75917c7b9579",
    "ink": 95111,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 199
  },
@@ -275,7 +294,8 @@
   "hand": {
    "traits": "2977a9876b79588f90727c6e777c76796485688a98899d716e8c7a9c82849174827c7a9e797c8d80",
    "ink": 94274,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 196
  },
@@ -289,7 +309,8 @@
   "hand": {
    "traits": "3275a180707660908f748b70837470856e8969908d8ea07279907e9e7a868b789079788e77889784",
    "ink": 64753,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 188
  },
@@ -303,7 +324,8 @@
   "hand": {
    "traits": "357da77e6f7958908b707e69716d79806584658d898c96736d8874a386848b77807879a07385987c",
    "ink": 90848,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 201
  },
@@ -317,7 +339,8 @@
   "hand": {
    "traits": "4d7a8b8a7b7e6a86897a86758975757f778e6d8c8c8c916d8383809d7684838183857d8b827f9582",
    "ink": 64449,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 195
  },
@@ -331,7 +354,8 @@
   "hand": {
    "traits": "",
    "ink": 0,
-   "empty": true
+   "empty": true,
+   "unmarked": false
   },
   "steepest": 7
  },
@@ -345,7 +369,8 @@
   "hand": {
    "traits": "1d8fb379717f3aa37d887d73898886937eb678979088799c806f537b7f6f837f8d97878885908d7e",
    "ink": 128469,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 198
  },
@@ -359,7 +384,8 @@
   "hand": {
    "traits": "3a5e7b9f86a5bf888890657f736aaa7a77818f768a7d7c97a28a817b7d728a73666f97867e986c60",
    "ink": 135819,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 199
  },
@@ -382,7 +408,8 @@
   "hand": {
    "traits": "659d8a827686708f6b8091627b7c70878c71867d7a93857290757c8d897f7c677574778e8d8c9883",
    "ink": 93671,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 187
  },
@@ -396,7 +423,8 @@
   "hand": {
    "traits": "1f8ab58066864399868b8265828581957fb373918c8e77a18875557c7c788c759096798e8a8b8e7c",
    "ink": 99269,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 189
  },
@@ -410,7 +438,8 @@
   "hand": {
    "traits": "",
    "ink": 0,
-   "empty": true
+   "empty": true,
+   "unmarked": false
   },
   "steepest": 4
  },
@@ -424,7 +453,8 @@
   "hand": {
    "traits": "1a80b3806881489f7e8584688987838d80b872978a8c7da08376587e806e8584919a808c81859284",
    "ink": 84968,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 196
  },
@@ -438,7 +468,8 @@
   "hand": {
    "traits": "1884b97a6d8b419782877f5f8295809486a879a08f817c9f8c7d5d807b73807c8f9a808783908b7c",
    "ink": 105844,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 192
  },
@@ -452,7 +483,8 @@
   "hand": {
    "traits": "0d7db67f6f7c44a6857b7d698b8d829484b27b949085809d8972637e78767f7d928280907f888682",
    "ink": 65770,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 182
  },
@@ -466,7 +498,8 @@
   "hand": {
    "traits": "297dab7c737f518e7e877d6c8a8c8f948aa97a948d847b978c7d64817f78847e988e78828a8c8a7e",
    "ink": 64856,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 173
  },
@@ -480,7 +513,8 @@
   "hand": {
    "traits": "2a7ba378896e5495718883779186989b88a881918b8672968674698a7f8282738d977f848699907b",
    "ink": 55035,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 174
  },
@@ -494,7 +528,8 @@
   "hand": {
    "traits": "1185c07d6d7f3ba385837a66838a8b9287af7c94868c7e9b87765e7c808286808c907b85868a7e80",
    "ink": 135140,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 197
  },
@@ -508,7 +543,8 @@
   "hand": {
    "traits": "1b88ab7d768542997c8d846e858f898c86b178949182819a837859827878877d8e9a7f83868f887d",
    "ink": 101692,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 191
  },
@@ -522,7 +558,8 @@
   "hand": {
    "traits": "1082b67e6e7d38a0808b826e888f859386b277968b8b7ea18070587a7876868295937f88838b8b81",
    "ink": 116418,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 198
  },
@@ -536,7 +573,8 @@
   "hand": {
    "traits": "1283b17c73853f9e8089806f888f8d9985b073958f8b829c84775a747c7c817c8c94868e8a8f8579",
    "ink": 125350,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 194
  },
@@ -550,7 +588,8 @@
   "hand": {
    "traits": "1c85ad806f7c3ea2798f81668a8d839381b7769883907b9e806f5d7c7c75877a959b7f847f91927a",
    "ink": 78651,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 194
  },
@@ -564,7 +603,8 @@
   "hand": {
    "traits": "1684b37d6b82469b838d766e878f8d9384b17699888d8299877b5f778076877f9392838685938381",
    "ink": 133419,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 198
  },
@@ -578,7 +618,8 @@
   "hand": {
    "traits": "167bad7f717943a68985807286928c9480a77e958d8d7a997d7364828a7d807d98947e888393857e",
    "ink": 85665,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 189
  },
@@ -592,7 +633,8 @@
   "hand": {
    "traits": "2387ae7a74784aa07b8c7e6d838f8d9290ad799d90888d947a7460787f7a757c9398778f8a88828a",
    "ink": 26858,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 171
  },
@@ -606,7 +648,8 @@
   "hand": {
    "traits": "2b88a97b6a7d41a183868273808f8a957cb17c958a8c849a7e755e857e728281929385938c939084",
    "ink": 62316,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 183
  },
@@ -620,7 +663,8 @@
   "hand": {
    "traits": "1c83b4776f7a3ca389847d73868b939385a979998a89809f8c755a777f7685778e9a788183908b80",
    "ink": 81271,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 186
  },
@@ -634,7 +678,8 @@
   "hand": {
    "traits": "1e84b7797384419d887e7577848c909681a67f988b8781a07a7b6577757a81828f8f837e82858a87",
    "ink": 94277,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 194
  },
@@ -648,7 +693,8 @@
   "hand": {
    "traits": "",
    "ink": 0,
-   "empty": true
+   "empty": true,
+   "unmarked": false
   },
   "steepest": 3
  },
@@ -662,7 +708,8 @@
   "hand": {
    "traits": "3a909e83828c588c848780758984878c89897e8f957d7e868f86817c767a8e758984867672928689",
    "ink": 99818,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 186
  },
@@ -676,7 +723,8 @@
   "hand": {
    "traits": "",
    "ink": 0,
-   "empty": true
+   "empty": true,
+   "unmarked": false
   },
   "steepest": 3
  },
@@ -690,7 +738,8 @@
   "hand": {
    "traits": "7f797c6a9e697a7a786499727e6da98d77886579956f7f93806d92828c73738d75806f80968e7462",
    "ink": 13991,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 139
  },
@@ -704,7 +753,8 @@
   "hand": {
    "traits": "",
    "ink": 0,
-   "empty": true
+   "empty": true,
+   "unmarked": false
   },
   "steepest": 4
  },
@@ -718,7 +768,8 @@
   "hand": {
    "traits": "26626fac8791a5867d9196717e706e8365787480787b858b888f837682717f759a788e978e787475",
    "ink": 79651,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 188
  },
@@ -741,7 +792,8 @@
   "hand": {
    "traits": "67be83766c7f708d6ba18b7175656f7e759392737f9777808e6f737e8f74728456747d87867b9972",
    "ink": 95384,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 196
  },
@@ -755,7 +807,8 @@
   "hand": {
    "traits": "216b77a97fa0a5867e998e68806e688c6f7c7b867d8c8690859182768c78887494728e928b71756f",
    "ink": 130750,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 196
  },
@@ -769,7 +822,8 @@
   "hand": {
    "traits": "2c617da0819ba7837e958e658270708e707880847e838a8e87907e74827b8574907b8b94897d6d6b",
    "ink": 109989,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 197
  },
@@ -783,7 +837,8 @@
   "hand": {
    "traits": "1e6778a6849aa6867f99926b7c6f6b8e6e7c78847f888a8e848b86758d7d8e6e9876849293756f6a",
    "ink": 116244,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 199
  },
@@ -797,7 +852,8 @@
   "hand": {
    "traits": "1d637aa4898ea7867f93906d8075708d757e72807d82818a848b81788974837697778c94976b6d65",
    "ink": 150901,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 196
  },
@@ -811,7 +867,8 @@
   "hand": {
    "traits": "226977a48a95ab857c959470847067846f81798081878f8d7c868a7584748a7494728e958d756d6f",
    "ink": 144156,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 205
  },
@@ -825,7 +882,8 @@
   "hand": {
    "traits": "296d76a18c95a77e7d8c8f6a877d6e85747d7481828586887f92808080758672967689998f746c74",
    "ink": 93010,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 184
  },
@@ -839,7 +897,8 @@
   "hand": {
    "traits": "1f6b73a38796a77d81958d7085736e8670757a887f83888780958b7c84768a71997791928e6e7270",
    "ink": 92578,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 198
  },
@@ -853,7 +912,8 @@
   "hand": {
    "traits": "24677da0898fa4837b928e6286756f89737e72807781878586907e7b817985728f7a8f9893736872",
    "ink": 134396,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 201
  },
@@ -867,7 +927,8 @@
   "hand": {
    "traits": "1e6476a98794a7848396916e817172846c7d72858183848b7f928276837582729d798d95906d6f71",
    "ink": 140855,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 203
  },
@@ -881,7 +942,8 @@
   "hand": {
    "traits": "24647aa4868ea0847993906580706f88707f6b85777d8e8885917e758675866e997c90918c746972",
    "ink": 96555,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 194
  },
@@ -895,7 +957,8 @@
   "hand": {
    "traits": "20627a9f8796a98b83908d6b7f72718b757e72877b83947b7b9084778376827296758a959173696b",
    "ink": 126824,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 200
  },
@@ -909,7 +972,8 @@
   "hand": {
    "traits": "265f77a6878eaa827b9493697f786c8f737e70837c7e8a828590837484788679947a858e9a717073",
    "ink": 111683,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 199
  },
@@ -923,7 +987,8 @@
   "hand": {
    "traits": "206476a58998ad827e92946b82706f847477717f7a83878b808e8076857a8a7396758f948b716e6e",
    "ink": 139825,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 204
  },
@@ -937,7 +1002,8 @@
   "hand": {
    "traits": "1f6275a6838fa2847c8e916c8b7069856e7878827c868c8a808f857385728a7493798b9192727070",
    "ink": 138897,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 197
  },
@@ -951,7 +1017,8 @@
   "hand": {
    "traits": "1d647ba98c97ab857e95926b807370886f7c768379858c88859385778b728071907b918e8d706f70",
    "ink": 131596,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 203
  },
@@ -965,7 +1032,8 @@
   "hand": {
    "traits": "266278a3868ea3837891926e826f6d8c7280718080858a897e8b867c8b7682749380899190746f6e",
    "ink": 136499,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 195
  },
@@ -979,7 +1047,8 @@
   "hand": {
    "traits": "",
    "ink": 0,
-   "empty": true
+   "empty": true,
+   "unmarked": false
   },
   "steepest": 3
  },
@@ -1002,7 +1071,8 @@
   "hand": {
    "traits": "779e68817e8c8683939186538c73729275718b9a87888178987765857e6f808d75737784839ba074",
    "ink": 101656,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 194
  },
@@ -1016,7 +1086,8 @@
   "hand": {
    "traits": "3653779574b8c08e909059756b67ad846e7c9179888073a39c8685727e78867568758f827a9b686b",
    "ink": 126979,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 193
  },
@@ -1030,7 +1101,8 @@
   "hand": {
    "traits": "",
    "ink": 0,
-   "empty": true
+   "empty": true,
+   "unmarked": false
   },
   "steepest": 4
  },
@@ -1044,7 +1116,8 @@
   "hand": {
    "traits": "345874a075c2c3928f90547d6563bc7c6f788b79927b70a8a0868d7c76788e7e6674a284799b7267",
    "ink": 130733,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 199
  },
@@ -1058,7 +1131,8 @@
   "hand": {
    "traits": "3358759f73c6c28e9889577b6b62b47f717a937a8f7b6ba4a6908974797b937a6e7697837d946c6a",
    "ink": 135330,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 193
  },
@@ -1072,7 +1146,8 @@
   "hand": {
    "traits": "2f5374a174bdc98d9189537a6966b5806c80997993806ba59e898a7479799281686b978878966a66",
    "ink": 128593,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 200
  },
@@ -1086,7 +1161,8 @@
   "hand": {
    "traits": "3557709f78c5c68c918d587a6c65b6836f80917c987e6da39d8a8379747a89796d7599837e936963",
    "ink": 113965,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 193
  },
@@ -1100,7 +1176,8 @@
   "hand": {
    "traits": "2b536f9c79bdc890909756756765b58970809b809482729c9a8d8a75777c8878626f9084768b6d69",
    "ink": 143481,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 198
  },
@@ -1114,7 +1191,8 @@
   "hand": {
    "traits": "385472a37bbac68e8d955f7b6c68b77d7581907f8a75769d9d8e867c7c748e766772987f7a956a6c",
    "ink": 138036,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 196
  },
@@ -1128,7 +1206,8 @@
   "hand": {
    "traits": "385b71a07dc3c2908a8a5b79686abb83737e967d967d76a7a18c8a7c7a6d8b7e656e928372936e68",
    "ink": 125958,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 197
  },
@@ -1142,7 +1221,8 @@
   "hand": {
    "traits": "325176a27eb7cb948f8b657a6865b6817481937d927b7aa0a38e867c7a748b7f63748f8478956b66",
    "ink": 134271,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 198
  },
@@ -1156,7 +1236,8 @@
   "hand": {
    "traits": "2f5778a480bac18c8b8e6181676cb284707a9a7f8f7d71a29a928380847395816468928977896c6c",
    "ink": 131302,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 200
  },
@@ -1170,7 +1251,8 @@
   "hand": {
    "traits": "305573a082b4c7898d8f637e6f6da67d737f95808f847699a19483807a72867e6d7392827d8f6b6b",
    "ink": 134029,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 194
  },
@@ -1184,7 +1266,8 @@
   "hand": {
    "traits": "335c74a27cbbc694928e667b6f6db47d71868c77907a789f9b8f8b797c7490786e73a0887a95726d",
    "ink": 112045,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 198
  },
@@ -1198,7 +1281,8 @@
   "hand": {
    "traits": "345474a176b8c28f9194637f6e6ab2866b7e937e8e848098a29088827b708b786b70967f81986a69",
    "ink": 106608,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 188
  },
@@ -1212,7 +1296,8 @@
   "hand": {
    "traits": "34577a9e80b3c28b8a8c657e706bae8371868e79927c769ba28a847a7f728f7a62748e80769c686b",
    "ink": 88869,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 193
  },
@@ -1226,7 +1311,8 @@
   "hand": {
    "traits": "3960749f7caebb8d858b6d786c62a48775858e758b7a80a5a18a847b787a8878717695877f986c6f",
    "ink": 71443,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 181
  },
@@ -1240,7 +1326,8 @@
   "hand": {
    "traits": "2f5774a477b9c58e91966180666db7836b83967d947f779da091867c7f718d7366739b837897696c",
    "ink": 99160,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 192
  },
@@ -1254,7 +1341,8 @@
   "hand": {
    "traits": "32586fa283b8c790898f69836d61b47c7a8689778d7b6ea5a88b87827b739177726f997f8396706a",
    "ink": 104765,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 189
  },
@@ -1268,7 +1356,8 @@
   "hand": {
    "traits": "2c57749f7eb3c68e958b5a7e706fae8070769a7d8e8378a19e8c827f8274887f6a7097887b947163",
    "ink": 132031,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 198
  },
@@ -1282,7 +1371,8 @@
   "hand": {
    "traits": "3057759983a8bd8a86906f787768a8797d7f8c76897779919d868b7675718978716d9a8b83946b6f",
    "ink": 132450,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 195
  },
@@ -1296,7 +1386,8 @@
   "hand": {
    "traits": "",
    "ink": 0,
-   "empty": true
+   "empty": true,
+   "unmarked": false
   },
   "steepest": 3
  },
@@ -1319,7 +1410,8 @@
   "hand": {
    "traits": "868762818591877c957c837b8e8e7e859b8887858e75896e8d746b7d816e9a8774707b83849b9a6f",
    "ink": 108326,
-   "empty": false
+   "empty": false,
+   "unmarked": false
   },
   "steepest": 198
  },
