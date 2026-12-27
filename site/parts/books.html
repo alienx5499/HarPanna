@@ -1,0 +1,23 @@
+<section class="wrap" aria-labelledby="books">
+<div class="head"><h2 id="books">Three checked books</h2>
+<p>These are the real result screens. Open one and pick any of its pages.</p></div>
+<div class="books swipe" role="radiogroup" aria-labelledby="books">
+{% for book in books %}
+{% set seen = screen(book) %}
+{% set picture = book.screen | replace("books/", "screen-") | replace(".html", "") %}
+<input type="radio" name="book" id="book-{{ loop.index }}"{{ " checked" if loop.index == 2 }}>
+<label for="book-{{ loop.index }}">
+<b>{% if seen %}{{ seen.verdict }}{% elif book.held %}Hold this book.{% else %}This book can go to a marker.{% endif %}</b>
+{% if seen and seen.reason %}
+<span>{{ seen.reason }}</span>
+{% endif %}
+<span class="quiet">{{ book.name }}. {{ book.about }}</span>
+</label>
+<a class="window" href="{{ book.screen if seen else '#books' }}" aria-label="Open the result, {{ 'held' if book.held else 'ready for a marker' }}" draggable="false">
+<span class="bar"><span>{% if book.held %}{{ pegs("red") }}Held{% else %}Ready for a marker{% endif %}</span><span class="link">Open the result</span></span>
+<span class="shot"><picture><source media="(max-width: 48rem)" srcset="img/phone-{{ picture }}-{{ widths("phone-" ~ picture)[-1] }}.avif" width="720" height="960"><img src="img/{{ picture }}-{{ widths(picture)[-1] }}.avif" srcset="{% for width in widths(picture) %}img/{{ picture }}-{{ width }}.avif {{ width }}w{{ ", " if not loop.last }}{% endfor %}" sizes="(max-width: 78rem) 95vw, 75rem" width="1920" height="1032" loading="lazy" alt="" draggable="false"></picture></span>
+</a>
+{% endfor %}
+</div>
+<p class="teachers">{{ teachers }}</p>
+</section>

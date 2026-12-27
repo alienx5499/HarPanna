@@ -1,0 +1,244 @@
+{
+  "links": {
+    "code": "https://github.com/alienx5499/HarPanna",
+    "write_up": "write-up.pdf",
+    "press": "https://www.freepressjournal.in/education/cbse-on-screen-marking-system-hit-by-20-answer-sheet-mix-ups-scanning-errors-iits-review-digital-evaluation-process",
+    "reuse": "https://www.cbse.gov.in/cbsenew/documents/WEBSITE_POLICY_U.pdf",
+    "patram": "https://huggingface.co/bharatgenai/Patram1.5-7B",
+    "benchmark": "https://huggingface.co/datasets/bevaya/TABMEpp",
+    "licence": "https://www.apache.org/licenses/LICENSE-2.0"
+  },
+  "scanning": {
+    "exam": 2026,
+    "class": 12,
+    "books": "98 lakh",
+    "again": "68,000",
+    "mixed_up": 20,
+    "source": "Free Press Journal, from PTI, 30 May 2026"
+  },
+  "find": {
+    "book": "Class 10 Hindi",
+    "exam": 2026,
+    "pdf": "https://www.cbse.gov.in/cbsenew/model-answer/2026/X/Hindi_Core_002.pdf",
+    "document": "2026-10-002-hindi-core",
+    "data": "../data/hindi-2026",
+    "pages": [
+      13,
+      14
+    ],
+    "printed": 13,
+    "held": true,
+    "also": "The program also flags pages 26, 28 and 32 of this book. They are unused pages that are not the right way up."
+  },
+  "books": [
+    {
+      "screen": "books/ready.html",
+      "name": "Class 12 Political Science, 2026",
+      "held": false,
+      "about": "The published PDF, unchanged."
+    },
+    {
+      "screen": "books/swapped.html",
+      "name": "The same Political Science book",
+      "held": true,
+      "about": "I put one page from another student into this book. The printed number fits."
+    },
+    {
+      "screen": "books/held.html",
+      "name": "Class 10 Hindi, 2026",
+      "held": true,
+      "about": "The published PDF, unchanged. The fault is in that file."
+    }
+  ],
+  "rules": {
+    "least_probability": 0.6,
+    "times_usual_handwriting": "1.6 times"
+  },
+  "page_numbers": {
+    "pages": 996,
+    "exams": "2017 and 2019",
+    "right": 961
+  },
+  "tests": [
+    {
+      "exams": "2022 and 2023",
+      "books": 40,
+      "pages": 829,
+      "planted": 400,
+      "caught": {
+        "4-bit": 314,
+        "official": 305
+      },
+      "page_numbers_alone": {
+        "4-bit": 100,
+        "official": 95
+      },
+      "of_each_kind": 80,
+      "kinds": {
+        "Page missing": 60,
+        "Page repeated": 72,
+        "Page from another student": 69,
+        "Page unreadable": 66,
+        "Pages in the wrong order": 47
+      },
+      "after": {
+        "caught": {
+          "4-bit": 373,
+          "official": 374
+        },
+        "wrongly_held": 8
+      }
+    },
+    {
+      "exams": "2024",
+      "books": 19,
+      "pages": 469,
+      "planted": 190,
+      "caught": {
+        "4-bit": 164,
+        "official": 162
+      },
+      "page_numbers_alone": {
+        "4-bit": 66,
+        "official": 64
+      },
+      "of_each_kind": 38,
+      "kinds": {
+        "Page missing": 32,
+        "Page repeated": 36,
+        "Page from another student": 28,
+        "Page unreadable": 35,
+        "Pages in the wrong order": 33
+      }
+    },
+    {
+      "exams": "2026",
+      "books": 22,
+      "pages": 723,
+      "planted": 220,
+      "caught": {
+        "4-bit": 197,
+        "official": 197
+      },
+      "page_numbers_alone": {
+        "4-bit": 125,
+        "official": 127
+      }
+    },
+    {
+      "exams": "2025",
+      "books": 21,
+      "pages": 599,
+      "planted": 210,
+      "caught": {
+        "4-bit": 192,
+        "official": 194
+      },
+      "page_numbers_alone": {
+        "4-bit": 119,
+        "official": 118
+      }
+    },
+    {
+      "exams": "2017 and 2019",
+      "books": 42,
+      "pages": 1308,
+      "planted": 336,
+      "caught": {
+        "4-bit": 234,
+        "official": 238
+      },
+      "page_numbers_alone": {
+        "4-bit": 112,
+        "official": 112
+      }
+    }
+  ],
+  "good_books": {
+    "books": 38,
+    "wrongly_held": {
+      "4-bit": 16,
+      "official": 17
+    }
+  },
+  "benchmark": {
+    "name": "TABME++",
+    "pairs": 600,
+    "interval": "95%",
+    "axis": [
+      0.5,
+      0.9
+    ],
+    "readers": [
+      {
+        "name": "Patram, official weights",
+        "f1": "0.852",
+        "interval": [
+          "0.811",
+          "0.885"
+        ]
+      },
+      {
+        "name": "Patram, 4-bit copy",
+        "f1": "0.804",
+        "interval": [
+          "0.757",
+          "0.844"
+        ]
+      },
+      {
+        "name": "Rule: a new page size means a new document",
+        "f1": "0.743",
+        "interval": []
+      },
+      {
+        "name": "Rule: every page starts a new document",
+        "f1": "0.545",
+        "interval": []
+      }
+    ]
+  },
+  "speed": {
+    "machine": "Apple M5 Max with 36 GB",
+    "pages": 64,
+    "seconds_half": {
+      "4-bit": 0.98,
+      "official": 0.93
+    },
+    "seconds_95": {
+      "4-bit": 1.81,
+      "official": 1.8
+    },
+    "pages_a_minute": {
+      "4-bit": 27.9,
+      "official": 28.1
+    },
+    "price_label": "Price for 1,000 pages",
+    "price": {
+      "4-bit": "$3.73",
+      "official": "$3.71"
+    },
+    "memory": {
+      "4-bit": "11 GB",
+      "official": "18 GB"
+    },
+    "batching": "Eight pages at once did not make it faster: the 4-bit copy then did 24.9 pages a minute and held 21 GB. With the official weights eight did not fit.",
+    "price_note": "The price counts 6.25 dollars an hour for the nearest Mac that AWS rents, mac-m4max.metal."
+  },
+  "misses": {
+    "missed": "In the last test the 4-bit copy missed 86 of 400 planted faults. 69 of them are in the books of 2022, where numbers typed onto the PDF later were read as page numbers. Pages in the wrong order were the weakest kind, 47 of 80.",
+    "wrongly_held": "It held 16 of 38 good books. After the fix, which is not a blind test, it held 8, and in four of these the handwriting of one page looked like someone else's."
+  },
+  "video": {
+    "file": "video/har-panna.mp4",
+    "poster": "video/poster.webp",
+    "captions": "video/har-panna.vtt",
+    "length": null
+  },
+  "command": "uv run --extra mlx pagereader check-book FILE.pdf",
+  "teachers": "I showed a book that Har Panna had stopped to a small group of teachers, and all of them said a check like this before marking would help.",
+  "terminal": {
+    "words": "The terminal screen of Har Panna: Hold this book, 3 of 33 pages to look at, with pages 13 and 14 side by side.",
+    "caption": "The same Hindi book in the terminal, from a copy with the square codes covered. On this copy it flags pages 14, 26 and 28, and not page 32."
+  }
+}

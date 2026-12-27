@@ -1,0 +1,82 @@
+{% set newest = tests[0] %}
+<section class="wrap results" aria-labelledby="results">
+<div class="head"><h2 id="results">Tested on books it had never seen</h2>
+<p>A script plants faults in copies of CBSE&rsquo;s published books, so the right answer for every scan is known. I froze the rules before each test.</p></div>
+<div class="sheet">
+<p class="figure"><b>{{ newest.caught["4-bit"] }}</b><span>of {{ newest.planted }} planted faults caught in a blind test on the books of {{ newest.exams }}, by the <span class="nobr">4-bit</span> copy that runs on a laptop</span></p>
+<dl>
+<div><dt>Patram, official weights</dt><dd>{{ newest.caught["official"] }} of {{ newest.planted }}</dd></div>
+<div><dt>After the fix this test led to, not blind any more: <span class="nobr">4-bit</span> copy and official weights</dt><dd>{{ newest.after.caught["4-bit"] }} and {{ newest.after.caught["official"] }} of {{ newest.planted }}</dd></div>
+<div><dt>Page numbers alone</dt><dd>{{ both(newest.page_numbers_alone) }} of {{ newest.planted }}</dd></div>
+<div><dt>Good books wrongly held, <span class="nobr">4-bit</span> copy</dt><dd>{{ good_books.wrongly_held["4-bit"] }} of {{ good_books.books }}</dd></div>
+<div><dt>Good books wrongly held, official weights</dt><dd>{{ good_books.wrongly_held["official"] }} of {{ good_books.books }}</dd></div>
+<div><dt>Good books wrongly held after the fix, not blind any more</dt><dd>{{ newest.after.wrongly_held }} of {{ good_books.books }}</dd></div>
+<div><dt>Size of the test</dt><dd>{{ newest.books }} books, {{ with_commas(newest.pages) }} pages</dd></div>
+</dl>
+<div class="kinds">
+<p>Every small page is one planted fault. A red outline is one that the <span class="nobr">4-bit</span> copy missed.</p>
+<ul>
+{% for kind, caught in newest.kinds.items() %}
+<li><span>{{ kind }}</span><span class="units" aria-hidden="true"{% if newest.of_each_kind is not gap %} style="--all: {{ newest.of_each_kind }}; --half: {{ (newest.of_each_kind + 1) // 2 }}"{% endif %}>{% if caught is not gap and newest.of_each_kind is not gap %}{{ "<i></i>" | safe * caught }}{{ '<i class="missed"></i>' | safe * (newest.of_each_kind - caught) }}{% endif %}</span><b>{{ caught }} of {{ newest.of_each_kind }}</b></li>
+{% endfor %}
+</ul>
+</div>
+</div>
+<div class="older">
+<div>
+<p>After each test I looked at the mistakes and improved the rules, also after the last one. Only the first run of a test is blind.</p>
+<p><q>Page numbers alone</q> leaves out Patram&rsquo;s view of the whole page, the comparison of pages and the handwriting. Where it has two numbers, the first belongs to the <span class="nobr">4-bit</span> copy.</p>
+<p>Claude read the labels from enlarged pictures of the pages, so Patram never marks its own work.</p>
+</div>
+<table>
+<caption>The older tests, planted faults caught</caption>
+<thead><tr><th scope="col">Exams of</th><th scope="col">4-bit copy</th><th scope="col">Official weights</th><th scope="col">Numbers alone</th></tr></thead>
+<tbody>
+{% for test in tests[1:] %}
+<tr><th scope="row">{{ test.exams }} <span class="quiet">{{ test.planted }} faults in {{ test.books }} books, {{ with_commas(test.pages) }} pages</span></th>
+<td>{{ test.caught["4-bit"] }}</td><td>{{ test.caught["official"] }}</td><td>{{ both(test.page_numbers_alone) }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<div class="tables">
+<div>
+<h3>The public benchmark</h3>
+<p class="quiet">Finding the first page of a new document.</p>
+<table class="scores">
+<caption class="unseen">F1 on {{ benchmark.name }}</caption>
+<thead><tr><th scope="col">Reader</th><th scope="col">{{ benchmark.interval }} interval</th><th scope="col">F1</th></tr></thead>
+<tbody>
+{% set low, high = benchmark.axis %}
+{% for reader in benchmark.readers %}
+<tr{% if reader.interval %} class="model"{% endif %}>
+<th scope="row">{{ reader.name }}</th>
+<td class="interval"><span class="scale" style="--at:{{ "%.1f" | format(100 * (reader.f1 | float - low) / (high - low)) }}%{% if reader.interval %};--from:{{ "%.1f" | format(100 * (reader.interval[0] | float - low) / (high - low)) }}%;--to:{{ "%.1f" | format(100 * (reader.interval[1] | float - low) / (high - low)) }}%{% endif %}"></span><span class="unseen">{% if reader.interval %}{{ reader.interval | join(" to ") }}{% else %}not given{% endif %}</span></td>
+<td>{{ reader.f1 }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+<p class="quiet">{{ benchmark.pairs }} page pairs from <a href="{{ links.benchmark }}">{{ benchmark.name }}</a>: does the second page belong to the same document as the first?</p>
+</div>
+<div>
+<h3>Speed, price and memory</h3>
+<p class="quiet">On an {{ speed.machine }}, one page at a time, the same {{ speed.pages }} pages for both.</p>
+<table class="speed">
+<caption class="unseen">Speed, price and memory</caption>
+<thead><tr><td></td><th scope="col">4-bit copy</th><th scope="col">Official weights</th></tr></thead>
+<tbody>
+{% for label, values in [("Half of the answers within", speed.seconds_half), ("95% of the answers within", speed.seconds_95)] %}
+<tr><th scope="row">{{ label }}</th><td>{{ seconds(values["4-bit"]) }}</td><td>{{ seconds(values["official"]) }}</td></tr>
+{% endfor %}
+{% for label, values in [("Pages a minute", speed.pages_a_minute), (speed.price_label, speed.price), ("Memory", speed.memory)] %}
+<tr><th scope="row">{{ label }}</th><td>{{ values["4-bit"] }}</td><td>{{ values["official"] }}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+<p class="quiet">{{ speed.batching }}</p>
+<p class="quiet">{{ speed.price_note }}</p>
+</div>
+</div>
+</section>

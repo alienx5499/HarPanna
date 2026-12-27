@@ -1,0 +1,54 @@
+{% from "parts/draw.html" import pegs, scene, both, with_commas, seconds %}
+{% macro links_on_page() %}<a href="#check">The check</a><a href="#decides">How it decides</a><a href="#results">Results</a>{% if finished %}<a href="{{ links.write_up }}">Write-up</a>{% endif %}{% endmacro %}
+{% set finished = links.write_up | is_there %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ "Draft: " if draft }}Har Panna checks a scanned answer book before a teacher marks it</title>
+<meta name="description" content="If a page is missing, repeated, unreadable, in the wrong order or from another student's book, Har Panna says so and shows the page.">
+{% if draft %}
+<meta name="robots" content="noindex">
+{% endif %}
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#f4f5f7">
+<link rel="icon" href="{{ logo("145 145 963 963") | icon }}">
+{% for part in ["style", "check", "sections", "results", "closing"] %}
+<link rel="stylesheet" href="{{ part }}.css">
+{% endfor %}
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<svg class="unseen" aria-hidden="true"><symbol id="peg" viewBox="0 0 16 48"><path d="M5 1h6l1 3v40l-1.500 3h-5L4 44V4z"/><path class="spring" d="M7.500 1h1v46h-1zM2.500 17h11v2h-11zM2.500 21h11v2h-11z"/></symbol></svg>
+<a class="skip" href="#main">Skip to the content</a>
+
+<div class="scene hero">
+{{ scene("hero", "A school courtyard. The ruled pages of one answer book hang in order on a line. There is one gap, with two red pegs, and a person with a cloth bag looks up at it.") }}
+<header class="wrap top">
+<a class="name" href="#">{{ logo("308 165 638 923") }}<span lang="hi">हर पन्ना</span> Har Panna</a>
+<nav class="wide" aria-label="On this page">{{ links_on_page() }}</nav>
+<a class="button small" href="{{ address(links.code) }}">Code</a>
+<details class="menu"><summary>Menu</summary><nav aria-label="On this page">{{ links_on_page() }}</nav></details>
+</header>
+<div class="wrap say">
+<h1>Every page counts</h1>
+<p class="lead"><b>Har Panna checks a scanned answer book before a teacher marks it.</b> If a page is missing, repeated, unreadable, out of order or from another student&rsquo;s book, it says so and shows the page.</p>
+<p class="actions"><a class="button" href="#check">Check a real book</a><a class="button quiet-button" href="#results">See the results</a></p>
+</div>
+</div>
+
+<main id="main">
+{% include "parts/check.html" %}
+{% include "parts/problem.html" %}
+{% include "parts/books.html" %}
+{% include "parts/decides.html" %}
+{% include "parts/results.html" %}
+{% include "parts/use.html" %}
+</main>
+
+{% include "parts/foot.html" %}
+<script src="page.js"></script>
+<script src="closing.js"></script>
+</body>
+</html>
