@@ -34,6 +34,7 @@ def folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 def at_a_terminal(monkeypatch: pytest.MonkeyPatch, act: Act) -> None:
     """Runs the screens without a window, and lets `act` use them."""
     monkeypatch.setenv("PAGEREADER_NO_SPLASH", "1")
+    monkeypatch.delenv("NO_COLOR", raising=False)
     monkeypatch.setattr(new_book, "_has_screens", lambda: True)
     monkeypatch.setattr(new_book, "ask", lambda _: b"")
     monkeypatch.setattr(sys, "stdin", SimpleNamespace(fileno=lambda: 0))
