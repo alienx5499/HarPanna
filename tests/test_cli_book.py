@@ -39,6 +39,15 @@ def test_a_whole_book_can_go_to_a_marker(
     assert "published PDF" not in html
 
 
+def test_a_file_of_one_page_is_not_called_pages(
+    folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    file = scan_of(folder / "accounts.pdf", 1)
+    model(monkeypatch, file, [3])
+    assert main(["check-book", str(file)]) == 0
+    assert "Drawing the 1 page of accounts.pdf.\n" in capsys.readouterr().err
+
+
 def test_a_book_without_one_page_is_held_with_the_place_and_the_reason(
     folder: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

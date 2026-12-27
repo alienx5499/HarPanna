@@ -33,7 +33,7 @@ def check_book(options: argparse.Namespace) -> None:
         if _has_screens():
             book = _on_screens(options.pdf.name, scan, folder, check)
         else:
-            say(f"Drawing the {pages} pages of {options.pdf.name}.")
+            say(f"Drawing the {pages} page{'s' * (pages > 1)} of {options.pdf.name}.")
             book = check()
     except KeyboardInterrupt:
         raise CannotContinue("Stopped. Run the same command again to go on from here.") from None
