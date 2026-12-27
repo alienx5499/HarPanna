@@ -1,26 +1,47 @@
 {% set seen = read[find.pages[1] - 1] %}
-{% macro card(number, name) %}<div class="card"><img src="img/card-{{ number }}-480.avif" width="480" height="514" loading="lazy" draggable="false" alt=""><h3>{{ name }}</h3></div>{% endmacro %}
+{% macro card(number, name) %}<div class="card"><img src="img/card-{{ number }}-480.avif"
+                                                     width="480"
+                                                     height="514"
+                                                     loading="lazy"
+                                                     draggable="false"
+                                                     alt=""><h3>{{ name }}</h3></div>{% endmacro %}
 <section class="decides" aria-labelledby="decides">
-<div class="wrap head">
-<h2 id="decides">Patram reads, plain code compares, fixed rules decide</h2>
-<p><a href="{{ links.patram }}">Patram</a> is BharatGen&rsquo;s document model. It says what it sees on a page. It does not decide about the book.</p>
-</div>
-<ol class="wrap cards swipe">
-<li>{{ card(1, "The scan comes in") }}
-<p>It takes the PDF from the scanner, one answer book in one file.</p></li>
-<li>{{ card(2, "Patram reads") }}
-<p>It reads the printed page number and says whether a teacher can read the page. A yes or no with a probability under {{ rules.least_probability }} counts as <q>could not tell</q>.</p></li>
-<li>{{ card(3, "Code compares") }}
-<p>Plain code finds pages that are there twice and measures how sharp the scan is. A page whose handwriting is {{ rules.times_usual_handwriting }} the usual distance from the rest is flagged as another student&rsquo;s.</p></li>
-<li>{{ card(4, "Rules decide") }}
-<p>They know that a graph sheet counts as four printed pages, and that an extra booklet starts again at one. One misread number does not mean that a page is gone.</p></li>
-</ol>
-<div class="wrap proof">
-<div class="strip"><img src="img/strip-14.avif" width="1609" height="331" draggable="false" loading="lazy" alt="The top strip of the page: Hindi in blue ink, and a small red {{ find.printed }} at the right."><span class="eye"></span></div>
-<div>
-<p class="answer"><b>{% if seen.seconds is none %}<mark class="gap">{{ seen.number }}</mark>{% else %}{{ seen.number }}{% endif %}</b><span>is what Patram read here{% if seen.seconds is none %}, <mark class="gap">probability and seconds</mark>{% else %}, with a probability of {{ seen.probability }}, in {{ seen.seconds }} seconds{% endif %}</span></p>
-<p>This is the top strip of page {{ find.pages[1] }} in the book above. My question was: <q>Read only the small printed page number. If no printed page number is visible, answer: none.</q></p>
-<p class="quiet">On {{ page_numbers.pages }} unseen pages from {{ page_numbers.exams }}, the <span class="nobr">4-bit</span> copy read {{ page_numbers.right }} numbers right.</p>
-</div>
-</div>
+  <div class="wrap head">
+    <h2 id="decides">Patram reads, plain code compares, fixed rules decide</h2>
+    <p><a href="{{ links.patram }}">Patram</a> is BharatGen’s document model. It says what it sees on a page. It does not decide about the book.</p>
+  </div>
+  <ol class="wrap cards swipe">
+    <li>
+      {{ card(1, "The scan comes in") }}
+      <p>It takes the PDF from the scanner, one answer book in one file.</p>
+    </li>
+    <li>
+      {{ card(2, "Patram reads") }}
+      <p>It reads the printed page number and says whether a teacher can read the page. A yes or no with a probability under {{ rules.least_probability }} counts as <q>could not tell</q>.</p>
+    </li>
+    <li>
+      {{ card(3, "Code compares") }}
+      <p>Plain code finds pages that are there twice and measures how sharp the scan is. A page whose handwriting is {{ rules.times_usual_handwriting }} the usual distance from the rest is flagged as another student’s.</p>
+    </li>
+    <li>
+      {{ card(4, "Rules decide") }}
+      <p>They know that a graph sheet counts as four printed pages, and that an extra booklet starts again at one. One misread number does not mean that a page is gone.</p>
+    </li>
+  </ol>
+  <div class="wrap proof">
+    <div class="strip">
+      <img src="img/strip-14.avif"
+           width="1609"
+           height="331"
+           draggable="false"
+           loading="lazy"
+           alt="The top strip of the page: Hindi in blue ink, and a small red {{ find.printed }} at the right.">
+      <span class="eye"></span>
+    </div>
+    <div>
+      <p class="answer"><b>{% if seen.seconds is none %}<mark class="gap">{{ seen.number }}</mark>{% else %}{{ seen.number }}{% endif %}</b><span>is what Patram read here{% if seen.seconds is none %}, <mark class="gap">probability and seconds</mark>{% else %}, with a probability of {{ seen.probability }}, in {{ seen.seconds }} seconds{% endif %}</span></p>
+      <p>This is the top strip of page {{ find.pages[1] }} in the book above. My question was: <q>Read only the small printed page number. If no printed page number is visible, answer: none.</q></p>
+      <p class="quiet">On {{ page_numbers.pages }} unseen pages from {{ page_numbers.exams }}, the <span class="nobr">4-bit</span> copy read {{ page_numbers.right }} numbers right.</p>
+    </div>
+  </div>
 </section>

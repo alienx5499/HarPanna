@@ -58,7 +58,7 @@ The logo is `../docs/logo.svg`, with one shape each for the sheet, its corner an
 
 ## Styles
 
-`style.css` has the colours, the fonts and what several parts share. `loader.css`, `check.css`, `sections.css`, `results.css` and `closing.css` each belong to the parts they are named after. The page is light only.
+`style.css` has the colours, the fonts and what several parts share. `scene.css`, `loader.css`, `check.css`, `sections.css`, `film.css`, `results.css` and `closing.css` each belong to the parts they are named after. `build.py` puts them all into `index.html`, so a browser loads one file. The page is light only.
 
 Geist Serif, IBM Plex Sans and Noto Serif Devanagari are under the SIL Open Font License. Its notice is inside the font files.
 

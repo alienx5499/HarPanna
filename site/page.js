@@ -33,7 +33,12 @@ function show(index) {
 
 function point(place) {
   const picture = place.querySelector("img");
-  for (const [name, value] of [["x", place.offsetLeft - 4], ["y", place.offsetTop - 4], ["w", picture.offsetWidth + 8], ["h", place.offsetHeight + 8]])
+  for (const [name, value] of [
+    ["x", place.offsetLeft - 4],
+    ["y", place.offsetTop - 4],
+    ["w", picture.offsetWidth + 8],
+    ["h", place.offsetHeight + 8],
+  ])
     frame.style.setProperty(`--${name}`, `${value}px`);
 }
 
@@ -98,11 +103,14 @@ if (still.matches) {
   button.hidden = true;
 } else {
   wait();
-  new IntersectionObserver((seen, watcher) => {
-    if (!seen.some((each) => each.isIntersecting)) return;
-    watcher.disconnect();
-    if (run === 0) replay();
-  }, { rootMargin: "0px 0px -30% 0px" }).observe(check.querySelector(".desk"));
+  new IntersectionObserver(
+    (seen, watcher) => {
+      if (!seen.some((each) => each.isIntersecting)) return;
+      watcher.disconnect();
+      if (run === 0) replay();
+    },
+    { rootMargin: "0px 0px -30% 0px" },
+  ).observe(check.querySelector(".desk"));
 }
 
 const copy = document.querySelector("[data-copy]");
@@ -118,4 +126,6 @@ copy.addEventListener("click", async () => {
   setTimeout(() => (copy.textContent = "Copy"), 2000);
 });
 
-document.querySelector(".menu nav").addEventListener("click", ({ target }) => target.closest("a") && (target.closest("details").open = false));
+document
+  .querySelector(".menu nav")
+  .addEventListener("click", ({ target }) => target.closest("a") && (target.closest("details").open = false));

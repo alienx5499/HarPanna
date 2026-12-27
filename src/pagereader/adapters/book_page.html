@@ -1,10 +1,10 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ title }}: {{ "hold this book" if findings else "ready for a marker" }}</title>
-<style>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}: {{ "hold this book" if findings else "ready for a marker" }}</title>
+    <style>
   :root { color-scheme: only light;
           --desk: #e9eceb; --ink: #14202c;
           --quiet: #4a5661; --rule: #a3b6c4;
@@ -75,66 +75,87 @@
     .book ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     .book .hint { display: none; }
   }
-</style>
-</head>
-<body>
-<main class="{{ 'hold' if findings else 'ready' }}">
-<div class="margin">
-<section class="verdict">
-<p>{{ title }}</p>
-{% if findings %}
-<h1>Hold this book. {% if findings | length == 1 %}Check {{ findings[0].where }}.{% else %}{{ findings | length }} things to check.{% endif %}</h1>
-{% else %}
-<svg class="tick" viewBox="0 0 72 44" aria-hidden="true"><path d="M4 26 L20 40 L68 4"/></svg>
-<h1>This book can go to a marker.</h1>
-{% endif %}
-<ul class="views">
-{% for view in findings or jumps %}
-<li><button class="open" data-place="{{ view.place }}" data-shows="{{ view.shows | join(' ') }}"{% if findings %} data-found{% endif %}{% if view.same %} data-same{% endif %}>{{ view.title }}</button>
-<p>{{ view.reason }}</p></li>
-{% endfor %}
-</ul>
-{% if findings and published %}
-<p class="source">This is the published PDF, unchanged. Any fault here is in that file. It does not mean that the exam was scanned wrongly.</p>
-{% endif %}
-{% for note in notes %}
-<p class="source">{{ note }}</p>
-{% endfor %}
-{% if not covered %}
-<p class="source">Names and roll numbers are not covered. Keep this file on this computer.</p>
-{% endif %}
-</section>
-<section class="readings" aria-live="polite">
-{% for page in pages %}
-<div data-readings="{{ page.reading.place }}" hidden>
-<h2>What was read on page {{ page.reading.place }}</h2>
-<dl>
-{% for label, answer in page.answers %}
-<div><dt>{{ label }}</dt><dd>{{ answer }}</dd></div>
-{% endfor %}
-</dl>
-</div>
-{% endfor %}
-</section>
-</div>
-<section class="stage" aria-label="Pages side by side"><div class="sheets"></div></section>
-<section class="book">
-<header><h2>All {{ pages | length }} pages of the file in order, with the numbers printed on them</h2>
-<p>{% if covered %}Grey boxes cover names, roll numbers and signatures.{% endif %}
+    </style>
+  </head>
+  <body>
+    <main class="{{ 'hold' if findings else 'ready' }}">
+      <div class="margin">
+        <section class="verdict">
+          <p>{{ title }}</p>
+          {% if findings %}
+            <h1>Hold this book. {% if findings | length == 1 %}Check {{ findings[0].where }}.{% else %}{{ findings | length }} things to check.{% endif %}</h1>
+          {% else %}
+            <svg class="tick" viewBox="0 0 72 44" aria-hidden="true">
+              <path d="M4 26 L20 40 L68 4" />
+            </svg>
+            <h1>This book can go to a marker.</h1>
+          {% endif %}
+          <ul class="views">
+            {% for view in findings or jumps %}
+              <li><button class="open"
+                          data-place="{{ view.place }}"
+                          data-shows="{{ view.shows | join(' ') }}"{% if findings %} data-found{% endif %}{% if view.same %} data-same{% endif %}>{{ view.title }}</button>
+                <p>{{ view.reason }}</p>
+              </li>
+            {% endfor %}
+          </ul>
+          {% if findings and published %}
+            <p class="source">This is the published PDF, unchanged. Any fault here is in that file. It does not mean that the exam was scanned wrongly.</p>
+          {% endif %}
+          {% for note in notes %}
+            <p class="source">{{ note }}</p>
+          {% endfor %}
+          {% if not covered %}
+            <p class="source">Names and roll numbers are not covered. Keep this file on this computer.</p>
+          {% endif %}
+        </section>
+        <section class="readings" aria-live="polite">
+          {% for page in pages %}
+            <div data-readings="{{ page.reading.place }}" hidden>
+              <h2>What was read on page {{ page.reading.place }}</h2>
+              <dl>
+                {% for label, answer in page.answers %}
+                  <div>
+                    <dt>{{ label }}</dt>
+                    <dd>
+                      {{ answer }}
+                    </dd>
+                  </div>
+                {% endfor %}
+              </dl>
+            </div>
+          {% endfor %}
+        </section>
+      </div>
+      <section class="stage" aria-label="Pages side by side">
+        <div class="sheets"></div>
+      </section>
+      <section class="book">
+        <header>
+          <h2>All {{ pages | length }} pages of the file in order, with the numbers printed on them</h2>
+          <p>{% if covered %}Grey boxes cover names, roll numbers and signatures.{% endif %}
 
-<span class="hint">Turn pages with the left and right arrow keys.</span></p></header>
-<ol>
-{% for page in pages %}
-{% set place, number = page.reading.place, page.reading.number %}
-<li{% if place in flagged %} class="flagged"{% endif %}>
-<button data-place="{{ place }}" data-shows="{{ page.shows | join(' ') }}" aria-label="Page {{ place }}, {{ 'no printed number seen' if number is none else 'printed number %d' % number }}{{ ', check this page' if place in flagged }}">
-<img draggable="false" src="data:image/webp;base64,{{ page.picture.data }}" width="{{ page.picture.width }}" height="{{ page.picture.height }}" alt="">
-<span{% if number is none %} class="none"{% endif %}>{{ "none" if number is none else number }}</span></button></li>
-{% endfor %}
-</ol>
-</section>
-</main>
-<script>
+            <span class="hint">Turn pages with the left and right arrow keys.</span>
+          </p>
+        </header>
+        <ol>
+          {% for page in pages %}
+            {% set place, number = page.reading.place, page.reading.number %}
+            <li{% if place in flagged %} class="flagged"{% endif %}>
+              <button data-place="{{ place }}"
+                      data-shows="{{ page.shows | join(' ') }}"
+                      aria-label="Page {{ place }}, {{ 'no printed number seen' if number is none else 'printed number %d' % number }}{{ ', check this page' if place in flagged }}">
+                <img draggable="false"
+                     src="data:image/webp;base64,{{ page.picture.data }}"
+                     width="{{ page.picture.width }}"
+                     height="{{ page.picture.height }}"
+                     alt="">
+                <span{% if number is none %} class="none"{% endif %}>{{ "none" if number is none else number }}</span></button></li>
+          {% endfor %}
+        </ol>
+      </section>
+    </main>
+    <script>
   const book = [...document.querySelectorAll(".book button")];
   const sheets = document.querySelector(".sheets");
   const readings = document.querySelectorAll("[data-readings]"), buttons = document.querySelectorAll("[data-place]");
@@ -190,6 +211,6 @@
     if (book.includes(document.activeElement)) book[next - 1].focus();
   });
   show(document.querySelector(".open") ?? book[0]);
-</script>
-</body>
+    </script>
+  </body>
 </html>

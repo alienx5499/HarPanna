@@ -61,3 +61,10 @@ name = "Rules and use cases do no I/O and use no packages"
 type = "forbidden"
 source_modules = ["pagereader.domain", "pagereader.application"]
 forbidden_modules = ["PIL", "jinja2", "numpy", "pypdfium2", "rich", "textual", "json", "os", "pathlib", "sqlite3", "subprocess", "urllib"]
+
+[tool.djlint]
+profile = "jinja"
+indent = 2
+max_line_length = 110
+max_attribute_length = 110
+preserve_blank_lines = true

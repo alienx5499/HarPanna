@@ -8,27 +8,43 @@
   ("uv", "https://docs.astral.sh/uv/", "uv.svg", "", "uv"),
 ] %}
 <footer class="foot">
-<div class="closing">
-<h2 class="wrap">Every page counts</h2>
-<div class="yard" role="img" aria-label="The same courtyard. No gap is left on the line, the page that was missing hangs from the two red pegs, and the person walks away." data-layers="{{ layers }}" data-sheet="img/layers.avif">
-<img src="img/yard-960.avif" data-best="img/yard-960.avif 960w, img/yard-1920.avif 1920w" sizes="(max-width: 48rem) 900px, 100vw" width="1920" height="900" alt="" loading="lazy" draggable="false">
-<canvas></canvas>
-<noscript><img src="img/courtyard-1920.avif" width="1920" height="900" alt="" loading="lazy" draggable="false"></noscript>
-</div>
-</div>
-<div class="wrap ending">
-<div>
-<p class="mark">Har Panna <span lang="hi">हर पन्ना</span></p>
-<nav aria-label="At the end">{{ links_on_page() }}<a href="{{ address(links.code) }}">Code</a><a href="{{ links.licence }}">Apache licence</a></nav>
-</div>
-<section class="built" aria-labelledby="built">
-<h2 id="built">Built with</h2>
-<ul>
-{% for name, link, logo, alt, words in tools %}
-<li><a href="{{ link }}" class="chip {{ name | lower | replace(" ", "-") }}">{% if words == "Patram by" %}<span>{{ words }}</span>{% endif %}<img src="img/logos/{{ logo }}" alt="{{ alt }}" loading="lazy" draggable="false">{% if words and words != "Patram by" %}<span>{{ words }}</span>{% endif %}</a></li>
-{% endfor %}
-</ul>
-</section>
-<p class="credit">The answer books on this page are published by CBSE, which <a href="{{ links.reuse }}">allows reuse with credit</a>.</p>
-</div>
+  <div class="closing">
+    <h2 class="wrap">Every page counts</h2>
+    <div class="yard"
+         role="img"
+         aria-label="The same courtyard. No gap is left on the line, the page that was missing hangs from the two red pegs, and the person walks away."
+         data-layers="{{ layers }}"
+         data-sheet="img/layers.avif">
+      <img src="img/yard-960.avif"
+           data-best="img/yard-960.avif 960w, img/yard-1920.avif 1920w"
+           sizes="(max-width: 48rem) 900px,
+                  100vw"
+           width="1920"
+           height="900"
+           alt=""
+           loading="lazy"
+           draggable="false">
+      <canvas></canvas>
+      <noscript>
+        <img src="img/courtyard-1920.avif" width="1920" height="900" alt="" loading="lazy" draggable="false">
+      </noscript>
+    </div>
+  </div>
+  <div class="wrap ending">
+    <div>
+      <p class="mark">Har Panna <span lang="hi">हर पन्ना</span></p>
+      <nav aria-label="At the end">
+        {{ links_on_page() }}<a href="{{ address(links.code) }}">Code</a><a href="{{ links.licence }}">Apache licence</a>
+      </nav>
+    </div>
+    <section class="built" aria-labelledby="built">
+      <h2 id="built">Built with</h2>
+      <ul>
+        {% for name, link, logo, alt, words in tools %}
+          <li><a href="{{ link }}" class="chip {{ name | lower | replace(' ', '-') }}">{% if words == "Patram by" %}<span>{{ words }}</span>{% endif %}<img src="img/logos/{{ logo }}" alt="{{ alt }}" loading="lazy" draggable="false">{% if words and words != "Patram by" %}<span>{{ words }}</span>{% endif %}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    <p class="credit">The answer books on this page are published by CBSE, which <a href="{{ links.reuse }}">allows reuse with credit</a>.</p>
+  </div>
 </footer>

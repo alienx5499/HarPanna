@@ -1,0 +1,6 @@
+{
+  "files": { "includes": ["site/*.css", "site/*.js", "site/*.mjs"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 110 },
+  "linter": { "enabled": false },
+  "assist": { "enabled": false }
+}

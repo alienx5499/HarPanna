@@ -14,13 +14,22 @@
   /** Changes a small picture for the best one, once that is there. On a phone some have a picture of their own. */
   async function sharpen(picture) {
     if (isSparing || !picture.dataset.best || picture.currentSrc !== picture.src) return;
-    const best = Object.assign(new Image(), { fetchPriority: "low", sizes: picture.sizes, srcset: picture.dataset.best });
-    await best.decode().then(() => (picture.srcset = picture.dataset.best), () => {});
+    const best = Object.assign(new Image(), {
+      fetchPriority: "low",
+      sizes: picture.sizes,
+      srcset: picture.dataset.best,
+    });
+    await best.decode().then(
+      () => (picture.srcset = picture.dataset.best),
+      () => {},
+    );
   }
 
   function arrived(picture) {
     if (picture.complete) return Promise.resolve();
-    return new Promise((done) => ["load", "error"].forEach((end) => picture.addEventListener(end, done, { once: true })));
+    return new Promise((done) =>
+      ["load", "error"].forEach((end) => picture.addEventListener(end, done, { once: true })),
+    );
   }
 
   async function moveToTop() {
@@ -33,9 +42,14 @@
     const [x, y] = getComputedStyle(mark).transformOrigin.split(" ").map(parseFloat);
     const move = `translate(${to.left + x * size - from.left - x}px, ${to.top + y * size - from.top - y}px) scale(${size})`;
     if (isSeen) page.classList.add("landing");
-    loader.animate({ opacity: [1, 0] }, { duration: 450, delay: 150, fill: "both", pseudoElement: "::before" });
-    await mark.animate(isSeen ? { transform: [leaning, move] } : { transform: [leaning, leaning], opacity: [1, 0] },
-      { duration: 700, easing: "cubic-bezier(.6, 0, .2, 1)", fill: "forwards" }).finished;
+    loader.animate(
+      { opacity: [1, 0] },
+      { duration: 450, delay: 150, fill: "both", pseudoElement: "::before" },
+    );
+    await mark.animate(
+      isSeen ? { transform: [leaning, move] } : { transform: [leaning, leaning], opacity: [1, 0] },
+      { duration: 700, easing: "cubic-bezier(.6, 0, .2, 1)", fill: "forwards" },
+    ).finished;
     page.classList.remove("landing");
   }
 
@@ -48,10 +62,18 @@
     await loader.animate({ opacity: [1, 0] }, { duration: 200, fill: "forwards" }).finished;
   } else {
     loader.classList.add("shown");
-    const parts = mark.getAnimations({ subtree: true }).filter((each) => each.effect.getComputedTiming().iterations === 1);
+    const parts = mark
+      .getAnimations({ subtree: true })
+      .filter((each) => each.effect.getComputedTiming().iterations === 1);
     const isDrawn = Promise.all(parts.map((each) => each.finished));
     let count = 0;
-    for (const each of all) each.then(() => { count += 1; return isDrawn; }).then(() => loader.style.setProperty("--done", count / all.length));
+    for (const each of all)
+      each
+        .then(() => {
+          count += 1;
+          return isDrawn;
+        })
+        .then(() => loader.style.setProperty("--done", count / all.length));
     await Promise.race([isThere, pause(4000 - performance.now())]);
     await isDrawn;
     loader.style.setProperty("--done", 1);

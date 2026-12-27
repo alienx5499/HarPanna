@@ -16,12 +16,14 @@ GOOD = Reading(place=1, number=None, readable=True)
 
 
 def html(documents: Path, *readings: Reading, findings: tuple[Finding, ...] = ()) -> str:
+    """The page without the spaces and line breaks between its tags."""
     """A page of a scan that is not the published file, because every sheet is page 1."""
     placed = tuple(replace(reading, place=place) for place, reading in enumerate(readings, start=1))
     scan = Scan("maths-1", "maths", tuple(Sheet("book", 1) for _ in placed))
-    return book_page(
+    page = book_page(
         "Maths <10>", CheckedScan(scan, placed, findings), documents, {"book": {}}, published=True
     )
+    return re.sub(r"\s*([<>])\s*", r"\1", re.sub(r"\s+", " ", page))
 
 
 def test_a_good_book_can_go_to_a_marker(documents: Path) -> None:

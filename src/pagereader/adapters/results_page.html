@@ -1,10 +1,10 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ title }}</title>
-<style>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title }}</title>
+    <style>
   :root { color-scheme: only light; --line: #c9c9c4; --quiet: #55554f; }
   body { font: 1rem/1.5 Charter, Georgia, serif; max-width: 70rem; margin: 0 auto; padding: 2rem 1rem;
          color: #1b1b18; background: #fdfdfa; }
@@ -19,44 +19,54 @@
   dl { display: grid; grid-template-columns: max-content 1fr; gap: .2rem 1rem; margin: .5rem 0 0; }
   dt, .quiet { color: var(--quiet); }
   dd { margin: 0; }
-</style>
-</head>
-<body>
-<main>
-<h1>{{ title }}</h1>
-<div class="table" tabindex="0" role="region" aria-label="Result table">
-<table>
-<thead><tr>{% for heading in headings %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
-<tbody>
-{% for line in lines %}
-<tr><th scope="row">{{ line[0] }}</th>{% for cell in line[1:] %}<td>{{ cell }}</td>{% endfor %}</tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
-<p class="quiet">Times were measured when the answers were recorded, one question after another.</p>
-{% for reader, outcomes in failures.items() %}
-<section>
-<h2>{{ reader }}: {{ outcomes | length }} not right</h2>
-{% for outcome in outcomes %}
-{% set png = inline(outcome.picture) %}
-<article>
-<h3>{{ outcome.case.id }}, {{ outcome.verdict }}</h3>
-{% if png %}
-<img draggable="false" src="data:image/png;base64,{{ png }}" alt="The picture that was asked about">
-{% else %}
-<p class="quiet">This picture is not on this machine. Run fetch on the set to see it.</p>
-{% endif %}
-<dl>
-<dt>Question</dt><dd>{{ outcome.case.question.text }}</dd>
-<dt>Answer</dt><dd>{{ outcome.answer.text }}
-{%- if outcome.answer.probability is not none %} (probability {{ "{:.0%}".format(outcome.answer.probability) }}){% endif %}</dd>
-<dt>Truth</dt><dd>{{ outcome.case.truth }} ({{ outcome.case.source }})</dd>
-</dl>
-</article>
-{% endfor %}
-</section>
-{% endfor %}
-</main>
-</body>
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>{{ title }}</h1>
+      <div class="table" tabindex="0" role="region" aria-label="Result table">
+        <table>
+          <thead><tr>{% for heading in headings %}<th scope="col">{{ heading }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for line in lines %}
+              <tr><th scope="row">{{ line[0] }}</th>{% for cell in line[1:] %}<td>{{ cell }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p class="quiet">Times were measured when the answers were recorded, one question after another.</p>
+      {% for reader, outcomes in failures.items() %}
+        <section>
+          <h2>{{ reader }}: {{ outcomes | length }} not right</h2>
+          {% for outcome in outcomes %}
+            {% set png = inline(outcome.picture) %}
+            <article>
+              <h3>{{ outcome.case.id }}, {{ outcome.verdict }}</h3>
+              {% if png %}
+                <img draggable="false"
+                     src="data:image/png;base64,{{ png }}"
+                     alt="The picture that was asked about">
+              {% else %}
+                <p class="quiet">This picture is not on this machine. Run fetch on the set to see it.</p>
+              {% endif %}
+              <dl>
+                <dt>Question</dt>
+                <dd>
+                  {{ outcome.case.question.text }}
+                </dd>
+                <dt>Answer</dt>
+                <dd>
+                  {{ outcome.answer.text }}
+                {%- if outcome.answer.probability is not none %} (probability {{ "{:.0%}".format(outcome.answer.probability) }}){% endif %}</dd>
+                <dt>Truth</dt>
+                <dd>
+                  {{ outcome.case.truth }} ({{ outcome.case.source }})
+                </dd>
+              </dl>
+            </article>
+          {% endfor %}
+        </section>
+      {% endfor %}
+    </main>
+  </body>
 </html>

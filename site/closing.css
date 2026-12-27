@@ -1,31 +1,136 @@
 /* The last scene and the foot of the page are one picture: the ground of the courtyard goes on under the links. */
-.foot { --wide: max(100vw, 920px); position: relative; overflow: clip; background: var(--ground) url("img/ground.avif") 50% 0 / calc(var(--wide) / 2) auto; }
-.closing { position: relative; background: linear-gradient(var(--paper) 60%, transparent 0); }
-.closing h2 { position: absolute; z-index: 1; inset: 4.2vw 0 auto; font-size: clamp(2.75rem, 7vw, 6.75rem); line-height: 1; letter-spacing: -.035em; }
-.yard { position: relative; left: 50%; width: var(--wide); aspect-ratio: 1920 / 900; translate: -50%; }
-.yard img, .yard canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
-.yard > img, .yard noscript img { mask-image: linear-gradient(transparent, #000 14%, #000 93%, transparent); }
-.ending { position: relative; display: grid; grid-template-columns: auto minmax(0, 35rem); justify-content: space-between; gap: 32px 64px; padding-block: 24px 40px; }
-.mark { font: 400 clamp(3rem, 5.4vw, 5.5rem)/1 var(--serif); letter-spacing: -.035em; white-space: nowrap; }
-.mark span { font-size: .62em; letter-spacing: 0; margin-left: .12em; }
-.ending nav { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-top: 20px; }
-.ending nav a { padding-block: 4px; }
-.built h2 { font: 500 1rem/1.4 var(--sans); letter-spacing: 0; margin-bottom: 12px; }
-.built ul { display: flex; flex-wrap: wrap; gap: 10px; }
-.chip { --logo: 20px; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 2px 0 #14202c26; font-weight: 500; line-height: 1; text-decoration: none; transition: border-color .15s var(--ease), translate .1s var(--ease), box-shadow .15s var(--ease); }
-.chip:hover { border-color: var(--ink); }
-.chip img { width: auto; height: var(--logo); }
-.credit { grid-column: 1 / -1; font-size: .875rem; }
+.foot {
+  --wide: max(100vw, 920px);
+  position: relative;
+  overflow: clip;
+  background: var(--ground) url("img/ground.avif") 50% 0 / calc(var(--wide) / 2) auto;
+}
+.closing {
+  position: relative;
+  background: linear-gradient(var(--paper) 60%, transparent 0);
+}
+.closing h2 {
+  position: absolute;
+  z-index: 1;
+  inset: 4.2vw 0 auto;
+  font-size: clamp(2.75rem, 7vw, 6.75rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+.yard {
+  position: relative;
+  left: 50%;
+  width: var(--wide);
+  aspect-ratio: 1920 / 900;
+  translate: -50%;
+}
+.yard img,
+.yard canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.yard > img,
+.yard noscript img {
+  mask-image: linear-gradient(transparent, #000 14%, #000 93%, transparent);
+}
+.ending {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 35rem);
+  justify-content: space-between;
+  gap: 32px 64px;
+  padding-block: 24px 40px;
+}
+.mark {
+  font: 400 clamp(3rem, 5.4vw, 5.5rem) / 1 var(--serif);
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+.mark span {
+  font-size: 0.62em;
+  letter-spacing: 0;
+  margin-left: 0.12em;
+}
+.ending nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  margin-top: 20px;
+}
+.ending nav a {
+  padding-block: 4px;
+}
+.built h2 {
+  font: 500 1rem / 1.4 var(--sans);
+  letter-spacing: 0;
+  margin-bottom: 12px;
+}
+.built ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.chip {
+  --logo: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 2px 0 #14202c26;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+  transition:
+    border-color 0.15s var(--ease),
+    translate 0.1s var(--ease),
+    box-shadow 0.15s var(--ease);
+}
+.chip:hover {
+  border-color: var(--ink);
+}
+.chip img {
+  width: auto;
+  height: var(--logo);
+}
+.credit {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+}
 /* A logo that is mostly letters is lower than one with a mark, so that all of them look equally tall. */
-.patram { --logo: 18px; }
-.mlx { --logo: 17px; }
-.hugging-face, .pytorch { --logo: 22px; }
-.numpy { --logo: 24px; }
-.python { --logo: 23px; }
+.patram {
+  --logo: 18px;
+}
+.mlx {
+  --logo: 17px;
+}
+.hugging-face,
+.pytorch {
+  --logo: 22px;
+}
+.numpy {
+  --logo: 24px;
+}
+.python {
+  --logo: 23px;
+}
 @media (max-width: 48rem) {
-  .ending nav a { padding-block: 9px; }
+  .ending nav a {
+    padding-block: 9px;
+  }
 }
 @media (max-width: 70rem) {
-  .ending { grid-template-columns: minmax(0, 1fr); padding-top: 8px; }
-  .built { max-width: 35rem; }
+  .ending {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 8px;
+  }
+  .built {
+    max-width: 35rem;
+  }
 }

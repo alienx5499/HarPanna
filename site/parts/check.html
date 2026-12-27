@@ -1,48 +1,66 @@
 {% set stop = find.pages[1] %}
 <section class="wrap check" id="check" aria-labelledby="check-title">
-<div class="window">
-<header class="bar">
-<h2 id="check-title">{{ find.book }}, exam of {{ find.exam }}</h2>
-<p>{{ read | length }} scans, in the order of the file</p>
-</header>
-<div class="stage">
-<ol class="pages{{ " draft" if read[stop - 1].seconds is none }}">
-{% for each in read %}
-<li{% if loop.index == stop %} class="held"{% endif %}>
-{% if loop.index == stop %}{{ pegs("red") }}{% endif %}
-<img src="img/book/{{ "%02d" | format(loop.index) }}.avif" alt="" draggable="false" width="{{ 370 if loop.index > 25 else 480 }}" height="{{ 480 if loop.index > 25 else 370 }}" loading="lazy">
-<span class="read"><span class="unseen">Page {{ loop.index }}, {{ "Patram reads " if each.asked else "nothing in the top strip" }}</span>{{ each.number or "none" if each.asked }}</span>
-</li>
-{% endfor %}
-</ol>
-<span class="frame" aria-hidden="true"></span>
-<div>
-<div class="desk">
-<svg class="rope" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 2Q50 8 100 2"/></svg>
-{% for page in find.pages %}
-<figure>
-<div class="paper">
-{{ pegs("red" if loop.last else "") }}
-<img src="img/place-{{ page }}-800.avif" data-best="img/place-{{ page }}-800.avif 800w, img/place-{{ page }}-1600.avif 1600w" sizes="(max-width: 48rem) 90vw, 35rem" width="1600" height="1234" loading="lazy" draggable="false" alt="{% if loop.first %}A scanned page of ruled paper with seven lines of Hindi in blue ink. The number {{ find.printed }} is printed in the top right corner.{% else %}The same page again: the same seven lines, the same red pencil stroke, and {{ find.printed }} printed in the corner.{% endif %}">
-</div>
-<figcaption>Page {{ page }} of the file, printed {{ find.printed }}</figcaption>
-</figure>
-{% endfor %}
-<div class="verdict">
-{% if find.held is gap %}<p>{{ find.held }}</p>{% endif %}
-<h3>{% if find.held is gap or find.held %}Hold this book{% else %}This book went through{% endif %}</h3>
-<p>Page {{ stop }} of the file has the printed number {{ find.printed }} again. The pen strokes meet: it is one sheet, in the file twice.</p>
-<p class="quiet">The fault is in <a href="{{ find.pdf }}">the PDF that CBSE published</a>. It does not mean that the exam was scanned wrongly.</p>
-{% if find.also %}<p class="quiet">{{ find.also }}</p>{% endif %}
-</div>
-</div>
-<div class="controls">
-<p class="now"></p><p class="unseen" role="status"></p>
-<label class="slide"><span>Slide the second page onto the first</span><input type="range" min="0" max="100" value="0"></label>
-<button class="button" type="button" data-check>Check this book</button>
-</div>
-</div>
-</div>
-</div>
-<p class="note">The first page, with its typed words, is part of CBSE&rsquo;s own PDF. {% if read[stop - 1].seconds is none %}<mark class="gap">Draft: the numbers under the pages are my labels. Patram&rsquo;s recorded answers are not here yet.</mark> {% endif %}This replays recorded answers of Patram, <span class="nobr">4-bit</span> copy. Nothing is computed in your browser. The replay stops at the fault, the program itself reads all {{ read | length }} pages. It asks for the number in the top strip. The last scans are unused pages that are not the right way up, with the number at the bottom, so <q>none</q> is right there. The pale patches with a thin outline are mine: they cover what the examiner wrote.</p>
+  <div class="window">
+    <header class="bar">
+      <h2 id="check-title">{{ find.book }}, exam of {{ find.exam }}</h2>
+      <p>{{ read | length }} scans, in the order of the file</p>
+    </header>
+    <div class="stage">
+      <ol class="pages{{ " draft" if read[stop - 1].seconds is none }}">
+        {% for each in read %}
+          <li{% if loop.index == stop %} class="held"{% endif %}>
+            {% if loop.index == stop %}{{ pegs("red") }}{% endif %}
+            <img src="img/book/{{ "%02d" | format(loop.index) }}.avif"
+                 alt=""
+                 draggable="false"
+                 width="{{ 370 if loop.index > 25 else 480 }}"
+                 height="{{ 480 if loop.index > 25 else 370 }}"
+                 loading="lazy">
+            <span class="read"><span class="unseen">Page {{ loop.index }}, {{ "Patram reads " if each.asked else "nothing in the top strip" }}</span>{{ each.number or "none" if each.asked }}</span>
+          </li>
+        {% endfor %}
+      </ol>
+      <span class="frame" aria-hidden="true"></span>
+      <div>
+        <div class="desk">
+          <svg class="rope" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 2Q50 8 100 2" />
+          </svg>
+          {% for page in find.pages %}
+            <figure>
+              <div class="paper">
+                {{ pegs("red" if loop.last else "") }}
+                <img src="img/place-{{ page }}-800.avif"
+                     data-best="img/place-{{ page }}-800.avif 800w, img/place-{{ page }}-1600.avif 1600w"
+                     sizes="(max-width: 48rem) 90vw,
+                            35rem"
+                     width="1600"
+                     height="1234"
+                     loading="lazy"
+                     draggable="false"
+                     alt="{% if loop.first %}A scanned page of ruled paper with seven lines of Hindi in blue ink. The number {{ find.printed }} is printed in the top right corner.{% else %}The same page again: the same seven lines, the same red pencil stroke, and {{ find.printed }} printed in the corner.{% endif %}">
+              </div>
+              <figcaption>Page {{ page }} of the file, printed {{ find.printed }}</figcaption>
+            </figure>
+          {% endfor %}
+          <div class="verdict">
+            {% if find.held is gap %}<p>{{ find.held }}</p>{% endif %}
+            <h3>{% if find.held is gap or find.held %}Hold this book{% else %}This book went through{% endif %}</h3>
+            <p>Page {{ stop }} of the file has the printed number {{ find.printed }} again. The pen strokes meet: it is one sheet, in the file twice.</p>
+            <p class="quiet">The fault is in <a href="{{ find.pdf }}">the PDF that CBSE published</a>. It does not mean that the exam was scanned wrongly.</p>
+            {% if find.also %}<p class="quiet">{{ find.also }}</p>{% endif %}
+          </div>
+        </div>
+        <div class="controls">
+          <p class="now"></p>
+          <p class="unseen" role="status"></p>
+          <label class="slide">
+            <span>Slide the second page onto the first</span><input type="range" min="0" max="100" value="0">
+          </label>
+          <button class="button" type="button" data-check>Check this book</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">The first page, with its typed words, is part of CBSE’s own PDF. {% if read[stop - 1].seconds is none %}<mark class="gap">Draft: the numbers under the pages are my labels. Patram’s recorded answers are not here yet.</mark> {% endif %}This replays recorded answers of Patram, <span class="nobr">4-bit</span> copy. Nothing is computed in your browser. The replay stops at the fault, the program itself reads all {{ read | length }} pages. It asks for the number in the top strip. The last scans are unused pages that are not the right way up, with the number at the bottom, so <q>none</q> is right there. The pale patches with a thin outline are mine: they cover what the examiner wrote.</p>
 </section>
